@@ -66,7 +66,9 @@ function seedState() {
 function defaultSettings() {
   return { city: 'Salamanca', lat: 40.9701, lon: -5.6635, kiraMode: true, aquariumLastChange: null, aquariumFreq: 7, plantnetKey: '' };
 }
+let currentPlantnetKey = null; /* la última guardada en esta sesión manda siempre */
 function getPlantnetKey() {
+  if (currentPlantnetKey !== null) return currentPlantnetKey;
   try {
     const k = L.cleanPlantnetKey(localStorage.getItem(PLANTNET_KEY_STORE) || '');
     if (k) return k;
@@ -75,6 +77,7 @@ function getPlantnetKey() {
 }
 function setPlantnetKey(v) {
   const key = L.cleanPlantnetKey(v);
+  currentPlantnetKey = key;
   state.settings.plantnetKey = key;
   try {
     if (key) localStorage.setItem(PLANTNET_KEY_STORE, key);
@@ -1176,22 +1179,40 @@ function dataURLtoBlob(dataURL) {
   for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
   return new Blob([arr], { type: mime });
 }
-function plantnetErrorMessage(status) {
-  if (status === 429) return 'Cupo de Pl@ntNet agotado por hoy (la cuenta gratuita da 500 identificaciones al día). Mañana vuelve a funcionar; mientras, puedes usar el comparador visual de abajo.';
-  if (status === 401 || status === 403) return 'Pl@ntNet no acepta tu clave. Revisa que la copiaste entera desde my.plantnet.org y pégala de nuevo en Jardín.';
-  if (status === 404) return 'Pl@ntNet no ha reconocido ninguna planta en esa imagen. Acércate más, con buena luz y una hoja o flor bien visible.';
-  if (status === 400) return 'Pl@ntNet no ha podido leer la imagen. Prueba con otra foto, más nítida.';
-  return 'Pl@ntNet ha devuelto un error (' + status + '). Inténtalo de nuevo en un rato.';
+function plantnetErrorMessage(status, detail) {
+  let base;
+  if (status === 429) base = 'Cupo de Pl@ntNet agotado por hoy (la cuenta gratuita da 500 identificaciones al día). Mañana vuelve a funcionar; mientras, puedes usar el comparador visual de abajo.';
+  else if (status === 401 || status === 403) base = 'Pl@ntNet no acepta tu clave. Puede estar mal copiada, regenerada (la antigua deja de valer) o con restricción de dominio/IP en tu cuenta de my.plantnet.org.';
+  else if (status === 404) base = 'Pl@ntNet no ha reconocido ninguna planta en esa imagen. Acércate más, con buena luz y una hoja o flor bien visible.';
+  else if (status === 400) base = 'Pl@ntNet no ha podido leer la imagen. Prueba con otra foto, más nítida.';
+  else base = 'Pl@ntNet ha devuelto un error. Inténtalo de nuevo en un rato.';
+  return base + ' (HTTP ' + status + (detail ? ' · Pl@ntNet dice: «' + detail + '»' : '') + ')';
+}
+/* Lee el cuerpo de error de Pl@ntNet para mostrar su mensaje literal,
+   sin enseñar nunca la clave aunque viniera en la respuesta. */
+function plantnetReadError(r, key) {
+  return r.text().then(txt => {
+    let detail = '';
+    try {
+      const j = JSON.parse(txt);
+      detail = j.message || j.error || j.detail || j.title || '';
+      if (typeof detail !== 'string') detail = JSON.stringify(detail);
+    } catch (e) { detail = String(txt || '').trim(); }
+    if (key) detail = detail.split(key).join('…');
+    detail = detail.replace(/api-key=[^&\s"']+/gi, 'api-key=…').slice(0, 300);
+    const err = new Error('plantnet'); err.status = r.status; err.detail = detail;
+    return err;
+  }).catch(() => { const err = new Error('plantnet'); err.status = r.status; err.detail = ''; return err; });
 }
 function plantnetIdentify(dataURL, organ) {
-  const key = getPlantnetKey();
+  const key = getPlantnetKey(); /* siempre la última guardada, sin caché */
   const form = new FormData();
   form.append('images', dataURLtoBlob(dataURL), 'planta.jpg');
   form.append('organs', organ || 'auto');
   return fetch('https://my-api.plantnet.org/v2/identify/all?api-key=' +
-      encodeURIComponent(key) + '&lang=es', { method: 'POST', body: form })
+      encodeURIComponent(key) + '&lang=es', { method: 'POST', body: form, cache: 'no-store' })
     .then(r => {
-      if (!r.ok) { const e = new Error('plantnet'); e.status = r.status; throw e; }
+      if (!r.ok) return plantnetReadError(r, key).then(err => { throw err; });
       return r.json();
     })
     .then(json => L.parsePlantNetResults(json));
@@ -1199,12 +1220,17 @@ function plantnetIdentify(dataURL, organ) {
 function plantnetTestKey() {
   const key = getPlantnetKey();
   if (!key) return Promise.resolve({ ok: false, message: 'No hay clave guardada todavía.' });
-  return fetch('https://my-api.plantnet.org/v2/quota/daily?api-key=' + encodeURIComponent(key))
+  return fetch('https://my-api.plantnet.org/v2/quota/daily?api-key=' + encodeURIComponent(key),
+      { cache: 'no-store' })
     .then(r => {
-      if (r.ok) return { ok: true, message: 'La clave vale: Pl@ntNet la acepta. Ya puedes identificar con la cámara.' };
-      if (r.status === 401 || r.status === 403) return { ok: false, message: 'Pl@ntNet no acepta esta clave. Cópiala entera desde my.plantnet.org (Ajustes, clave API), sin espacios, y pégala de nuevo. Si la regeneraste, la antigua ya no vale.' };
-      if (r.status === 429) return { ok: false, message: 'La clave vale, pero el cupo de hoy está agotado. Mañana vuelve a funcionar.' };
-      return { ok: false, message: 'Pl@ntNet ha devuelto un error (' + r.status + '). Inténtalo de nuevo en un rato.' };
+      if (r.ok) return { ok: true, message: 'La clave vale: Pl@ntNet la acepta (HTTP ' + r.status + '). Ya puedes identificar con la cámara.' };
+      return plantnetReadError(r, key).then(err => ({
+        ok: false,
+        message: err.status === 429
+          ? 'La clave vale, pero el cupo de hoy está agotado. (HTTP 429' +
+            (err.detail ? ' · Pl@ntNet dice: «' + err.detail + '»' : '') + ')'
+          : plantnetErrorMessage(err.status, err.detail)
+      }));
     })
     .catch(() => ({ ok: false, message: 'Sin conexión con Pl@ntNet: revisa tu internet y prueba otra vez.' }));
 }
@@ -1384,7 +1410,7 @@ function openIdentify(onPick) {
     }).catch(err => {
       session.busy = false;
       if (session.stopped) return;
-      if (err && err.status) pauseWith(plantnetErrorMessage(err.status));
+      if (err && err.status) pauseWith(plantnetErrorMessage(err.status, err.detail));
       else pauseWith('Sin conexión con Pl@ntNet: revisa tu internet. La cámara queda en pausa; puedes cerrar o usar el comparador visual.');
     });
   }
@@ -1404,7 +1430,7 @@ function openIdentify(onPick) {
       showResults(results, frame, 'Candidatas');
     }).catch(err => {
       session.busy = false;
-      status(err && err.status ? plantnetErrorMessage(err.status)
+      status(err && err.status ? plantnetErrorMessage(err.status, err.detail)
         : 'Sin conexión con Pl@ntNet: revisa tu internet e inténtalo de nuevo.');
     });
   };
@@ -1421,7 +1447,7 @@ function openIdentify(onPick) {
         status(results.length ? 'Candidatas para tu foto' : 'Sin candidatas claras en esta foto');
         showResults(results, src, 'Candidatas');
       }).catch(err => {
-        status(err && err.status ? plantnetErrorMessage(err.status)
+        status(err && err.status ? plantnetErrorMessage(err.status, err.detail)
           : 'Sin conexión con Pl@ntNet: revisa tu internet e inténtalo de nuevo.');
       });
     }, 1024);
@@ -1859,6 +1885,8 @@ function bind(app) {
   if (pnInput) pnInput.addEventListener('paste', () => setTimeout(() => { pnInput.value = L.cleanPlantnetKey(pnInput.value); }, 0));
   const pnTest = $('[data-plantnet-test]', app);
   if (pnTest) pnTest.onclick = () => {
+    const inp = $('#plantnet-key', app);
+    if (inp && inp.value.trim()) setPlantnetKey(inp.value);
     const st = $('#plantnet-status', app);
     if (st) st.textContent = 'Probando la clave con Pl@ntNet…';
     plantnetTestKey().then(res => { if (st) st.textContent = res.message; toast(res.message); });
