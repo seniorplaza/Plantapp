@@ -34,6 +34,26 @@ function saveState(s) {
 let state = loadState();
 let view = 'hoy';
 let detailId = null;
+const TABS = ['hoy', 'plantas', 'semana'];
+let navHistory = [{ view: 'hoy', detailId: null }];
+function navigate(nextView, nextDetail) {
+  view = nextView; detailId = nextDetail || null;
+  const last = navHistory[navHistory.length - 1];
+  if (!last || last.view !== view || last.detailId !== detailId) navHistory.push({ view, detailId });
+  render();
+}
+function goBack() {
+  const modal = $('#modalRoot');
+  if (modal && modal.innerHTML) { modal.innerHTML = ''; return true; }
+  if (navHistory.length > 1) {
+    navHistory.pop();
+    const prev = navHistory[navHistory.length - 1];
+    view = prev.view; detailId = prev.detailId;
+    render();
+    return true;
+  }
+  return false;
+}
 
 /* ---------- Imágenes (WebP; en el repo viajan como .txt base64) ---------- */
 const imgCache = {};
@@ -353,11 +373,11 @@ function openForm(plant) {
 
 /* ---------- Eventos ---------- */
 function bind(app) {
-  $$('[data-open]', app).forEach(el => el.onclick = () => { detailId = el.dataset.open; render(); });
+  $$('[data-open]', app).forEach(el => el.onclick = () => navigate(view, el.dataset.open));
   $$('[data-water]', app).forEach(el => el.onclick = e => { e.stopPropagation(); waterPlant(el.dataset.water, el); });
   $$('[data-add]', app).forEach(el => el.onclick = () => openForm(null));
   const back = $('[data-back]', app);
-  if (back) back.onclick = () => { detailId = null; render(); };
+  if (back) back.onclick = () => { if (!goBack()) navigate(view, null); };
   const edit = $('[data-edit]', app);
   if (edit) edit.onclick = () => openForm(state.plants.find(p => p.id === edit.dataset.edit));
   const del = $('[data-delete]', app);
@@ -365,7 +385,7 @@ function bind(app) {
     const p = state.plants.find(x => x.id === del.dataset.delete);
     if (p && confirm('¿Borrar ' + p.name + '? Se perderá su historial.')) {
       state.plants = state.plants.filter(x => x.id !== p.id);
-      detailId = null; saveState(); rescheduleNotifications(false); render();
+      detailId = null; navHistory = [{ view, detailId: null }]; saveState(); rescheduleNotifications(false); render();
       toast(p.name + ' borrada.');
     }
   };
@@ -376,6 +396,29 @@ function bind(app) {
     saveState(); render();
   });
 }
-$$('.bottom-nav button').forEach(b => b.onclick = () => { view = b.dataset.nav; detailId = null; render(); });
+$$('.bottom-nav button').forEach(b => b.onclick = () => navigate(b.dataset.nav, null));
+/* Gesto/botón atrás de Android: vuelve a la pestaña o ficha anterior */
+try {
+  const cap = window.Capacitor;
+  if (cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.App) {
+    cap.Plugins.App.addListener('backButton', () => { if (!goBack()) cap.Plugins.App.exitApp(); });
+  }
+} catch (e) { /* web */ }
+/* Deslizar izquierda/derecha para cambiar de pestaña */
+let touchX = null, touchY = null, touchT = 0;
+document.addEventListener('touchstart', e => {
+  const t = e.changedTouches[0]; touchX = t.clientX; touchY = t.clientY; touchT = Date.now();
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (touchX === null || detailId) return;
+  const modal = $('#modalRoot'); if (modal && modal.innerHTML) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchX, dy = t.clientY - touchY;
+  touchX = null;
+  if (Date.now() - touchT > 600 || Math.abs(dx) < 70 || Math.abs(dy) > 60) return;
+  const i = TABS.indexOf(view);
+  const next = dx < 0 ? i + 1 : i - 1;
+  if (next >= 0 && next < TABS.length) navigate(TABS[next], null);
+}, { passive: true });
 render();
 rescheduleNotifications(false);
