@@ -147,6 +147,11 @@ assert.equal(L.identifyDecision([null, null]).accept, false);
 /* La clave Pl@ntNet nunca sale en la copia exportada */
 const exported = L.sanitizeExport({ plants: [{ id: 'x' }], settings: { city: 'Salamanca', plantnetKey: 'SECRETO' } });
 assert.equal(exported.settings.plantnetKey, undefined);
+assert.equal(L.cleanPlantnetKey('  "2b10abcDEF123"\n'), '2b10abcDEF123');
+assert.equal(L.cleanPlantnetKey('api-key=2b10abcDEF123'), '2b10abcDEF123');
+assert.equal(L.cleanPlantnetKey('https://my-api.plantnet.org/v2/identify/all?api-key=2b10abcDEF123&lang=es'), '2b10abcDEF123');
+assert.equal(L.cleanPlantnetKey(' 2b10 abc DEF123 '), '2b10abcDEF123');
+assert.equal(L.cleanPlantnetKey(''), '');
 assert.equal(exported.settings.city, 'Salamanca');
 assert.equal(exported.plants.length, 1);
 

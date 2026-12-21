@@ -216,6 +216,16 @@
       };
     }).sort((a, b) => b.score - a.score);
   }
+  /* Limpia la clave pegada: espacios, saltos, comillas, prefijo api-key= o URL entera */
+  function cleanPlantnetKey(v) {
+    let k = String(v || '');
+    const m = k.match(/api-key=([^&\s"']+)/i);
+    if (m) k = m[1];
+    k = k.replace(/^[\s"'«»]+|[\s"'«»]+$/g, '');
+    k = k.replace(/\s+/g, '');
+    try { k = decodeURIComponent(k); } catch (e) { /* tal cual */ }
+    return k;
+  }
   /* La clave Pl@ntNet vive solo en el móvil: nunca en la copia exportada */
   function sanitizeExport(state) {
     const copy = JSON.parse(JSON.stringify(state || {}));
@@ -486,7 +496,7 @@
   return {
     SPECIES, ARTIFICIAL_SPECIES, speciesInfo, isArtificialSpecies, realEquivalentSpecies,
     speciesSlugsForKind, imageKey, POT_COLORS, DEFAULT_POT_COLOR, potColorById, normalizeSearch,
-    rgbToHsl, hslToRgb, recolorRgb, matchCatalog, parsePlantNetResults, sanitizeExport, IDENTIFY_LIVE, identifyDecision, TASK_TYPES, MEDALS, toISODate, parseISO, addDays, diffDays,
+    rgbToHsl, hslToRgb, recolorRgb, matchCatalog, parsePlantNetResults, cleanPlantnetKey, sanitizeExport, IDENTIFY_LIVE, identifyDecision, TASK_TYPES, MEDALS, toISODate, parseISO, addDays, diffDays,
     DEFAULT_DUST_FREQ, DUST_TASK, PHASE_LABELS, DUST_PHASE_LABELS,
     isArtificial, dustFreqOf, migrateArtificialFields, phaseLabel, lastCareDate,
     dustElapsed, dustDueIn, isDustDue, dustPercent, careDueText, speech,

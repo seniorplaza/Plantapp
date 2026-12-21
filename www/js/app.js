@@ -66,13 +66,13 @@ function defaultSettings() {
 }
 function getPlantnetKey() {
   try {
-    const k = (localStorage.getItem(PLANTNET_KEY_STORE) || '').trim();
+    const k = L.cleanPlantnetKey(localStorage.getItem(PLANTNET_KEY_STORE) || '');
     if (k) return k;
   } catch (e) { /* sin almacenamiento */ }
-  return ((state && state.settings && state.settings.plantnetKey) || '').trim();
+  return L.cleanPlantnetKey((state && state.settings && state.settings.plantnetKey) || '');
 }
 function setPlantnetKey(v) {
-  const key = (v || '').trim();
+  const key = L.cleanPlantnetKey(v);
   state.settings.plantnetKey = key;
   try {
     if (key) localStorage.setItem(PLANTNET_KEY_STORE, key);
@@ -90,9 +90,9 @@ function loadState() {
         s.plants = s.plants.map(migratePlant);
         s.settings = Object.assign(defaultSettings(), s.settings || {});
         try {
-          const own = (localStorage.getItem(PLANTNET_KEY_STORE) || '').trim();
+          const own = L.cleanPlantnetKey(localStorage.getItem(PLANTNET_KEY_STORE) || '');
           if (own) s.settings.plantnetKey = own;
-          else if ((s.settings.plantnetKey || '').trim()) localStorage.setItem(PLANTNET_KEY_STORE, s.settings.plantnetKey.trim());
+          else if (L.cleanPlantnetKey(s.settings.plantnetKey || '')) localStorage.setItem(PLANTNET_KEY_STORE, L.cleanPlantnetKey(s.settings.plantnetKey));
         } catch (e) { /* sin almacenamiento */ }
         return s;
       }
@@ -712,8 +712,13 @@ function jardinHTML() {
     '<div class="field"><label for="plantnet-key">Clave Pl@ntNet</label>' +
     '<input id="plantnet-key" type="password" autocomplete="off" placeholder="Pega tu clave" value="' + esc(state.settings.plantnetKey || '') + '"></div>' +
     '<div class="row wrap"><button class="btn secondary" data-plantnet-save>Guardar clave</button>' +
-    (state.settings.plantnetKey ? '<button class="btn secondary" data-plantnet-clear>Borrar clave</button>' : '') + '</div>' +
-    '<p class="muted small">' + (state.settings.plantnetKey ? 'Clave guardada en este móvil.' : 'Sin clave, identificar por foto usa solo el comparador visual.') + '</p></section>';
+    (state.settings.plantnetKey ? '<button class="btn secondary" data-plantnet-test>Probar clave</button>' +
+    '<button class="btn secondary" data-plantnet-show>Mostrar</button>' +
+    '<button class="btn secondary" data-plantnet-clear>Borrar clave</button>' : '') + '</div>' +
+    '<p class="muted small" id="plantnet-status">' + (state.settings.plantnetKey ?
+      'Clave guardada en este móvil: ' + L.cleanPlantnetKey(state.settings.plantnetKey).length +
+      ' caracteres, termina en …' + esc(L.cleanPlantnetKey(state.settings.plantnetKey).slice(-4)) + '.' :
+      'Sin clave, identificar por foto usa solo el comparador visual.') + '</p></section>';
   h += '<section class="card"><h2>' + icon('pets') + ' Modo Kira</h2>' +
     '<p class="muted small">Kira supervisa el jardín. Las plantas peligrosas si las mordisquea van marcadas «Ojo Kira».</p>' +
     '<button class="btn secondary" data-kira-toggle>' + (state.settings.kiraMode ? 'Desactivar modo Kira' : 'Activar modo Kira') + '</button></section>';
@@ -1172,6 +1177,18 @@ function plantnetIdentify(dataURL, organ) {
       return r.json();
     })
     .then(json => L.parsePlantNetResults(json));
+}
+function plantnetTestKey() {
+  const key = getPlantnetKey();
+  if (!key) return Promise.resolve({ ok: false, message: 'No hay clave guardada todavía.' });
+  return fetch('https://my-api.plantnet.org/v2/quota/daily?api-key=' + encodeURIComponent(key))
+    .then(r => {
+      if (r.ok) return { ok: true, message: 'La clave vale: Pl@ntNet la acepta. Ya puedes identificar con la cámara.' };
+      if (r.status === 401 || r.status === 403) return { ok: false, message: 'Pl@ntNet no acepta esta clave. Cópiala entera desde my.plantnet.org (Ajustes, clave API), sin espacios, y pégala de nuevo. Si la regeneraste, la antigua ya no vale.' };
+      if (r.status === 429) return { ok: false, message: 'La clave vale, pero el cupo de hoy está agotado. Mañana vuelve a funcionar.' };
+      return { ok: false, message: 'Pl@ntNet ha devuelto un error (' + r.status + '). Inténtalo de nuevo en un rato.' };
+    })
+    .catch(() => ({ ok: false, message: 'Sin conexión con Pl@ntNet: revisa tu internet y prueba otra vez.' }));
 }
 function identifyResultsHTML(results) {
   if (!results.length) return '<p class="muted small">Sin candidatas claras. Prueba con otra foto o el comparador visual.</p>';
@@ -1811,6 +1828,21 @@ function bind(app) {
     setPlantnetKey($('#plantnet-key', app).value);
     render(true);
     toast(state.settings.plantnetKey ? 'Clave Pl@ntNet guardada solo en este móvil.' : 'Clave borrada.');
+  };
+  const pnInput = $('#plantnet-key', app);
+  if (pnInput) pnInput.addEventListener('paste', () => setTimeout(() => { pnInput.value = L.cleanPlantnetKey(pnInput.value); }, 0));
+  const pnTest = $('[data-plantnet-test]', app);
+  if (pnTest) pnTest.onclick = () => {
+    const st = $('#plantnet-status', app);
+    if (st) st.textContent = 'Probando la clave con Pl@ntNet…';
+    plantnetTestKey().then(res => { if (st) st.textContent = res.message; toast(res.message); });
+  };
+  const pnShow = $('[data-plantnet-show]', app);
+  if (pnShow) pnShow.onclick = () => {
+    const inp = $('#plantnet-key', app);
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    pnShow.textContent = show ? 'Ocultar' : 'Mostrar';
   };
   const pnClear = $('[data-plantnet-clear]', app);
   if (pnClear) pnClear.onclick = () => {
