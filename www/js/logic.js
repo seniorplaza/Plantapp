@@ -16,12 +16,12 @@
     'bonsai-ficus': { name: 'Bonsái ficus', freq: 4, light: 3, waterMl: 200, toxicKira: true, flower: [] }
   };
   const TASK_TYPES = {
-    abono: { name: 'Abonar', icon: '🌿', defaultFreq: 30 },
-    poda: { name: 'Podar', icon: '✂️', defaultFreq: 90 },
-    trasplante: { name: 'Trasplantar', icon: '🪴', defaultFreq: 365 },
-    limpieza: { name: 'Limpiar hojas', icon: '🧽', defaultFreq: 30 },
-    plagas: { name: 'Revisar plagas', icon: '🔍', defaultFreq: 14 },
-    girar: { name: 'Girar maceta', icon: '🔄', defaultFreq: 7 }
+    abono: { name: 'Abonar', icon: 'grass', defaultFreq: 30 },
+    poda: { name: 'Podar', icon: 'content_cut', defaultFreq: 90 },
+    trasplante: { name: 'Trasplantar', icon: 'yard', defaultFreq: 365 },
+    limpieza: { name: 'Limpiar hojas', icon: 'cleaning_services', defaultFreq: 30 },
+    plagas: { name: 'Revisar plagas', icon: 'search', defaultFreq: 14 },
+    girar: { name: 'Girar maceta', icon: 'autorenew', defaultFreq: 7 }
   };
   function toISODate(d) {
     const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -137,16 +137,16 @@
     return { current, total: days.length, best };
   }
   const MEDALS = [
-    { id: 'primer-riego', name: 'Primera gota', icon: '💧', desc: 'Tu primer riego registrado', test: s => s.waterings >= 1 },
-    { id: 'diez-riegos', name: 'Regadera fiel', icon: '🚿', desc: '10 riegos registrados', test: s => s.waterings >= 10 },
-    { id: 'cincuenta-riegos', name: 'Lluvia de casa', icon: '🌧️', desc: '50 riegos registrados', test: s => s.waterings >= 50 },
-    { id: 'semana-racha', name: 'Hoja de la semana', icon: '🍃', desc: '7 días de cuidados', test: s => s.careDays >= 7 },
-    { id: 'mes-racha', name: 'Hoja de oro', icon: '🍂', desc: '30 días de cuidados', test: s => s.careDays >= 30 },
-    { id: 'cinco-plantas', name: 'Jungla en miniatura', icon: '🌴', desc: '5 plantas en casa', test: s => s.plants >= 5 },
-    { id: 'primer-abono', name: 'Banquete verde', icon: '🌿', desc: 'Primer abono dado', test: s => s.feedings >= 1 },
-    { id: 'rescate', name: 'Rescatador', icon: '🛟', desc: 'Completar un modo rescate', test: s => s.rescues >= 1 },
-    { id: 'esqueje', name: 'Familia crece', icon: '🌱', desc: 'Primer esqueje enlazado', test: s => s.cuttings >= 1 },
-    { id: 'flor', name: '¡Ha florecido!', icon: '🌸', desc: 'Registrar una floración', test: s => s.flowers >= 1 }
+    { id: 'primer-riego', name: 'Primera gota', icon: 'water_drop', desc: 'Tu primer riego registrado', test: s => s.waterings >= 1 },
+    { id: 'diez-riegos', name: 'Regadera fiel', icon: 'shower', desc: '10 riegos registrados', test: s => s.waterings >= 10 },
+    { id: 'cincuenta-riegos', name: 'Lluvia de casa', icon: 'waves', desc: '50 riegos registrados', test: s => s.waterings >= 50 },
+    { id: 'semana-racha', name: 'Hoja de la semana', icon: 'grass', desc: '7 días de cuidados', test: s => s.careDays >= 7 },
+    { id: 'mes-racha', name: 'Hoja de oro', icon: 'workspace_premium', desc: '30 días de cuidados', test: s => s.careDays >= 30 },
+    { id: 'cinco-plantas', name: 'Jungla en miniatura', icon: 'forest', desc: '5 plantas en casa', test: s => s.plants >= 5 },
+    { id: 'primer-abono', name: 'Banquete verde', icon: 'grass', desc: 'Primer abono dado', test: s => s.feedings >= 1 },
+    { id: 'rescate', name: 'Rescatador', icon: 'support', desc: 'Completar un modo rescate', test: s => s.rescues >= 1 },
+    { id: 'esqueje', name: 'Familia crece', icon: 'nature', desc: 'Primer esqueje enlazado', test: s => s.cuttings >= 1 },
+    { id: 'flor', name: '¡Ha florecido!', icon: 'local_florist', desc: 'Registrar una floración', test: s => s.flowers >= 1 }
   ];
   function stats(plants, todayISO) {
     const alive = (plants || []).filter(p => !p.archived);

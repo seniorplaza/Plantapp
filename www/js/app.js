@@ -4,6 +4,12 @@ const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const todayISO = () => L.toISODate(new Date());
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Iconos Google Material monocromos (paths oficiales, fill currentColor) */
+const MATERIAL_ICONS = {"water_drop": "M12 2c-5.33 4.55-8 8.48-8 11.8 0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8zM7.83 14c.37 0 .67.26.74.62.41 2.22 2.28 2.98 3.64 2.87.43-.02.79.32.79.75 0 .4-.32.73-.72.75-2.13.13-4.62-1.09-5.19-4.12a.75.75 0 0 1 .74-.87z", "grass": "M12 20H2v-2h5.75A8.032 8.032 0 0 0 2 12.26c.64-.16 1.31-.26 2-.26 4.42 0 8 3.58 8 8zm10-7.74c-.64-.16-1.31-.26-2-.26-2.93 0-5.48 1.58-6.88 3.93a9.82 9.82 0 0 1 .87 4.07h8v-2h-5.75A8.061 8.061 0 0 1 22 12.26zm-6.36-1.24a10.03 10.03 0 0 1 4.09-5C15.44 6.16 12 9.67 12 14v.02c.95-1.27 2.2-2.3 3.64-3zm-4.22-2.17A8.527 8.527 0 0 0 6.7 4C8.14 5.86 9 8.18 9 10.71c0 .21-.03.41-.04.61.43.24.83.52 1.22.82a9.91 9.91 0 0 1 1.24-3.29z", "content_cut": "M9.64 7.64c.23-.5.36-1.05.36-1.64 0-2.21-1.79-4-4-4S2 3.79 2 6s1.79 4 4 4c.59 0 1.14-.13 1.64-.36L10 12l-2.36 2.36C7.14 14.13 6.59 14 6 14c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4c0-.59-.13-1.14-.36-1.64L12 14l7 7h3v-1L9.64 7.64zM6 8c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm0 12c-1.1 0-2-.89-2-2s.9-2 2-2 2 .89 2 2-.9 2-2 2zm6-7.5c-.28 0-.5-.22-.5-.5s.22-.5.5-.5.5.22.5.5-.22.5-.5.5zM19 3l-6 6 2 2 7-7V3z", "yard": "M20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM8 8.22a1.562 1.562 0 0 1 2.45-1.28l-.01-.12c0-.86.7-1.56 1.56-1.56s1.56.7 1.56 1.56l-.01.12A1.562 1.562 0 0 1 16 8.22c0 .62-.37 1.16-.89 1.4.52.25.89.79.89 1.41 0 .86-.7 1.56-1.56 1.56-.33 0-.64-.11-.89-.28l.01.12c0 .86-.7 1.56-1.56 1.56s-1.56-.7-1.56-1.56l.01-.12A1.562 1.562 0 0 1 8 11.03c0-.62.37-1.16.89-1.4C8.37 9.38 8 8.84 8 8.22zM12 19c-3.31 0-6-2.69-6-6 3.31 0 6 2.69 6 6 0-3.31 2.69-6 6-6 0 3.31-2.69 6-6 6z", "cleaning_services": "M16 11h-1V3c0-1.1-.9-2-2-2h-2c-1.1 0-2 .9-2 2v8H8c-2.76 0-5 2.24-5 5v7h18v-7c0-2.76-2.24-5-5-5zm3 10h-2v-3c0-.55-.45-1-1-1s-1 .45-1 1v3h-2v-3c0-.55-.45-1-1-1s-1 .45-1 1v3H9v-3c0-.55-.45-1-1-1s-1 .45-1 1v3H5v-5c0-1.65 1.35-3 3-3h8c1.65 0 3 1.35 3 3v5z", "search": "M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z", "autorenew": "M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8A5.87 5.87 0 0 1 6 12c0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8 0 3.31-2.69 6-6 6v-3l-4 4 4 4v-3c4.42 0 8-3.58 8-8 0-1.57-.46-3.03-1.24-4.26z", "pets": "M17.34 14.86c-.87-1.02-1.6-1.89-2.48-2.91-.46-.54-1.05-1.08-1.75-1.32-.11-.04-.22-.07-.33-.09-.25-.04-.52-.04-.78-.04s-.53 0-.79.05c-.11.02-.22.05-.33.09-.7.24-1.28.78-1.75 1.32-.87 1.02-1.6 1.89-2.48 2.91-1.31 1.31-2.92 2.76-2.62 4.79.29 1.02 1.02 2.03 2.33 2.32.73.15 3.06-.44 5.54-.44h.18c2.48 0 4.81.58 5.54.44 1.31-.29 2.04-1.31 2.33-2.32.31-2.04-1.3-3.49-2.61-4.8z", "volume_up": "M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z", "photo_camera": "M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z", "home": "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z", "weekend": "M21 10c-1.1 0-2 .9-2 2v3H5v-3a2 2 0 1 0-4 0v5c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2v-5c0-1.1-.9-2-2-2zm-3-5H6c-1.1 0-2 .9-2 2v2.15c1.16.41 2 1.52 2 2.81V14h12v-2.03c0-1.3.84-2.4 2-2.81V7c0-1.1-.9-2-2-2z", "wb_cloudy": "M19.36 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.64-4.96z", "ac_unit": "M22 11h-4.17l3.24-3.24-1.41-1.42L15 11h-2V9l4.66-4.66-1.42-1.41L13 6.17V2h-2v4.17L7.76 2.93 6.34 4.34 11 9v2H9L4.34 6.34 2.93 7.76 6.17 11H2v2h4.17l-3.24 3.24 1.41 1.42L9 13h2v2l-4.66 4.66 1.42 1.41L11 17.83V22h2v-4.17l3.24 3.24 1.42-1.41L13 15v-2h2l4.66 4.66 1.41-1.42L17.83 13H22z", "thermostat": "M15 13V5c0-1.66-1.34-3-3-3S9 3.34 9 5v8c-1.21.91-2 2.37-2 4 0 2.76 2.24 5 5 5s5-2.24 5-5c0-1.63-.79-3.09-2-4zm-4-2V5c0-.55.45-1 1-1s1 .45 1 1v1h-1v1h1v2h-1v1h1v1h-2z", "thunderstorm": "M17.92 7.02C17.45 4.18 14.97 2 12 2 9.82 2 7.83 3.18 6.78 5.06 4.09 5.41 2 7.74 2 10.5 2 13.53 4.47 16 7.5 16h10c2.48 0 4.5-2.02 4.5-4.5a4.5 4.5 0 0 0-4.08-4.48zM14.8 17l-2.9 3.32 2 1L11.55 24h2.65l2.9-3.32-2-1L17.45 17zm-6 0-2.9 3.32 2 1L5.55 24H8.2l2.9-3.32-2-1L11.45 17z", "cake": "M12 6a2 2 0 0 0 2-2c0-.38-.1-.73-.29-1.03L12 0l-1.71 2.97c-.19.3-.29.65-.29 1.03 0 1.1.9 2 2 2zm4.6 9.99-1.07-1.07-1.08 1.07c-1.3 1.3-3.58 1.31-4.89 0l-1.07-1.07-1.09 1.07C6.75 16.64 5.88 17 4.96 17c-.73 0-1.4-.23-1.96-.61V21c0 .55.45 1 1 1h16c.55 0 1-.45 1-1v-4.61c-.56.38-1.23.61-1.96.61-.92 0-1.79-.36-2.44-1.01zM18 9h-5V7h-2v2H6c-1.66 0-3 1.34-3 3v1.54c0 1.08.88 1.96 1.96 1.96.52 0 1.02-.2 1.38-.57l2.14-2.13 2.13 2.13c.74.74 2.03.74 2.77 0l2.14-2.13 2.13 2.13c.37.37.86.57 1.38.57 1.08 0 1.96-.88 1.96-1.96V12C21 10.34 19.66 9 18 9z", "local_florist": "M12 22a9 9 0 0 0 9-9 9 9 0 0 0-9 9zM5.6 10.25a2.5 2.5 0 0 0 3.92 2.06l-.02.19a2.5 2.5 0 0 0 5 0l-.02-.19c.4.28.89.44 1.42.44a2.5 2.5 0 0 0 2.5-2.5c0-1-.59-1.85-1.43-2.25.84-.4 1.43-1.25 1.43-2.25a2.5 2.5 0 0 0-3.92-2.06l.02-.19a2.5 2.5 0 0 0-5 0l.02.19c-.4-.28-.89-.44-1.42-.44a2.5 2.5 0 0 0-2.5 2.5c0 1 .59 1.85 1.43 2.25-.84.4-1.43 1.25-1.43 2.25zM12 5.5a2.5 2.5 0 0 1 0 5 2.5 2.5 0 0 1 0-5zM3 13a9 9 0 0 0 9 9 9 9 0 0 0-9-9z", "local_fire_department": "m12 12.9-2.13 2.09c-.56.56-.87 1.29-.87 2.07C9 18.68 10.35 20 12 20s3-1.32 3-2.94c0-.78-.31-1.52-.87-2.07L12 12.9zm16 6-.44.55C14.38 8.02 12 7.19 12 5.3V2S4 6 4 13c0 2.92 1.56 5.47 3.89 6.86-.56-.79-.89-1.76-.89-2.8 0-1.32.52-2.56 1.47-3.5L12 10.1l3.53 3.47c.95.93 1.47 2.17 1.47 3.5 0 1.02-.31 1.96-.85 2.75 1.89-1.15 3.29-3.06 3.71-5.3.66-3.55-1.07-6.9-3.86-8.52z", "favorite": "m12 21.35-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z", "save": "M17 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z", "check_circle": "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z", "warning": "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z", "wb_sunny": "m6.76 4.84-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7 1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91 1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z", "support": "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm7.46 7.12-2.78 1.15a4.982 4.982 0 0 0-2.95-2.94l1.15-2.78c2.1.8 3.77 2.47 4.58 4.57zM12 15c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zM9.13 4.54l1.17 2.78a5 5 0 0 0-2.98 2.97L4.54 9.13a7.984 7.984 0 0 1 4.59-4.59zM4.54 14.87l2.78-1.15a4.968 4.968 0 0 0 2.97 2.96l-1.17 2.78a7.996 7.996 0 0 1-4.58-4.59zm10.34 4.59-1.15-2.78a4.978 4.978 0 0 0 2.95-2.97l2.78 1.17a8.007 8.007 0 0 1-4.58 4.58z", "medical_services": "M20 6h-4V4c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2v2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zM10 4h4v2h-4V4zm6 11h-3v3h-2v-3H8v-2h3v-3h2v3h3v2z", "nature": "M13 16.12a7 7 0 0 0 6.17-6.95c0-3.87-3.13-7-7-7s-7 3.13-7 7A6.98 6.98 0 0 0 11 16.06V20H5v2h14v-2h-6v-3.88z", "photo_library": "M22 16V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2zm-11-4 2.03 2.71L16 11l4 5H8l3-4zM2 6v14c0 1.1.9 2 2 2h14v-2H4V6H2z", "add": "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z", "history": "M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z", "qr_code_2": "M15 21h-2v-2h2v2zm-2-7h-2v5h2v-5zm8-2h-2v4h2v-4zm-2-2h-2v2h2v-2zM7 12H5v2h2v-2zm-2-2H3v2h2v-2zm7-5h2V3h-2v2zm-7.5-.5v3h3v-3h-3zM9 9H3V3h6v6zm-4.5 7.5v3h3v-3h-3zM9 21H3v-6h6v6zm7.5-16.5v3h3v-3h-3zM21 9h-6V3h6v6zm-2 10v-3h-4v2h2v3h4v-2h-2zm-2-7h-4v2h4v-2zm-4-2H7v2h2v2h2v-2h2v-2zm1-1V7h-2V5h-2v4h4zM6.75 5.25h-1.5v1.5h1.5v-1.5zm0 12h-1.5v1.5h1.5v-1.5zm12-12h-1.5v1.5h1.5v-1.5z", "place": "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z", "celebration": "m2 22 14-5-9-9zm12.53-9.47 5.59-5.59a1.25 1.25 0 0 1 1.77 0l.59.59 1.06-1.06-.59-.59a2.758 2.758 0 0 0-3.89 0l-5.59 5.59 1.06 1.06zm-4.47-5.65-.59.59 1.06 1.06.59-.59a2.758 2.758 0 0 0 0-3.89l-.59-.59-1.06 1.07.59.59c.48.48.48 1.28 0 1.76zm7 5-1.59 1.59 1.06 1.06 1.59-1.59a1.25 1.25 0 0 1 1.77 0l1.61 1.61 1.06-1.06-1.61-1.61a2.758 2.758 0 0 0-3.89 0zm-2-6-3.59 3.59 1.06 1.06 3.59-3.59a2.758 2.758 0 0 0 0-3.89l-1.59-1.59-1.06 1.06 1.59 1.59c.48.49.48 1.29 0 1.77z", "note_alt": "M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7-.25c.41 0 .75.34.75.75s-.34.75-.75.75-.75-.34-.75-.75.34-.75.75-.75zM9.1 17H7v-2.14l5.96-5.96 2.12 2.12L9.1 17zm7.75-7.73-1.06 1.06-2.12-2.12 1.06-1.06c.2-.2.51-.2.71 0l1.41 1.41c.2.2.2.51 0 .71z", "compost": "M12.87 11.81A2.5 2.5 0 0 1 15 8h1c1.51 0 2-1 2-1s.55 6-3 6c-.49 0-.94-.14-1.32-.38-.24.64-.59 1.76-.76 2.96 1.26.22 2.28.89 2.77 1.77A6.505 6.505 0 0 0 18.5 12h3c0 5.24-4.26 9.5-9.5 9.5S2.5 17.24 2.5 12 6.76 2.5 12 2.5V0l4 4-4 4V5.5c-3.58 0-6.5 2.92-6.5 6.5 0 2.21 1.11 4.17 2.81 5.35.51-.92 1.63-1.62 2.98-1.8-.09-.69-.26-1.42-.49-2.03-.35.3-.8.48-1.3.48-1.1 0-2-.9-2-2v-.99c0-.56-.19-1.09-.5-1.51 0 0 4.45-.23 4.5 2.5 0 .29-.06.56-.17.8-.42-.32-.86-.6-1.33-.8.58.43 1.37 1.37 2 2.6.67-1.62 1.68-3.27 3-4.6-.76.52-1.47 1.12-2.13 1.81z", "healing": "m17.73 12.02 3.98-3.98a.996.996 0 0 0 0-1.41l-4.34-4.34a.996.996 0 0 0-1.41 0l-3.98 3.98L8 2.29a1.001 1.001 0 0 0-1.41 0L2.25 6.63a.996.996 0 0 0 0 1.41l3.98 3.98L2.25 16a.996.996 0 0 0 0 1.41l4.34 4.34c.39.39 1.02.39 1.41 0l3.98-3.98 3.98 3.98c.2.2.45.29.71.29.26 0 .51-.1.71-.29l4.34-4.34a.996.996 0 0 0 0-1.41l-3.99-3.98zM12 9c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-4.71 1.96L3.66 7.34l3.63-3.63 3.62 3.62-3.62 3.63zM10 13c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm2 2c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm2-4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2.66 9.34-3.63-3.62 3.63-3.63 3.62 3.62-3.62 3.63z", "heart_broken": "M16.5 3c-.96 0-1.9.25-2.73.69L12 9h3l-3 10 1-9h-3l1.54-5.39C10.47 3.61 9.01 3 7.5 3 4.42 3 2 5.42 2 8.5c0 4.13 4.16 7.18 10 12.5 5.47-4.94 10-8.26 10-12.5C22 5.42 19.58 3 16.5 3z", "pest_control": "M21 15v-2h-3.07c-.05-.39-.12-.77-.22-1.14l2.58-1.49-1-1.73L16.92 10c-.28-.48-.62-.91-.99-1.29.04-.23.07-.46.07-.71 0-.8-.24-1.55-.65-2.18L17 4.17l-1.41-1.41-1.72 1.72c-1.68-.89-3.1-.33-3.73 0L8.41 2.76 7 4.17l1.65 1.65A3.99 3.99 0 0 0 8 8c0 .25.03.48.07.72-.37.38-.71.81-.99 1.28L4.71 8.63l-1 1.73 2.58 1.49c-.1.37-.17.75-.22 1.14H3v2h3.07c.05.39.12.77.22 1.14l-2.58 1.49 1 1.73L7.08 18c1.08 1.81 2.88 3 4.92 3s3.84-1.19 4.92-3l2.37 1.37 1-1.73-2.58-1.49c.1-.37.17-.75.22-1.14H21zm-8 2h-2v-6h2v6z", "hourglass_empty": "M6 2v6h.01L6 8.01 10 12l-4 4 .01.01H6V22h12v-5.99h-.01L18 16l-4-4 4-3.99-.01-.01H18V2H6zm10 14.5V20H8v-3.5l4-4 4 4zm-4-5-4-4V4h8v3.5l-4 4z", "check": "M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z", "edit": "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z", "pool": "M22 21c-1.11 0-1.73-.37-2.18-.64-.37-.22-.6-.36-1.15-.36-.56 0-.78.13-1.15.36-.46.27-1.07.64-2.18.64s-1.73-.37-2.18-.64c-.37-.22-.6-.36-1.15-.36-.56 0-.78.13-1.15.36-.46.27-1.08.64-2.19.64-1.11 0-1.73-.37-2.18-.64-.37-.23-.6-.36-1.15-.36s-.78.13-1.15.36c-.46.27-1.08.64-2.19.64v-2c.56 0 .78-.13 1.15-.36.46-.27 1.08-.64 2.19-.64s1.73.37 2.18.64c.37.23.59.36 1.15.36.56 0 .78-.13 1.15-.36.46-.27 1.08-.64 2.19-.64 1.11 0 1.73.37 2.18.64.37.22.6.36 1.15.36s.78-.13 1.15-.36c.45-.27 1.07-.64 2.18-.64s1.73.37 2.18.64c.37.23.59.36 1.15.36v2zm0-4.5c-1.11 0-1.73-.37-2.18-.64-.37-.22-.6-.36-1.15-.36-.56 0-.78.13-1.15.36-.45.27-1.07.64-2.18.64s-1.73-.37-2.18-.64c-.37-.22-.6-.36-1.15-.36-.56 0-.78.13-1.15.36-.45.27-1.07.64-2.18.64s-1.73-.37-2.18-.64c-.37-.22-.6-.36-1.15-.36s-.78.13-1.15.36c-.47.27-1.09.64-2.2.64v-2c.56 0 .78-.13 1.15-.36.45-.27 1.07-.64 2.18-.64s1.73.37 2.18.64c.37.22.6.36 1.15.36.56 0 .78-.13 1.15-.36.45-.27 1.07-.64 2.18-.64s1.73.37 2.18.64c.37.22.6.36 1.15.36s.78-.13 1.15-.36c.45-.27 1.07-.64 2.18-.64s1.73.37 2.18.64c.37.22.6.36 1.15.36v2zM8.67 12c.56 0 .78-.13 1.15-.36.46-.27 1.08-.64 2.19-.64 1.11 0 1.73.37 2.18.64.37.22.6.36 1.15.36s.78-.13 1.15-.36c.12-.07.26-.15.41-.23L10.48 5C8.93 3.45 7.5 2.99 5 3v2.5c1.82-.01 2.89.39 4 1.5l1 1-3.25 3.25c.31.12.56.27.77.39.37.23.59.36 1.15.36z", "nightlight": "M14 2c1.82 0 3.53.5 5 1.35-2.99 1.73-5 4.95-5 8.65s2.01 6.92 5 8.65A9.973 9.973 0 0 1 14 22C8.48 22 4 17.52 4 12S8.48 2 14 2z", "shower": "M13 5.08V3h-2v2.08C7.61 5.57 5 8.47 5 12v2h14v-2c0-3.53-2.61-6.43-6-6.92z", "waves": "M17 16.99c-1.35 0-2.2.42-2.95.8-.65.33-1.18.6-2.05.6-.9 0-1.4-.25-2.05-.6-.75-.38-1.57-.8-2.95-.8s-2.2.42-2.95.8c-.65.33-1.17.6-2.05.6v1.95c1.35 0 2.2-.42 2.95-.8.65-.33 1.17-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.42 2.95-.8c.65-.33 1.18-.6 2.05-.6.9 0 1.4.25 2.05.6.75.38 1.58.8 2.95.8v-1.95c-.9 0-1.4-.25-2.05-.6-.75-.38-1.6-.8-2.95-.8zm0-4.45c-1.35 0-2.2.43-2.95.8-.65.32-1.18.6-2.05.6-.9 0-1.4-.25-2.05-.6-.75-.38-1.57-.8-2.95-.8s-2.2.43-2.95.8c-.65.32-1.17.6-2.05.6v1.95c1.35 0 2.2-.43 2.95-.8.65-.35 1.15-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.43 2.95-.8c.65-.35 1.15-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.58.8 2.95.8v-1.95c-.9 0-1.4-.25-2.05-.6-.75-.38-1.6-.8-2.95-.8zm2.95-8.08c-.75-.38-1.58-.8-2.95-.8s-2.2.42-2.95.8c-.65.32-1.18.6-2.05.6-.9 0-1.4-.25-2.05-.6-.75-.37-1.57-.8-2.95-.8s-2.2.42-2.95.8c-.65.33-1.17.6-2.05.6v1.93c1.35 0 2.2-.43 2.95-.8.65-.33 1.17-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.43 2.95-.8c.65-.32 1.18-.6 2.05-.6.9 0 1.4.25 2.05.6.75.38 1.58.8 2.95.8V5.04c-.9 0-1.4-.25-2.05-.58zM17 8.09c-1.35 0-2.2.43-2.95.8-.65.35-1.15.6-2.05.6s-1.4-.25-2.05-.6c-.75-.38-1.57-.8-2.95-.8s-2.2.43-2.95.8c-.65.35-1.15.6-2.05.6v1.95c1.35 0 2.2-.43 2.95-.8.65-.32 1.18-.6 2.05-.6s1.4.25 2.05.6c.75.38 1.57.8 2.95.8s2.2-.43 2.95-.8c.65-.32 1.18-.6 2.05-.6.9 0 1.4.25 2.05.6.75.38 1.58.8 2.95.8V9.49c-.9 0-1.4-.25-2.05-.6-.75-.38-1.6-.8-2.95-.8z", "workspace_premium": "M9.68 13.69 12 11.93l2.31 1.76-.88-2.85L15.75 9h-2.84L12 6.19 11.09 9H8.25l2.31 1.84-.88 2.85zM20 10c0-4.42-3.58-8-8-8s-8 3.58-8 8c0 2.03.76 3.87 2 5.28V23l6-2 6 2v-7.72A7.96 7.96 0 0 0 20 10zm-8-6c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6 2.69-6 6-6z", "forest": "M16 12 9 2 2 12h1.86L0 18h7v4h4v-4h7l-3.86-6zM20.14 12H22L15 2l-2.39 3.41L17.92 13h-1.95l3.22 5H24zM13 19h4v3h-4z", "agriculture": "M19.5 12c.93 0 1.78.28 2.5.76V8c0-1.1-.9-2-2-2h-6.29l-1.06-1.06 1.41-1.41-.71-.71-3.53 3.53.71.71 1.41-1.41L13 6.71V9c0 1.1-.9 2-2 2h-.54A5.98 5.98 0 0 1 12 15c0 .34-.04.67-.09 1h3.14c.25-2.25 2.14-4 4.45-4zM19.5 13c-1.93 0-3.5 1.57-3.5 3.5s1.57 3.5 3.5 3.5 3.5-1.57 3.5-3.5-1.57-3.5-3.5-3.5zm0 5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM4 9h5c0-1.1-.9-2-2-2H4c-.55 0-1 .45-1 1s.45 1 1 1zm5.83 4.82-.18-.47.93-.35a4.92 4.92 0 0 0-2.31-2.43l-.4.89-.46-.21.4-.9C7.26 10.13 6.64 10 6 10c-.53 0-1.04.11-1.52.26l.34.91-.47.18-.35-.93a4.92 4.92 0 0 0-2.43 2.31l.89.4-.21.46-.9-.4C1.13 13.74 1 14.36 1 15c0 .53.11 1.04.26 1.52l.91-.34.18.47-.93.35a4.92 4.92 0 0 0 2.31 2.43l.4-.89.46.21-.4.9c.55.22 1.17.35 1.81.35.53 0 1.04-.11 1.52-.26l-.34-.91.47-.18.35.93a4.92 4.92 0 0 0 2.43-2.31l-.89-.4.21-.46.9.4c.22-.55.35-1.17.35-1.81 0-.53-.11-1.04-.26-1.52l-.91.34zm-2.68 3.95c-1.53.63-3.29-.09-3.92-1.62-.63-1.53.09-3.29 1.62-3.92 1.53-.63 3.29.09 3.92 1.62.64 1.53-.09 3.29-1.62 3.92z", "spa": "M8.55 12zm10.43-1.61zm-3.49-.76c-.18-2.79-1.31-5.51-3.43-7.63a12.188 12.188 0 0 0-3.55 7.63c1.28.68 2.46 1.56 3.49 2.63 1.03-1.06 2.21-1.94 3.49-2.63zm-6.5 2.65c-.14-.1-.3-.19-.45-.29.15.11.31.19.45.29zm6.42-.25c-.13.09-.27.16-.4.26.13-.1.27-.17.4-.26zM12 15.45C9.85 12.17 6.18 10 2 10c0 5.32 3.36 9.82 8.03 11.49.63.23 1.29.4 1.97.51.68-.12 1.33-.29 1.97-.51C18.64 19.82 22 15.32 22 10c-4.18 0-7.85 2.17-10 5.45z", "emoji_events": "M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"};
+function icon(name, cls) {
+  const d = MATERIAL_ICONS[name] || MATERIAL_ICONS.grass;
+  return '<svg class="micon' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="' + d + '"/></svg>';
+}
 const PHASE_LABEL = { sana: 'SANA', decaida: 'DECAÍDA', muerta: 'MUERTA' };
 const LIGHT_LABEL = { 1: 'poca luz', 2: 'luz media', 3: 'mucha luz indirecta' };
 const STORE_KEY = 'plantapp-v1';
@@ -215,7 +221,7 @@ function thirstBar(p) {
 function kiraBadge(p) {
   if (!state.settings.kiraMode) return '';
   const sp = L.SPECIES[p.species];
-  return sp && sp.toxicKira ? '<span class="pill kira" title="Peligrosa si Kira la mordisquea">🐾 Ojo Kira</span>' : '';
+  return sp && sp.toxicKira ? '<span class="pill kira" title="Peligrosa si Kira la mordisquea">' + icon('pets') + ' Ojo Kira</span>' : '';
 }
 function plantSpeech(p) {
   const t = todayISO(), ph = L.phase(p, t), th = L.thirst(p, t);
@@ -252,15 +258,15 @@ function weatherAlertsHTML() {
   else {
     const alerts = [];
     w.days.forEach(d => {
-      if (d.tmin <= 2) alerts.push('🥶 Helada (' + Math.round(d.tmin) + '°) el ' + fmtShort(d.date) + ': mete dentro a ' + outdoor.map(p => esc(p.name)).join(', ') + '.');
-      if (d.tmax >= 35) alerts.push('🥵 Ola de calor (' + Math.round(d.tmax) + '°) el ' + fmtShort(d.date) + ': sombra y riego extra para la terraza.');
-      if (d.rain >= 15) alerts.push('🌧️ Lluvia fuerte (' + Math.round(d.rain) + ' mm) el ' + fmtShort(d.date) + ': revisa que no se encharquen.');
+      if (d.tmin <= 2) alerts.push('' + icon('ac_unit') + ' Helada (' + Math.round(d.tmin) + '°) el ' + fmtShort(d.date) + ': mete dentro a ' + outdoor.map(p => esc(p.name)).join(', ') + '.');
+      if (d.tmax >= 35) alerts.push('' + icon('thermostat') + ' Ola de calor (' + Math.round(d.tmax) + '°) el ' + fmtShort(d.date) + ': sombra y riego extra para la terraza.');
+      if (d.rain >= 15) alerts.push('' + icon('thunderstorm') + ' Lluvia fuerte (' + Math.round(d.rain) + ' mm) el ' + fmtShort(d.date) + ': revisa que no se encharquen.');
     });
     body = alerts.length ? alerts.map(a => '<p class="alert-line">' + a + '</p>').join('')
-      : '<p class="muted small">Sin alertas para la terraza en ' + esc(state.settings.city) + ' estos días. 🌤️</p>';
+      : '<p class="muted small">Sin alertas para la terraza en ' + esc(state.settings.city) + ' estos días. ' + icon('wb_cloudy') + '</p>';
   }
-  return '<section class="card"><div class="spread"><h2>🌤️ Clima y terraza</h2>' +
-    '<button class="link-btn" data-weather-city>' + esc(state.settings.city) + ' ✎</button></div>' + body + '</section>';
+  return '<section class="card"><div class="spread"><h2>' + icon('wb_cloudy') + ' Clima y terraza</h2>' +
+    '<button class="link-btn" data-weather-city>' + esc(state.settings.city) + ' ' + icon('edit') + '</button></div>' + body + '</section>';
 }
 let weatherCache = null;
 async function loadWeather(force) {
@@ -311,8 +317,8 @@ function hoyHTML() {
   if (speaker) {
     h += '<section class="card speech"><div class="thumb-sm">' + plantImg(speaker, L.phase(speaker, t)) + '</div>' +
       '<div style="flex:1"><b>' + esc(speaker.name) + ' dice:</b><p class="speech-text">«' + esc(plantSpeech(speaker)) + '»</p>' +
-      (state.settings.kiraMode ? '<p class="muted small">🐾 Kira supervisa la ronda. Ojo con las plantas marcadas «Ojo Kira».</p>' : '') +
-      '</div><button class="btn secondary" data-speak="' + speaker.id + '" aria-label="Escuchar">🔊</button></section>';
+      (state.settings.kiraMode ? '<p class="muted small">' + icon('pets') + ' Kira supervisa la ronda. Ojo con las plantas marcadas «Ojo Kira».</p>' : '') +
+      '</div><button class="btn secondary" data-speak="' + speaker.id + '" aria-label="Escuchar">' + icon('volume_up') + '</button></section>';
   }
   h += '<div class="section-head"><h2 class="section-title">Para hoy</h2><span>mantén pulsado para regar</span></div>';
   const tasks = plants.filter(p => L.isDue(p, t) || p.lastWatered === t);
@@ -327,7 +333,7 @@ function hoyHTML() {
         '<div class="task-info"><span class="pill ' + ph + '">' + PHASE_LABEL[ph] + '</span> ' + kiraBadge(p) +
         '<h3 style="margin-top:7px">' + esc(p.name) + ' · ' + L.recommendedWaterMl(p) + ' ml</h3>' +
         '<p>' + esc(p.location || '') + ' · ' + (done ? 'Regada hoy' : dueText(p)) + '</p>' + thirstBar(p) + '</div>' +
-        (done ? '<button class="btn" disabled>Regada ✓</button>'
+        (done ? '<button class="btn" disabled>Regada ' + icon('check') + '</button>'
           : '<button class="btn hold-btn" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Regada</span></button>') +
         '</article>';
     }).join('');
@@ -344,7 +350,7 @@ function hoyHTML() {
   }
   const aq = aquariumDue();
   if (aq) {
-    h += '<section class="card"><h2>🐢 Agua del acuario</h2><p class="muted small">Toca cambiar el agua de Dyralia y Zayd. Esa agua, sin cloro y con nutrientes, les encanta a monstera, poto y alocasia: úsala para regarlas hoy.</p>' +
+    h += '<section class="card"><h2>' + icon('pool') + ' Agua del acuario</h2><p class="muted small">Toca cambiar el agua de Dyralia y Zayd. Esa agua, sin cloro y con nutrientes, les encanta a monstera, poto y alocasia: úsala para regarlas hoy.</p>' +
       '<button class="btn secondary" data-aquarium>Cambio hecho</button></section>';
   }
   h += '<div class="section-head"><h2 class="section-title">Tus plantas</h2><span>de un vistazo</span></div>' + gridHTML(plants);
@@ -383,7 +389,7 @@ function plantasHTML() {
   const locs = Array.from(new Set(alive().map(p => p.location || 'Sin ubicación')));
   let h = '<div class="section-head" style="margin-top:2px"><h2 class="section-title">Todas tus plantas</h2>' +
     '<span>' + alive().length + '</span></div>';
-  h += '<div class="filters"><input id="f-search" type="search" placeholder="🔎 Buscar planta, especie, sitio…" value="' + esc(filterText) + '">' +
+  h += '<div class="filters"><input id="f-search" type="search" placeholder="Buscar planta, especie, sitio…" value="' + esc(filterText) + '">' +
     '<div class="row wrap">' +
     ['todas', 'sana', 'decaida', 'muerta'].map(ph =>
       '<button class="chip' + (filterPhase === ph ? ' active' : '') + '" data-filter-phase="' + ph + '">' +
@@ -393,8 +399,8 @@ function plantasHTML() {
     '</select></div>' +
     '<div class="row wrap" style="margin-top:8px">' +
     '<button class="chip' + (plantasMode === 'rejilla' ? ' active' : '') + '" data-mode="rejilla">▦ Rejilla</button>' +
-    '<button class="chip' + (plantasMode === 'plano' ? ' active' : '') + '" data-mode="plano">🏠 Plano de casa</button>' +
-    '<button class="chip" data-identify>📷 Identificar por foto</button></div></div>';
+    '<button class="chip' + (plantasMode === 'plano' ? ' active' : '') + '" data-mode="plano">' + icon('home') + ' Plano de casa</button>' +
+    '<button class="chip" data-identify>' + icon('photo_camera') + ' Identificar por foto</button></div></div>';
   if (plantasMode === 'plano') h += planoHTML();
   else {
     const list = filteredPlants();
@@ -413,7 +419,7 @@ function planoHTML() {
   const names = Object.keys(rooms);
   if (!names.length) return '<div class="card empty">Añade plantas con ubicación y aquí verás tu casa.</div>';
   return '<div class="plano">' + names.map(r =>
-    '<section class="room"><h3>' + (/terraza|exterior|balc/i.test(r) ? '🌤️ ' : '🛋️ ') + esc(r) + '</h3><div class="room-plants">' +
+    '<section class="room"><h3>' + (/terraza|exterior|balc/i.test(r) ? '' + icon('wb_cloudy') + ' ' : '' + icon('weekend') + ' ') + esc(r) + '</h3><div class="room-plants">' +
     rooms[r].map(p => {
       const ph = L.phase(p, t);
       return '<button class="room-plant" data-open="' + p.id + '"><span class="room-img">' + plantImg(p, ph) + '</span>' +
@@ -428,17 +434,17 @@ function semanaHTML() {
     const day = L.addDays(t, i);
     const items = [];
     alive().forEach(p => {
-      if (L.dueDate(p, t) === day || (i === 0 && L.dueDate(p, t) < day)) items.push('💧 Regar ' + esc(p.name));
+      if (L.dueDate(p, t) === day || (i === 0 && L.dueDate(p, t) < day)) items.push('' + icon('water_drop') + ' Regar ' + esc(p.name));
       Object.keys(L.TASK_TYPES).forEach(k => {
         const d = L.taskDueIn(p.tasks[k], t);
-        if (d !== null && ((d === i) || (i === 0 && d < 0))) items.push(L.TASK_TYPES[k].icon + ' ' + L.TASK_TYPES[k].name + ' ' + esc(p.name));
+        if (d !== null && ((d === i) || (i === 0 && d < 0))) items.push(icon(L.TASK_TYPES[k].icon) + ' ' + L.TASK_TYPES[k].name + ' ' + esc(p.name));
       });
       const b = L.nextBirthday(p, t);
-      if (b && b.date === day) items.push('🎂 Cumpleaños de ' + esc(p.name) + ' (' + b.years + (b.years === 1 ? ' año' : ' años') + ')');
+      if (b && b.date === day) items.push('' + icon('cake') + ' Cumpleaños de ' + esc(p.name) + ' (' + b.years + (b.years === 1 ? ' año' : ' años') + ')');
       const f = L.flowerCountdown(p, t);
-      if (f && !f.inSeason && f.date === day) items.push('🌸 Empieza la época de flor de ' + esc(p.name));
+      if (f && !f.inSeason && f.date === day) items.push('' + icon('local_florist') + ' Empieza la época de flor de ' + esc(p.name));
     });
-    if (i === 0 && aquariumDue()) items.push('🐢 Cambiar agua del acuario');
+    if (i === 0 && aquariumDue()) items.push('' + icon('pool') + ' Cambiar agua del acuario');
     const d = L.parseISO(day);
     rows += '<div class="day' + (i === 0 ? ' today' : '') + '">' +
       '<div class="date-box"><div>' + d.getDate() + '<small>' +
@@ -451,15 +457,15 @@ function semanaHTML() {
   const upcoming = [];
   alive().forEach(p => {
     const b = L.nextBirthday(p, t);
-    if (b && b.inDays <= 60) upcoming.push({ inDays: b.inDays, text: '🎂 ' + esc(p.name) + ' cumple ' + b.years + (b.years === 1 ? ' año' : ' años') + ' el ' + fmtShort(b.date) });
+    if (b && b.inDays <= 60) upcoming.push({ inDays: b.inDays, text: '' + icon('cake') + ' ' + esc(p.name) + ' cumple ' + b.years + (b.years === 1 ? ' año' : ' años') + ' el ' + fmtShort(b.date) });
     const f = L.flowerCountdown(p, t);
     if (f) upcoming.push({ inDays: f.inDays, text: f.inSeason
-      ? '🌸 ' + esc(p.name) + ' está en época de floración'
-      : '🌸 Floración de ' + esc(p.name) + ' hacia el ' + fmtShort(f.date) + ' (en ' + f.inDays + ' días)' });
+      ? '' + icon('local_florist') + ' ' + esc(p.name) + ' está en época de floración'
+      : '' + icon('local_florist') + ' Floración de ' + esc(p.name) + ' hacia el ' + fmtShort(f.date) + ' (en ' + f.inDays + ' días)' });
   });
   if (upcoming.length) {
     upcoming.sort((a, b) => a.inDays - b.inDays);
-    h += '<section class="card"><h2>🎂 Cumpleaños y flores</h2>' +
+    h += '<section class="card"><h2>' + icon('cake') + ' Cumpleaños y flores</h2>' +
       upcoming.map(u => '<p class="alert-line">' + u.text + '</p>').join('') + '</section>';
   }
   return h;
@@ -470,14 +476,14 @@ function jardinHTML() {
   const medals = L.medals(state.plants, t);
   const memories = state.plants.filter(p => p.archived);
   let h = '<div class="section-head" style="margin-top:2px"><h2 class="section-title">Tu jardín</h2><span>logros y recuerdos</span></div>';
-  h += '<section class="card"><h2>🔥 Racha sin culpa</h2>' +
+  h += '<section class="card"><h2>' + icon('local_fire_department') + ' Racha sin culpa</h2>' +
     '<p class="big-number">' + s.streak.current + ' <small>días de cuidados seguidos</small></p>' +
     '<p class="muted small">Sin castigos: un día de hueco no rompe tu racha, solo la pausa. ' +
     'Llevas ' + s.careDays + ' días cuidando plantas y tu mejor racha es de ' + s.streak.best + '.</p></section>';
-  h += '<section class="card"><h2>🍃 Medallas hoja</h2><div class="medals">' +
+  h += '<section class="card"><h2>' + icon('grass') + ' Medallas hoja</h2><div class="medals">' +
     medals.map(m => '<div class="medal' + (m.earned ? ' earned' : '') + '"><span class="medal-icon">' + m.icon + '</span>' +
       '<b>' + m.name + '</b><small>' + m.desc + '</small></div>').join('') + '</div></section>';
-  h += '<section class="card"><h2>🕯️ Jardín de recuerdos</h2>' +
+  h += '<section class="card"><h2>' + icon('favorite') + ' Jardín de recuerdos</h2>' +
     (memories.length ? memories.map(p =>
       '<article class="task"><div class="thumb">' + plantImg(p, 'sana') + '</div>' +
       '<div class="task-info"><h3>' + esc(p.name) + '</h3><p>' + esc(p.memoryNote || 'Siempre en el jardín.') +
@@ -485,11 +491,11 @@ function jardinHTML() {
       '<button class="btn secondary" data-restore="' + p.id + '">Revive</button></article>').join('')
       : '<p class="muted small">Aquí guardaremos con cariño las plantas que ya no estén, sin borrar su historia.</p>') +
     '</section>';
-  h += '<section class="card"><h2>💾 Copia de seguridad</h2>' +
+  h += '<section class="card"><h2>' + icon('save') + ' Copia de seguridad</h2>' +
     '<p class="muted small">Exporta tus plantas e historial a un archivo, o importa una copia anterior. Tus datos solo viven en este móvil.</p>' +
     '<div class="row wrap"><button class="btn secondary" data-export>Exportar copia</button>' +
     '<label class="btn secondary file-label">Importar copia<input type="file" id="importFile" accept="application/json" hidden></label></div></section>';
-  h += '<section class="card"><h2>🐾 Modo Kira</h2>' +
+  h += '<section class="card"><h2>' + icon('pets') + ' Modo Kira</h2>' +
     '<p class="muted small">Kira supervisa el jardín. Las plantas peligrosas si las mordisquea van marcadas «Ojo Kira».</p>' +
     '<button class="btn secondary" data-kira-toggle>' + (state.settings.kiraMode ? 'Desactivar modo Kira' : 'Activar modo Kira') + '</button></section>';
   return h;
@@ -505,7 +511,7 @@ function detailHTML() {
   const children = state.plants.filter(x => x.motherId === p.id);
   const b = L.nextBirthday(p, t);
   const fl = L.flowerCountdown(p, t);
-  const lightOk = p.lightLevel ? (p.lightLevel >= (sp.light || 2) ? '✅ Luz suficiente aquí' : '⚠️ Aquí le falta luz') : null;
+  const lightOk = p.lightLevel ? (p.lightLevel >= (sp.light || 2) ? '' + icon('check_circle') + ' Luz suficiente aquí' : '' + icon('warning') + ' Aquí le falta luz') : null;
   let h = '<button class="back" data-back>‹ Volver</button>' +
     '<div class="detail-img" data-detail-img>' + plantImg(p, ph, 'img-fade') + '</div>';
   if (p.photo) h += '<div class="real-photo-box"><img src="' + p.photo + '" alt="Foto real de ' + esc(p.name) + '"><span>Foto real</span></div>';
@@ -513,29 +519,29 @@ function detailHTML() {
     '<span class="muted">' + dueText(p) + '</span></div>' +
     '<h2 style="font-size:34px;margin:10px 0 0">' + esc(p.name) + '</h2>' +
     '<section class="card speech"><div style="flex:1"><p class="speech-text">«' + esc(plantSpeech(p)) + '»</p></div>' +
-    '<button class="btn secondary" data-speak="' + p.id + '" aria-label="Escuchar">🔊</button></section>' +
+    '<button class="btn secondary" data-speak="' + p.id + '" aria-label="Escuchar">' + icon('volume_up') + '</button></section>' +
     thirstBar(p) +
     '<div class="meta-grid">' +
     '<div><span>Especie</span><b>' + esc(sp.name || p.species) + '</b></div>' +
-    '<div><span>Ubicación</span><b>' + esc(p.location || '—') + (p.outdoor ? ' 🌤️' : '') + '</b></div>' +
+    '<div><span>Ubicación</span><b>' + esc(p.location || '—') + (p.outdoor ? ' ' + icon('wb_cloudy') + '' : '') + '</b></div>' +
     '<div><span>Riego</span><b>Cada ' + L.effectiveFreq(p, t) + ' días' + (p.seasonal !== false && L.effectiveFreq(p, t) !== p.freq ? ' (' + L.seasonOf(t).name.toLowerCase() + '; base ' + p.freq + ')' : '') + '</b></div>' +
     '<div><span>Agua recomendada</span><b>' + L.recommendedWaterMl(p) + ' ml' + (p.water ? ' · tu ajuste: ' + esc(p.water) : '') + '</b></div>' +
     '<div><span>Luz ideal</span><b>' + (LIGHT_LABEL[sp.light] || '—') + '</b></div>' +
     '<div><span>Último riego</span><b>' + (p.lastWatered === t ? 'Hoy' : fmtDate(p.lastWatered)) + '</b></div>' +
-    (b ? '<div><span>Cumpleaños</span><b>🎂 ' + fmtShort(b.date) + ' (' + b.years + (b.years === 1 ? ' año' : ' años') + ')</b></div>' : '') +
-    (fl ? '<div><span>Floración</span><b>🌸 ' + (fl.inSeason ? 'En época de flor' : 'Hacia el ' + fmtShort(fl.date)) + '</b></div>' : '') +
+    (b ? '<div><span>Cumpleaños</span><b>' + icon('cake') + ' ' + fmtShort(b.date) + ' (' + b.years + (b.years === 1 ? ' año' : ' años') + ')</b></div>' : '') +
+    (fl ? '<div><span>Floración</span><b>' + icon('local_florist') + ' ' + (fl.inSeason ? 'En época de flor' : 'Hacia el ' + fmtShort(fl.date)) + '</b></div>' : '') +
     '</div>';
   if (!p.archived) {
     h += '<button class="btn block hold-btn" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Regada · ' + L.recommendedWaterMl(p) + ' ml</span></button>' +
       '<p class="muted small" style="text-align:center;margin:6px 0 0">Toca o mantén pulsado para regar</p>';
   }
   if (ph !== 'sana' && !p.archived) {
-    h += '<button class="btn block rescue-btn" data-rescue="' + p.id + '">🛟 Modo rescate</button>';
+    h += '<button class="btn block rescue-btn" data-rescue="' + p.id + '">' + icon('support') + ' Modo rescate</button>';
   }
   h += '<div class="actions"><button class="btn secondary" data-edit="' + p.id + '">Editar</button>' +
-    '<button class="btn secondary" data-diagnose="' + p.id + '">🩺 Diagnóstico</button></div>';
+    '<button class="btn secondary" data-diagnose="' + p.id + '">' + icon('medical_services') + ' Diagnóstico</button></div>';
   /* Cuidados programados */
-  h += '<section class="card"><h2>🌿 Cuidados programados</h2>' +
+  h += '<section class="card"><h2>' + icon('grass') + ' Cuidados programados</h2>' +
     Object.keys(L.TASK_TYPES).map(k => {
       const tt = L.TASK_TYPES[k], task = p.tasks[k], d = L.taskDueIn(task, t);
       return '<div class="care-row"><span>' + tt.icon + ' <b>' + tt.name + '</b>' +
@@ -546,42 +552,42 @@ function detailHTML() {
     }).join('') +
     '<p class="muted small">Girar la maceta un cuarto de vuelta cada semana la ayuda a crecer recta. El agua del acuario de Dyralia y Zayd le sienta de maravilla a esta planta si es de las que agradecen nutrientes.</p></section>';
   /* Luz */
-  h += '<section class="card"><h2>☀️ Luz de su sitio</h2>' +
+  h += '<section class="card"><h2>' + icon('wb_sunny') + ' Luz de su sitio</h2>' +
     '<p class="muted small">Necesita ' + (LIGHT_LABEL[sp.light] || 'luz media') + '. ' +
     (lightOk ? lightOk + ' (medido: nivel ' + p.lightLevel + '/3).' : 'Aún no has medido la luz donde está.') + '</p>' +
     '<button class="btn secondary" data-light="' + p.id + '">Medir luz aquí</button></section>';
   /* Familia y origen */
-  h += '<section class="card"><h2>🌱 Familia y origen</h2>' +
+  h += '<section class="card"><h2>' + icon('nature') + ' Familia y origen</h2>' +
     (mother ? '<p>Es esqueje de <button class="link-btn" data-open="' + mother.id + '">' + esc(mother.name) + '</button>.</p>' : '') +
     (children.length ? '<p>Sus esquejes: ' + children.map(c => '<button class="link-btn" data-open="' + c.id + '">' + esc(c.name) + '</button>').join(', ') + '.</p>' : '') +
     '<p class="muted small">' + (p.origin ? 'Origen: ' + esc(p.origin) + '. ' : '') +
     (p.price ? 'Costó ' + esc(p.price) + '. ' : '') + (p.notes ? esc(p.notes) : 'Sin notas todavía: edítala y cuenta su historia.') + '</p>' +
-    '<button class="btn secondary" data-cutting="' + p.id + '">🌱 Añadir esqueje suyo</button></section>';
+    '<button class="btn secondary" data-cutting="' + p.id + '">' + icon('nature') + ' Añadir esqueje suyo</button></section>';
   /* Diario de fotos */
-  h += '<section class="card"><h2>📸 Diario de crecimiento</h2>' +
+  h += '<section class="card"><h2>' + icon('photo_library') + ' Diario de crecimiento</h2>' +
     (p.photos.length ? '<div class="diary">' + p.photos.slice().reverse().map(ph2 =>
       '<figure><img src="' + ph2.src + '" alt=""><figcaption>' + fmtShort(ph2.date) + '</figcaption></figure>').join('') + '</div>'
       : '<p class="muted small">Añade fotos fechadas y verás cómo crece.</p>') +
-    '<div class="row wrap"><label class="btn secondary file-label">📷 Foto real<input type="file" accept="image/*" capture="environment" data-photo-real="' + p.id + '" hidden></label>' +
-    '<label class="btn secondary file-label">➕ Foto al diario<input type="file" accept="image/*" data-photo-diary="' + p.id + '" hidden></label></div></section>';
+    '<div class="row wrap"><label class="btn secondary file-label">' + icon('photo_camera') + ' Foto real<input type="file" accept="image/*" capture="environment" data-photo-real="' + p.id + '" hidden></label>' +
+    '<label class="btn secondary file-label">' + icon('add') + ' Foto al diario<input type="file" accept="image/*" data-photo-diary="' + p.id + '" hidden></label></div></section>';
   /* Línea de vida */
   const life = [];
-  (p.history || []).forEach(x => life.push({ date: x.date, icon: '💧', text: 'Riego' }));
+  (p.history || []).forEach(x => life.push({ date: x.date, icon: 'water_drop', text: 'Riego' }));
   (p.events || []).forEach(e => life.push({ date: e.date, icon: eventIcon(e.type), text: e.text || e.type }));
-  (p.photos || []).forEach(x => life.push({ date: x.date, icon: '📸', text: 'Foto de crecimiento' }));
-  if (p.arrivedAt) life.push({ date: p.arrivedAt, icon: '🏠', text: 'Llegó a casa' });
+  (p.photos || []).forEach(x => life.push({ date: x.date, icon: 'photo_library', text: 'Foto de crecimiento' }));
+  if (p.arrivedAt) life.push({ date: p.arrivedAt, icon: 'home', text: 'Llegó a casa' });
   life.sort((a, b2) => a.date < b2.date ? 1 : -1);
-  h += '<section class="card"><h2>🕰️ Línea de vida</h2>' +
+  h += '<section class="card"><h2>' + icon('history') + ' Línea de vida</h2>' +
     (life.length ? '<ul class="timeline">' + life.slice(0, 30).map(e =>
       '<li><span class="tl-icon">' + e.icon + '</span><span>' + esc(e.text) + '</span><small>' + fmtShort(e.date) + '</small></li>').join('') + '</ul>'
       : '<p class="muted small">Su historia empezará con el primer riego.</p>') + '</section>';
   /* Etiqueta QR y acciones finales */
-  h += '<section class="card"><h2>🏷️ Etiqueta QR</h2><p class="muted small">Imprime su etiqueta y pégala en la maceta: al escanearla se abre esta ficha.</p>' +
+  h += '<section class="card"><h2>' + icon('qr_code_2') + ' Etiqueta QR</h2><p class="muted small">Imprime su etiqueta y pégala en la maceta: al escanearla se abre esta ficha.</p>' +
     '<button class="btn secondary" data-qr="' + p.id + '">Ver etiqueta</button></section>';
   h += '<div class="actions">' +
     (p.archived
       ? '<button class="btn secondary" data-restore="' + p.id + '">Revive en mi jardín</button>'
-      : '<button class="btn secondary" data-archive="' + p.id + '">🕯️ Al jardín de recuerdos</button>') +
+      : '<button class="btn secondary" data-archive="' + p.id + '">' + icon('favorite') + ' Al jardín de recuerdos</button>') +
     '<button class="btn danger" data-delete="' + p.id + '">Borrar</button></div>';
   h += '<div class="sim"><b>Simular</b> <span class="muted small">para probar las fases sin esperar</span>' +
     '<div class="row wrap"><button class="btn secondary" data-sim="1">+1 día sin regar</button>' +
@@ -590,8 +596,7 @@ function detailHTML() {
   return h;
 }
 function eventIcon(type) {
-  return { abono: '🌿', poda: '✂️', trasplante: '🪴', limpieza: '🧽', plagas: '🔍', girar: '🔄',
-    rescate: '🛟', flor: '🌸', nota: '📝', diagnostico: '🩺', esqueje: '🌱', cumpleanos: '🎂' }[type] || '•';
+  return { abono: 'grass', poda: 'content_cut', trasplante: 'yard', limpieza: 'cleaning_services', plagas: 'search', girar: 'autorenew', rescate: 'support', flor: 'local_florist', nota: 'note_alt', diagnostico: 'medical_services', esqueje: 'nature', cumpleanos: 'cake' }[type] || 'grass';
 }
 
 /* ---------- Animación de riego ---------- */
@@ -663,7 +668,7 @@ function completeTask(plantId, type) {
   p.tasks[type].lastDone = todayISO();
   addEvent(p, type, L.TASK_TYPES[type].name + ' hecho');
   saveState(); rescheduleNotifications(true); render(true);
-  toast(L.TASK_TYPES[type].icon + ' ' + L.TASK_TYPES[type].name + ' hecho en ' + p.name + '.');
+  toast( L.TASK_TYPES[type].name + ' hecho en ' + p.name + '.');
 }
 
 /* ---------- Modales ---------- */
@@ -689,7 +694,7 @@ function openForm(plant, preset) {
       '<button type="button" class="species-opt' + (draft.species === k ? ' selected' : '') + '" data-species-opt="' + k + '">' +
       '<img data-species="' + k + '" data-phase="sana" alt="">' +
       '<span>' + L.SPECIES[k].name + '</span></button>').join('') +
-    '</div><button type="button" class="link-btn" data-identify>📷 ¿No sabes la especie? Identificar por foto</button></div>' +
+    '</div><button type="button" class="link-btn" data-identify>' + icon('photo_camera') + ' ¿No sabes la especie? Identificar por foto</button></div>' +
     '<div class="field"><label for="f-location">Ubicación</label>' +
     '<input id="f-location" value="' + esc(draft.location) + '" placeholder="Ej.: Terraza" autocomplete="off"></div>' +
     '<div class="field"><label for="f-freq">Regar cada (días, base)</label>' +
@@ -716,7 +721,7 @@ function openForm(plant, preset) {
     $('#f-water-hint').textContent = 'Recomendado para esta especie y maceta: ' +
       L.recommendedWaterMl({ species: draft.species, potSize: $('#f-pot').value }) + ' ml · Luz ideal: ' +
       LIGHT_LABEL[L.SPECIES[draft.species].light] +
-      (L.SPECIES[draft.species].toxicKira ? ' · 🐾 Ojo Kira si la mordisquea' : ' · 🐾 Segura para Kira');
+      (L.SPECIES[draft.species].toxicKira ? ' · ' + icon('pets') + ' Ojo Kira si la mordisquea' : ' · ' + icon('pets') + ' Segura para Kira');
   };
   hint();
   $('#f-pot').onchange = hint;
@@ -757,7 +762,7 @@ function openForm(plant, preset) {
 }
 /* Identificar por foto: comparador honesto, sin IA inventada */
 function openIdentify(onPick) {
-  const root = openModal('<h2>📷 Identificar por foto</h2>' +
+  const root = openModal('<h2>' + icon('photo_camera') + ' Identificar por foto</h2>' +
     '<p class="muted small">Haz una foto de tu planta y compárala con el catálogo. Plantapp no finge una IA que no tiene: tú eliges la que coincide.</p>' +
     '<label class="btn secondary file-label">Hacer / elegir foto<input type="file" accept="image/*" capture="environment" id="id-photo" hidden></label>' +
     '<div id="id-preview" style="margin:12px 0"></div>' +
@@ -791,14 +796,14 @@ function openRonda() {
 function showRondaStep() {
   if (!ronda || ronda.i >= ronda.queue.length) {
     ronda = null;
-    openModal('<h2>🎉 Ronda terminada</h2><p>Todas regadas, estancia a estancia. Kira aprueba la ronda. 🐾</p>' +
+    openModal('<h2>' + icon('celebration') + ' Ronda terminada</h2><p>Todas regadas, estancia a estancia. Kira aprueba la ronda. ' + icon('pets') + '</p>' +
       '<button class="btn block" onclick="document.querySelector(\'#modalRoot\').innerHTML=\'\'">Cerrar</button>');
     render(true);
     return;
   }
   const p = byId(ronda.queue[ronda.i]);
   const root = openModal('<p class="muted small">Ronda guiada · ' + (ronda.i + 1) + ' de ' + ronda.queue.length +
-    ' · 📍 ' + esc(p.location || 'Sin ubicación') + '</p>' +
+    ' · ' + icon('place') + ' ' + esc(p.location || 'Sin ubicación') + '</p>' +
     '<div class="progress"><i style="width:' + Math.round(ronda.i / ronda.queue.length * 100) + '%"></i></div>' +
     '<div class="detail-img" data-ronda-img style="margin-top:12px">' + plantImg(p, L.phase(p, todayISO())) + '</div>' +
     '<h2>' + esc(p.name) + '</h2><p class="speech-text">«' + esc(plantSpeech(p)) + '»</p>' +
@@ -825,13 +830,13 @@ function openRescue(id) {
   const p = byId(id);
   let step = 0;
   const show = () => {
-    const root = openModal('<h2>🛟 Modo rescate · ' + esc(p.name) + '</h2>' +
+    const root = openModal('<h2>' + icon('support') + ' Modo rescate · ' + esc(p.name) + '</h2>' +
       '<div class="detail-img">' + plantImg(p, L.phase(p, todayISO())) + '</div>' +
       '<p class="muted small">Paso ' + (step + 1) + ' de ' + RESCUE_STEPS.length + '</p>' +
       '<p class="rescue-step">' + RESCUE_STEPS[step] + '</p>' +
       (step < RESCUE_STEPS.length - 1
         ? '<button class="btn block" id="rescue-next">Hecho, siguiente</button>'
-        : '<button class="btn block" id="rescue-done">Rescate completado 🌱</button>') +
+        : '<button class="btn block" id="rescue-done">Rescate completado ' + icon('nature') + '</button>') +
       '<button class="btn secondary block" id="rescue-close" style="margin-top:10px">Cerrar</button>');
     const next = $('#rescue-next', root);
     if (next) next.onclick = () => { step++; show(); };
@@ -840,7 +845,7 @@ function openRescue(id) {
       addEvent(p, 'rescate', 'Modo rescate completado');
       if (L.phase(p, todayISO()) !== 'sana') { p.lastWatered = todayISO(); p.simDays = 0; p.history.push({ date: todayISO() }); }
       saveState(); closeModal(); render(true);
-      toast('🛟 ' + p.name + ' en recuperación. Tú puedes.');
+      toast('' + p.name + ' en recuperación. Tú puedes.');
     };
     $('#rescue-close', root).onclick = closeModal;
   };
@@ -848,16 +853,16 @@ function openRescue(id) {
 }
 /* Diagnóstico guiado */
 const DIAGNOSIS = [
-  { id: 'amarillas', label: '🍂 Hojas amarillas', advice: 'Suele ser exceso de agua o falta de luz. Deja secar la capa superior antes de regar y acércala a luz indirecta.' },
-  { id: 'puntas', label: '🔥 Puntas secas/marrones', advice: 'Ambiente seco o sales del agua. Pulveriza, aleja de radiadores y de vez en cuando riega con agua reposada o del acuario.' },
-  { id: 'manchas', label: '🟤 Manchas en hojas', advice: 'Puede ser hongo por mojar las hojas o sol directo. Riega la tierra, no la planta, y quita las hojas muy afectadas.' },
-  { id: 'caidas', label: '🥀 Hojas caídas', advice: 'Sed o raíces ahogadas. Toca la tierra: si está seca, riega; si está empapada, espera y vacía el plato.' },
-  { id: 'bichos', label: '🪲 Bichitos / telarañas', advice: 'Aísla la planta, limpia hojas con paño y jabón potásico, y repite a la semana. Revisa las vecinas.' },
-  { id: 'sin-crecer', label: '🐌 No crece', advice: 'Puede pedir abono, más luz o maceta mayor. En invierno es normal que descanse.' }
+  { id: 'amarillas', label: '' + icon('compost') + ' Hojas amarillas', advice: 'Suele ser exceso de agua o falta de luz. Deja secar la capa superior antes de regar y acércala a luz indirecta.' },
+  { id: 'puntas', label: '' + icon('local_fire_department') + ' Puntas secas/marrones', advice: 'Ambiente seco o sales del agua. Pulveriza, aleja de radiadores y de vez en cuando riega con agua reposada o del acuario.' },
+  { id: 'manchas', label: '' + icon('healing') + ' Manchas en hojas', advice: 'Puede ser hongo por mojar las hojas o sol directo. Riega la tierra, no la planta, y quita las hojas muy afectadas.' },
+  { id: 'caidas', label: '' + icon('heart_broken') + ' Hojas caídas', advice: 'Sed o raíces ahogadas. Toca la tierra: si está seca, riega; si está empapada, espera y vacía el plato.' },
+  { id: 'bichos', label: '' + icon('pest_control') + ' Bichitos / telarañas', advice: 'Aísla la planta, limpia hojas con paño y jabón potásico, y repite a la semana. Revisa las vecinas.' },
+  { id: 'sin-crecer', label: '' + icon('hourglass_empty') + ' No crece', advice: 'Puede pedir abono, más luz o maceta mayor. En invierno es normal que descanse.' }
 ];
 function openDiagnose(id) {
   const p = byId(id);
-  const root = openModal('<h2>🩺 Diagnóstico · ' + esc(p.name) + '</h2>' +
+  const root = openModal('<h2>' + icon('medical_services') + ' Diagnóstico · ' + esc(p.name) + '</h2>' +
     '<p class="muted small">¿Qué le ves? Te doy la causa más probable y qué hacer.</p>' +
     DIAGNOSIS.map(d => '<button class="btn secondary block diag-opt" data-diag="' + d.id + '">' + d.label + '</button>').join('') +
     '<div id="diag-result"></div>' +
@@ -874,7 +879,7 @@ function openDiagnose(id) {
 function openLight(id) {
   const p = byId(id);
   const sp = L.SPECIES[p.species] || {};
-  const root = openModal('<h2>☀️ Medir luz · ' + esc(p.name) + '</h2>' +
+  const root = openModal('<h2>' + icon('wb_sunny') + ' Medir luz · ' + esc(p.name) + '</h2>' +
     '<p class="muted small">Apunta la cámara hacia donde está la planta (sin tapar el objetivo) y mide. Es una estimación con la cámara, no un luxómetro profesional.</p>' +
     '<video id="light-video" autoplay playsinline muted style="width:100%;border-radius:16px;background:#000"></video>' +
     '<p id="light-result" class="muted small">Necesita ' + (LIGHT_LABEL[sp.light] || 'luz media') + '.</p>' +
@@ -902,14 +907,14 @@ function openLight(id) {
     saveState(); stop();
     const ok = level >= (sp.light || 2);
     $('#light-result').innerHTML = 'Luz medida: nivel ' + level + '/3 (' + LIGHT_LABEL[level] + '). ' +
-      (ok ? '✅ Le basta en este sitio.' : '⚠️ Le falta luz aquí: acércala a una ventana sin sol directo.');
+      (ok ? '' + icon('check_circle') + ' Le basta en este sitio.' : '' + icon('warning') + ' Le falta luz aquí: acércala a una ventana sin sol directo.');
     toast('Luz guardada en la ficha de ' + p.name);
   };
 }
 /* Etiqueta QR */
 function openQR(id) {
   const p = byId(id);
-  const root = openModal('<h2>🏷️ Etiqueta · ' + esc(p.name) + '</h2>' +
+  const root = openModal('<h2>' + icon('qr_code_2') + ' Etiqueta · ' + esc(p.name) + '</h2>' +
     '<div class="qr-label"><div class="qr-plant">' + plantImg(p, 'sana') + '</div>' +
     '<canvas id="qr-canvas" width="220" height="220"></canvas>' +
     '<b>' + esc(p.name) + '</b><small>' + esc((L.SPECIES[p.species] || {}).name || '') + ' · ' + esc(p.location || '') + '</small>' +
@@ -928,7 +933,7 @@ function openQR(id) {
 }
 /* Ciudad para el clima */
 function openWeatherCity() {
-  const root = openModal('<h2>🌤️ Ciudad para el clima</h2>' +
+  const root = openModal('<h2>' + icon('wb_cloudy') + ' Ciudad para el clima</h2>' +
     '<div class="field"><label>Ciudad</label><input id="w-city" value="' + esc(state.settings.city) + '"></div>' +
     '<div class="field"><label>Latitud</label><input id="w-lat" type="number" step="0.0001" value="' + state.settings.lat + '"></div>' +
     '<div class="field"><label>Longitud</label><input id="w-lon" type="number" step="0.0001" value="' + state.settings.lon + '"></div>' +
@@ -1030,7 +1035,7 @@ function bind(app) {
   if (aq) aq.onclick = () => {
     state.settings.aquariumLastChange = todayISO();
     saveState(); render(true);
-    toast('🐢 Agua del acuario cambiada. A regar con ella.');
+    toast('Agua del acuario cambiada. A regar con ella.');
   };
   const wBtn = $('[data-weather]', app);
   if (wBtn) wBtn.onclick = () => loadWeather(true);
@@ -1072,7 +1077,7 @@ function bind(app) {
       const p = byId(el.dataset.photoReal);
       p.photo = src;
       p.photos.push({ date: todayISO(), src });
-      saveState(); render(true); toast('📷 Foto real guardada.');
+      saveState(); render(true); toast('Foto real guardada.');
     });
   });
   $$('[data-photo-diary]', app).forEach(el => el.onchange = () => {
@@ -1080,7 +1085,7 @@ function bind(app) {
     readPhoto(f, src => {
       const p = byId(el.dataset.photoDiary);
       p.photos.push({ date: todayISO(), src });
-      saveState(); render(true); toast('📸 Foto añadida al diario.');
+      saveState(); render(true); toast('Foto añadida al diario.');
     });
   });
   const archive = $('[data-archive]', app);
@@ -1091,12 +1096,12 @@ function bind(app) {
     p.archived = true; p.archivedAt = todayISO(); p.memoryNote = note;
     addEvent(p, 'nota', 'Guardada en el jardín de recuerdos');
     saveState(); navigate('jardin', null);
-    toast('🕯️ ' + p.name + ' queda en tu jardín de recuerdos.');
+    toast('' + p.name + ' queda en tu jardín de recuerdos.');
   };
   $$('[data-restore]', app).forEach(el => el.onclick = () => {
     const p = byId(el.dataset.restore);
     p.archived = false; p.lastWatered = todayISO(); p.simDays = 0;
-    saveState(); render(true); toast('🌱 ' + p.name + ' vuelve a tu jardín.');
+    saveState(); render(true); toast('' + p.name + ' vuelve a tu jardín.');
   });
   /* Jardín: copia de seguridad y Kira */
   const exp = $('[data-export]', app);
@@ -1107,7 +1112,7 @@ function bind(app) {
     a.download = 'plantapp-copia-' + todayISO() + '.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast('💾 Copia exportada.');
+    toast('Copia exportada.');
   };
   const imp = $('#importFile', app);
   if (imp) imp.onchange = () => {
@@ -1122,7 +1127,7 @@ function bind(app) {
         state.plants = state.plants.map(migratePlant);
         state.settings = Object.assign(defaultSettings(), state.settings || {});
         saveState(); rescheduleNotifications(false); render();
-        toast('💾 Copia importada.');
+        toast('Copia importada.');
       } catch (e) { toast('Ese archivo no es una copia de Plantapp.'); }
     };
     reader.readAsText(f);
