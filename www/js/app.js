@@ -982,6 +982,16 @@ function openForm(plant, preset) {
         arrivedAt: todayISO(), origin: '', price: '', notes: '', motherId: null }, plant || {}, preset || {});
   draft.artificial = draft.artificial === true || L.isArtificialSpecies(draft.species);
   draft.dustFreq = L.dustFreqOf(draft);
+  /* Nombre por defecto: el de la especie. Solo es personalizado si David
+     escribió otro distinto; al cambiar de especie se actualiza solo. */
+  let nameCustom = !!(draft.name && draft.name.trim() &&
+    draft.name.trim() !== L.speciesInfo(draft.species).name);
+  if (!nameCustom) draft.name = L.speciesInfo(draft.species).name;
+  const syncDefaultName = () => {
+    if (nameCustom) return;
+    draft.name = L.speciesInfo(draft.species).name;
+    const el = $('#f-name'); if (el) el.value = draft.name;
+  };
   const root = openModal(
     '<h2>' + (isNew ? 'Añadir una planta' : 'Editar planta') + '</h2>' +
     '<div class="field"><label>Tipo de planta</label><div class="row wrap" role="radiogroup" aria-label="Tipo de planta">' +
@@ -1044,8 +1054,9 @@ function openForm(plant, preset) {
     box.innerHTML = speciesPickerHTML(draft.species, 'data-species-opt', 'f-species-search', draft.artificial);
     $$('[data-species-opt]', root).forEach(b => b.onclick = () => {
       draft.species = b.dataset.speciesOpt;
-      if (L.isArtificialSpecies(draft.species) && !draft.artificial) { draft.artificial = true; applyKind(); return; }
+      if (L.isArtificialSpecies(draft.species) && !draft.artificial) { draft.artificial = true; syncDefaultName(); applyKind(); return; }
       $$('[data-species-opt]', root).forEach(x => x.classList.toggle('selected', x === b));
+      syncDefaultName();
       if (isNew && !draft.artificial) $('#f-freq').value = L.speciesInfo(draft.species).freq;
       hint();
     });
@@ -1068,10 +1079,15 @@ function openForm(plant, preset) {
     if (!draft.artificial && L.isArtificialSpecies(draft.species)) {
       /* Su equivalente real del catálogo (tradescantia/monstera/lavanda) */
       draft.species = L.realEquivalentSpecies(draft.species);
+      syncDefaultName();
       $('#f-freq').value = L.SPECIES[draft.species].freq;
     }
     applyKind();
   });
+  $('#f-name').oninput = () => {
+    const v = $('#f-name').value.trim();
+    nameCustom = !!(v && v !== L.speciesInfo(draft.species).name);
+  };
   $('#f-dust-freq').oninput = hint;
   applyKind();
   $('#f-pot').onchange = hint;
@@ -1094,6 +1110,7 @@ function openForm(plant, preset) {
     draft.seasonal = $('#f-seasonal').checked; draft.outdoor = $('#f-outdoor').checked;
     draft.dustFreq = parseInt($('#f-dust-freq').value, 10) || draft.dustFreq;
     openIdentify((species, photo) => {
+      if (species && species !== draft.species && !nameCustom) draft.name = '';
       if (species) draft.species = species;
       if (photo) draft.photo = photo;
       openForm(plant, draft);
@@ -1139,7 +1156,6 @@ function openForm(plant, preset) {
     }
     saveState(); closeModal(); rescheduleNotifications(true); render();
   };
-  setTimeout(() => { const el = $('#f-name'); if (el) el.focus(); }, 60);
 }
 /* Identificar con Pl@ntNet: cámara en directo (sin streaming: fotogramas
    espaciados), foto/galería secundaria y comparador visual como último recurso.
