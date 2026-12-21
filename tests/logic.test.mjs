@@ -235,11 +235,15 @@ const ART = {
   'monstera-artificial': ['Monstera artificial', 'monstera', 'cesto'],
   'lavanda-artificial': ['Lavanda artificial', 'lavanda', 'tiesto']
 };
-assert.equal(L.speciesSlugsForKind(false).length, 50, 'en Real no aparecen las artificiales');
+assert.equal(L.speciesSlugsForKind(false).length, 53, 'las artificiales propias siempre se ofrecen');
+assert.deepEqual(L.speciesSlugsForKind(false).slice(0,3), Object.keys(ART), 'las tres artificiales van primero');
 assert.equal(L.speciesSlugsForKind(true).length, 53, 'en Artificial: 50 imitables + las 3 propias');
 Object.keys(ART).forEach(slug => {
   const [name, real, potKind] = ART[slug];
-  assert.ok(!L.speciesSlugsForKind(false).includes(slug), slug + ' fuera de Real');
+  assert.ok(L.speciesSlugsForKind(false).includes(slug), slug + ' visible también desde Real');
+  assert.notEqual(slug, real, 'ID artificial único, sin choque con la real');
+  assert.equal(L.imageKey(slug,'sana'), slug+'-limpia', slug+' foto limpia propia');
+  assert.equal(L.imageKey(slug,'decaida'), slug+'-polvo', slug+' foto polvo propia');
   assert.ok(L.speciesSlugsForKind(true).includes(slug), slug + ' en Artificial');
   assert.ok(L.speciesSlugsForKind(true).includes(real), 'imitar ' + real + ' sigue posible');
   assert.equal(L.isArtificialSpecies(slug), true);

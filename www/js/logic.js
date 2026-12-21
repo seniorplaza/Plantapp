@@ -96,7 +96,10 @@
   /* Especies ofrecidas según el tipo: real = las 50; artificial = las 50 que
      puede imitar + las solo artificiales. */
   function speciesSlugsForKind(artificial) {
-    return Object.keys(SPECIES).concat(artificial ? Object.keys(ARTIFICIAL_SPECIES) : []);
+    /* Las tres artificiales propias SIEMPRE se ofrecen y van primero:
+       enterradas entre las 50 o escondidas en modo Real, David no
+       encontraba la lavanda artificial. Elegir una marca artificial. */
+    return Object.keys(ARTIFICIAL_SPECIES).concat(Object.keys(SPECIES));
   }
   /* Clave de archivo de imagen img/<clave>.webp: <especie>-<fase>, salvo las
      solo artificiales, que usan limpia/polvo. */

@@ -20,6 +20,7 @@ const phaseLabel = (p, ph) => L.phaseLabel(p, ph); /* artificial: dos estados so
 const artificialBadge = p => L.isArtificial(p) ? '<span class="pill artificial">' + icon('cleaning_services') + ' ARTIFICIAL</span>' : '';
 const LIGHT_LABEL = { 1: 'poca luz', 2: 'luz media', 3: 'mucha luz indirecta' };
 const STORE_KEY = 'plantapp-v1';
+const PLANTNET_KEY_STORE = 'plantapp-plantnet-key'; /* clave aparte: el estado grande con fotos puede fallar al guardar y la clave se perdía */
 
 /* ---------- Datos y migración (nunca se borra nada de David) ---------- */
 function defaultTasks(since) {
@@ -63,6 +64,23 @@ function seedState() {
 function defaultSettings() {
   return { city: 'Salamanca', lat: 40.9701, lon: -5.6635, kiraMode: true, aquariumLastChange: null, aquariumFreq: 7, plantnetKey: '' };
 }
+function getPlantnetKey() {
+  try {
+    const k = (localStorage.getItem(PLANTNET_KEY_STORE) || '').trim();
+    if (k) return k;
+  } catch (e) { /* sin almacenamiento */ }
+  return ((state && state.settings && state.settings.plantnetKey) || '').trim();
+}
+function setPlantnetKey(v) {
+  const key = (v || '').trim();
+  state.settings.plantnetKey = key;
+  try {
+    if (key) localStorage.setItem(PLANTNET_KEY_STORE, key);
+    else localStorage.removeItem(PLANTNET_KEY_STORE);
+  } catch (e) { /* queda en el estado */ }
+  saveState();
+  return key;
+}
 function loadState() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
@@ -71,6 +89,11 @@ function loadState() {
       if (s && Array.isArray(s.plants)) {
         s.plants = s.plants.map(migratePlant);
         s.settings = Object.assign(defaultSettings(), s.settings || {});
+        try {
+          const own = (localStorage.getItem(PLANTNET_KEY_STORE) || '').trim();
+          if (own) s.settings.plantnetKey = own;
+          else if ((s.settings.plantnetKey || '').trim()) localStorage.setItem(PLANTNET_KEY_STORE, s.settings.plantnetKey.trim());
+        } catch (e) { /* sin almacenamiento */ }
         return s;
       }
     }
@@ -223,8 +246,11 @@ function speciesImg(slug) {
    colgante, monstera y lavanda, con su ilustración limpia/polvo) además de
    las 50 reales que una artificial puede imitar; en real nunca aparecen. */
 function speciesKeysSorted(artificial) {
-  return L.speciesSlugsForKind(artificial).sort((a, b) =>
+  const all = L.speciesSlugsForKind(artificial);
+  const own = all.filter(k => L.isArtificialSpecies(k));
+  const rest = all.filter(k => !L.isArtificialSpecies(k)).sort((a, b) =>
     L.normalizeSearch(L.speciesInfo(a).name).localeCompare(L.normalizeSearch(L.speciesInfo(b).name)));
+  return own.concat(rest);
 }
 function speciesPickerHTML(selected, attr, searchId, artificial) {
   return '<input type="search" class="species-search" id="' + searchId + '" placeholder="Buscar especie…" autocomplete="off">' +
@@ -473,7 +499,7 @@ function hoyHTML() {
       const art = L.isArtificial(p);
       return '<article class="task" data-task="' + p.id + '">' +
         '<div class="thumb">' + plantImg(p, ph) + '</div>' +
-        '<div class="task-info"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span> ' + artificialBadge(p) + ' ' + kiraBadge(p) +
+        '<div class="task-info"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span> ' + kiraBadge(p) +
         '<h3 style="margin-top:7px">' + esc(p.name) + (art ? '' : ' · ' + L.recommendedWaterMl(p) + ' ml') + '</h3>' +
         '<p>' + esc(p.location || '') + ' · ' + (done ? (art ? 'Polvo quitado hoy' : 'Regada hoy') : dueText(p)) + '</p>' + thirstBar(p) + '</div>' +
         (done ? '<button class="btn" disabled>' + (art ? 'Polvo quitado' : 'Regada') + '</button>'
@@ -515,7 +541,7 @@ function gridHTML(plants) {
     const ph = L.phase(p, t);
     return '<button class="plant-card" data-open="' + p.id + '">' +
       '<span class="plant-img">' + (p.photo ? '<img class="real-photo" src="' + p.photo + '" alt="">' : plantImg(p, ph)) + '</span>' +
-      '<span class="plant-body" style="display:block"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span> ' + artificialBadge(p) + ' ' + kiraBadge(p) +
+      '<span class="plant-body" style="display:block"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span> ' + kiraBadge(p) +
       '<h3>' + esc(p.name) + '</h3><p>' + esc(p.location || 'Sin ubicación') + '<br>' + dueText(p) + '</p>' + thirstBar(p) + '</span></button>';
   }).join('') + '</div>';
 }
@@ -992,6 +1018,7 @@ function openForm(plant, preset) {
     box.innerHTML = speciesPickerHTML(draft.species, 'data-species-opt', 'f-species-search', draft.artificial);
     $$('[data-species-opt]', root).forEach(b => b.onclick = () => {
       draft.species = b.dataset.speciesOpt;
+      if (L.isArtificialSpecies(draft.species) && !draft.artificial) { draft.artificial = true; applyKind(); return; }
       $$('[data-species-opt]', root).forEach(x => x.classList.toggle('selected', x === b));
       if (isNew && !draft.artificial) $('#f-freq').value = L.speciesInfo(draft.species).freq;
       hint();
@@ -1115,7 +1142,7 @@ function plantnetErrorMessage(status) {
   return 'Pl@ntNet ha devuelto un error (' + status + '). Inténtalo de nuevo en un rato.';
 }
 function plantnetIdentify(dataURL, organ) {
-  const key = (state.settings.plantnetKey || '').trim();
+  const key = getPlantnetKey();
   const form = new FormData();
   form.append('images', dataURLtoBlob(dataURL), 'planta.jpg');
   form.append('organs', organ || 'auto');
@@ -1189,7 +1216,7 @@ function bindComparator(root, onPick) {
 }
 function openIdentify(onPick) {
   stopLiveIdentify();
-  const hasKey = !!(state.settings.plantnetKey || '').trim();
+  const hasKey = !!getPlantnetKey();
   if (!hasKey) {
     const root = openModal('<h2>' + icon('photo_camera') + ' Identificar planta</h2>' +
       '<p>Plantapp identifica de verdad con <b>Pl@ntNet</b>, gratis hasta 500 identificaciones al día. ' +
@@ -1205,8 +1232,7 @@ function openIdentify(onPick) {
     $('#id-key-save', root).onclick = () => {
       const v = $('#id-key', root).value.trim();
       if (!v) { toast('Pega primero tu clave de Pl@ntNet'); return; }
-      state.settings.plantnetKey = v;
-      saveState();
+      setPlantnetKey(v);
       openIdentify(onPick);
     };
     bindComparator(root, onPick);
@@ -1763,14 +1789,14 @@ function bind(app) {
   });
   const pnSave = $('[data-plantnet-save]', app);
   if (pnSave) pnSave.onclick = () => {
-    state.settings.plantnetKey = $('#plantnet-key', app).value.trim();
-    saveState(); render(true);
+    setPlantnetKey($('#plantnet-key', app).value);
+    render(true);
     toast(state.settings.plantnetKey ? 'Clave Pl@ntNet guardada solo en este móvil.' : 'Clave borrada.');
   };
   const pnClear = $('[data-plantnet-clear]', app);
   if (pnClear) pnClear.onclick = () => {
-    state.settings.plantnetKey = '';
-    saveState(); render(true);
+    setPlantnetKey('');
+    render(true);
     toast('Clave Pl@ntNet borrada de este móvil.');
   };
   const kira = $('[data-kira-toggle]', app);
