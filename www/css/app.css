@@ -237,3 +237,6 @@ button:focus-visible,a:focus-visible,.chip:focus-visible{outline:none;box-shadow
 [hidden]{display:none!important}
 .pill.artificial{background:#e3ecf7;color:#24507e}
 .pill.artificial .micon{width:1em;height:1em;vertical-align:-.12em}
+
+.img-crossfade{position:absolute;object-fit:contain;opacity:0;transition:opacity .7s ease;pointer-events:none;z-index:2;background:#fff}
+@media (prefers-reduced-motion: reduce){.img-crossfade{transition:none}}

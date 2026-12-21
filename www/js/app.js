@@ -212,9 +212,28 @@ function recoloredSrc(species, phase, potColorId) {
 function hydrateOne(img) {
   const species = img.dataset.species, phase = img.dataset.phase, pot = img.dataset.potColor || '';
   const key = species + '|' + phase + '|' + pot;
+  const prevKey = img.dataset.hydratedKey;
   img.dataset.hydratedKey = key;
   recoloredSrc(species, phase, pot).then(src => {
-    if (img.dataset.hydratedKey === key) img.src = src;
+    if (img.dataset.hydratedKey !== key) return;
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!img.src || !prevKey || prevKey === key || reduced) { img.src = src; return; }
+    /* Fundido cruzado al cambiar de estado: precargar destino y
+       superponerlo desvaneciéndose sobre la foto anterior (~700 ms) */
+    loadImageEl(src).then(() => {
+      if (img.dataset.hydratedKey !== key || !img.parentNode) { img.src = src; return; }
+      const parent = img.parentNode;
+      const prevPos = getComputedStyle(parent).position;
+      if (prevPos === 'static') parent.style.position = 'relative';
+      const over = document.createElement('img');
+      over.src = src; over.alt = ''; over.className = 'img-crossfade';
+      const r = img.getBoundingClientRect(), pr = parent.getBoundingClientRect();
+      over.style.left = (r.left - pr.left) + 'px'; over.style.top = (r.top - pr.top) + 'px';
+      over.style.width = r.width + 'px'; over.style.height = r.height + 'px';
+      parent.appendChild(over);
+      requestAnimationFrame(() => { over.style.opacity = '1'; });
+      setTimeout(() => { img.src = src; over.remove(); }, 720);
+    }).catch(() => { img.src = src; });
   });
 }
 let imgObserver = null;
