@@ -8,6 +8,21 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="img/sp-splash.webp" alt=""></div>
+<script>
+(function () {
+  var s = document.getElementById('splash');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var done = false;
+  function hide() {
+    if (done) return; done = true;
+    s.classList.add('splash-hide');
+    setTimeout(function () { s.remove(); }, 450);
+  }
+  s.addEventListener('click', hide);
+  setTimeout(hide, reduced ? 700 : 2200);
+})();
+</script>
 <header class="hero">
   <div class="hero-inner">
     <p class="kicker" id="todayLabel"></p>

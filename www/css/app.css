@@ -166,3 +166,10 @@ main{max-width:760px;margin:0 auto;padding:18px 16px 8px}
 .check-row{display:flex;gap:9px;align-items:center;padding:8px 0;font-weight:700}
 .field textarea,.field select{width:100%;padding:12px;border:1px solid var(--line);border-radius:14px;font:inherit;background:#fff}
 @media (max-width:420px){.plano{grid-template-columns:1fr 1fr}.bottom-nav button{font-size:13px}}
+
+/* Pantalla de arranque: SP con estrellitas, sin fondo azul */
+#splash{position:fixed;inset:0;z-index:100;background:var(--cream);display:grid;place-items:center;transition:opacity .45s ease}
+#splash img{width:min(46vw,190px);height:auto;animation:splash-in .7s ease both}
+#splash.splash-hide{opacity:0;pointer-events:none}
+@keyframes splash-in{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){#splash img{animation:none}}
