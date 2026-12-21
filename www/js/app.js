@@ -333,7 +333,7 @@ function hoyHTML() {
         '<div class="task-info"><span class="pill ' + ph + '">' + PHASE_LABEL[ph] + '</span> ' + kiraBadge(p) +
         '<h3 style="margin-top:7px">' + esc(p.name) + ' · ' + L.recommendedWaterMl(p) + ' ml</h3>' +
         '<p>' + esc(p.location || '') + ' · ' + (done ? 'Regada hoy' : dueText(p)) + '</p>' + thirstBar(p) + '</div>' +
-        (done ? '<button class="btn" disabled>Regada ' + icon('check') + '</button>'
+        (done ? '<button class="btn" disabled>Regada</button>'
           : '<button class="btn hold-btn" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Regada</span></button>') +
         '</article>';
     }).join('');
