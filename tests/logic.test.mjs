@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import { createRequire } from 'node:module';
 const L = createRequire(import.meta.url)('../www/js/logic.js');
 
-assert.equal(Object.keys(L.SPECIES).length, 7, '7 especies');
+assert.equal(Object.keys(L.SPECIES).length, 50, '50 especies');
 assert.equal(L.SPECIES.alocasia.freq, 7);
 assert.equal(L.SPECIES['bonsai-ficus'].freq, 4);
 
@@ -70,4 +70,214 @@ assert.equal(medals.find(m => m.id === 'primer-riego').earned, true);
 assert.equal(medals.find(m => m.id === 'primer-abono').earned, true);
 assert.equal(medals.find(m => m.id === 'esqueje').earned, true);
 assert.equal(medals.find(m => m.id === 'cincuenta-riegos').earned, false);
+
+/* Catálogo 50 y colores de tiesto (v1.2.0) */
+const slugs43 = ['ficus-lyrata','ficus-elastica','dracaena','yuca','kentia','areca','calathea','maranta','helecho','cinta','hiedra','filodendro','anturio','espatifilo','zamioculca','cactus','echeveria','aloe-vera','jade','kalanchoe','violeta-africana','begonia','ciclamen','azalea','gardenia','jazmin','lavanda','romero','albahaca','menta','aglaonema','dieffenbachia','croton','peperomia','hoya','tradescantia','pilea','senecio-rosario','pachira','limonero','olivo','hortensia','geranio'];
+slugs43.forEach(slug => assert.ok(L.SPECIES[slug], 'existe ' + slug));
+Object.entries(L.SPECIES).forEach(([slug, sp]) => {
+  assert.ok(sp.name && sp.freq >= 1 && sp.light >= 1 && sp.light <= 3 && sp.waterMl > 0, slug + ' datos');
+  assert.equal(typeof sp.toxicKira, 'boolean', slug + ' toxicKira');
+  assert.ok(Array.isArray(sp.flower) && sp.flower.every(m => m >= 1 && m <= 12), slug + ' flower');
+  assert.ok(sp.sci, slug + ' nombre científico para Pl@ntNet');
+});
+assert.equal(L.SPECIES.dieffenbachia.toxicKira, true);
+['calathea','maranta','helecho','cinta','pilea','peperomia','hoya'].forEach(slug =>
+  assert.equal(L.SPECIES[slug].toxicKira, false, slug + ' segura para Kira'));
+assert.ok(L.SPECIES.anturio.flower.length && L.SPECIES.geranio.flower.length && L.SPECIES.limonero.flower.length);
+assert.equal(L.POT_COLORS.length, 20, '20 colores de tiesto');
+assert.equal(L.DEFAULT_POT_COLOR, 'azul-esmerilado');
+assert.deepEqual(L.potColorById('azul-esmerilado').rgb, [74, 127, 181]);
+assert.deepEqual(L.potColorById('blanco').rgb, [245, 245, 242]);
+assert.deepEqual(L.potColorById('negro').rgb, [38, 38, 42]);
+assert.equal(L.potColorById('inventado').id, 'azul-esmerilado', 'color desconocido -> original');
+assert.equal(new Set(L.POT_COLORS.map(c => c.id)).size, 20, 'ids únicos');
+assert.equal(L.normalizeSearch('Jazmín CROTÓN'), 'jazmin croton', 'buscador sin acentos');
+
+/* Recoloreado: luz destino con sombras/brillos conservados */
+const midWhite = L.recolorRgb(74, 127, 181, [245, 245, 242]);
+const shadowWhite = L.recolorRgb(35, 62, 95, [245, 245, 242]);
+const hiWhite = L.recolorRgb(160, 198, 235, [245, 245, 242]);
+assert.ok(midWhite[0] > 210 && Math.abs(midWhite[0] - midWhite[2]) < 12, 'blanco casi neutro y claro: ' + midWhite);
+assert.ok(shadowWhite[0] < midWhite[0] && hiWhite[0] > midWhite[0], 'sombra < medio < brillo en blanco');
+const midBlack = L.recolorRgb(74, 127, 181, [38, 38, 42]);
+const hiBlack = L.recolorRgb(160, 198, 235, [38, 38, 42]);
+assert.ok(midBlack[0] < 70, 'negro oscuro: ' + midBlack);
+assert.ok(hiBlack[0] > midBlack[0], 'el brillo sobrevive en negro');
+const midRed = L.recolorRgb(74, 127, 181, [185, 48, 48]);
+assert.ok(midRed[0] > 140 && midRed[1] < 90 && midRed[2] < 90, 'rojo reconocible: ' + midRed);
+
+/* Pl@ntNet: mapeo al catálogo con respuesta mock (sin llamar a la API) */
+assert.equal(L.matchCatalog('Monstera deliciosa Liebm.').slug, 'monstera');
+assert.equal(L.matchCatalog('Sansevieria trifasciata').slug, 'sansevieria', 'alias antiguo');
+assert.equal(L.matchCatalog('Rosmarinus officinalis').slug, 'romero', 'alias romero');
+assert.equal(L.matchCatalog('Hoya carnosa').via, 'especie');
+assert.equal(L.matchCatalog('Hoya kerrii').slug, 'hoya', 'género único');
+assert.equal(L.matchCatalog('Opuntia ficus-indica').slug, 'cactus', 'género de cactus');
+const ficus = L.matchCatalog('Ficus benjamina');
+assert.equal(ficus.slug, null);
+assert.deepEqual(ficus.candidates.sort(), ['bonsai-ficus', 'ficus-elastica', 'ficus-lyrata']);
+assert.equal(L.matchCatalog('Quercus ilex'), null, 'fuera de catálogo');
+const parsed = L.parsePlantNetResults({ results: [
+  { score: 0.31, species: { scientificNameWithoutAuthor: 'Quercus ilex',
+    genus: { scientificNameWithoutAuthor: 'Quercus' }, family: { scientificNameWithoutAuthor: 'Fagaceae' },
+    commonNames: ['Encina'] } },
+  { score: 0.87, species: { scientificNameWithoutAuthor: 'Calathea orbifolia',
+    genus: { scientificNameWithoutAuthor: 'Calathea' }, family: { scientificNameWithoutAuthor: 'Marantaceae' },
+    commonNames: ['Calatea'] } }
+]});
+assert.equal(parsed[0].scientificName, 'Calathea orbifolia', 'ordenado por score');
+assert.equal(parsed[0].match.slug, 'calathea');
+assert.equal(parsed[1].match, null);
+assert.equal(parsed[0].family, 'Marantaceae');
+assert.deepEqual(L.parsePlantNetResults(null), []);
+
+/* Identificación en directo: umbral, repetida y cupo de sesión */
+assert.equal(L.IDENTIFY_LIVE.maxFrames, 10);
+assert.equal(L.IDENTIFY_LIVE.intervalMs, 3000);
+assert.equal(L.identifyDecision([{ scientificName: 'Hoya carnosa', score: 0.45 }]).accept, true, '>=40% acepta');
+assert.equal(L.identifyDecision([{ scientificName: 'Hoya carnosa', score: 0.3 }]).accept, false, '30% sigue buscando');
+assert.equal(L.identifyDecision([
+  { scientificName: 'Hoya carnosa', score: 0.3 },
+  { scientificName: 'Hoya carnosa', score: 0.32 }]).accept, true, 'repetida dos veces acepta');
+assert.equal(L.identifyDecision([
+  { scientificName: 'Hoya carnosa', score: 0.3 },
+  { scientificName: 'Pilea peperomioides', score: 0.32 }]).accept, false, 'distintas no acepta');
+assert.equal(L.identifyDecision([null, null]).accept, false);
+
+/* La clave Pl@ntNet nunca sale en la copia exportada */
+const exported = L.sanitizeExport({ plants: [{ id: 'x' }], settings: { city: 'Salamanca', plantnetKey: 'SECRETO' } });
+assert.equal(exported.settings.plantnetKey, undefined);
+assert.equal(exported.settings.city, 'Salamanca');
+assert.equal(exported.plants.length, 1);
+
+
+/* Plantas artificiales: polvo, no riego (v1.2.0 parte E) */
+assert.equal(L.DEFAULT_DUST_FREQ, 14);
+assert.equal(L.DUST_TASK.icon, 'cleaning_services');
+const legacy = L.migrateArtificialFields({ name: 'Vieja', freq: 7, lastWatered: '2026-12-01' }, '2026-12-21');
+assert.equal(legacy.artificial, false, 'existente sin campo = real');
+assert.equal(legacy.dustFreq, 14);
+assert.equal(legacy.lastDusted, null);
+assert.equal(legacy.freq, 7, 'migración no toca el riego');
+const artMig = L.migrateArtificialFields({ artificial: true, arrivedAt: '2026-12-01', lastWatered: '2026-12-10' }, '2026-12-21');
+assert.equal(artMig.lastDusted, '2026-12-01', 'artificial importada: última limpieza = llegada');
+assert.equal(L.migrateArtificialFields({ artificial: 'si', dustFreq: 999 }, '2026-12-21').artificial, false, 'solo true es artificial');
+assert.equal(L.dustFreqOf({ dustFreq: 999 }), 365);
+assert.equal(L.dustFreqOf({}), 14);
+
+const art = { artificial: true, species: 'orquidea-blanca', location: 'Salón', freq: 7,
+  dustFreq: 14, lastWatered: '2026-01-01', lastDusted: '2026-12-21', simDays: 0, seasonal: true,
+  arrivedAt: '2025-12-25', history: [], events: [],
+  tasks: { abono: { enabled: true, freq: 30, lastDone: '2026-11-01', since: '2026-11-01' } } };
+assert.equal(L.isArtificial(art), true);
+assert.equal(L.effectiveFreq(art, '2026-12-21'), 14, 'sin ajuste estacional: polvo cada 14');
+assert.equal(L.phase(art, '2026-12-21'), 'sana');
+assert.equal(L.phaseLabel(art, L.phase(art, '2026-12-21')), 'Limpia');
+assert.equal(L.phase(art, '2027-01-03'), 'sana', 'día 13 aún limpia');
+assert.equal(L.phase(art, '2027-01-04'), 'decaida', 'día 14 toca polvo');
+assert.equal(L.phaseLabel(art, 'decaida'), 'Con polvo');
+assert.equal(L.phase(art, '2027-01-17'), 'decaida', 'día 27 con polvo');
+/* DOS estados solo: ni al doble ni a diez veces hay tercer estado */
+assert.equal(L.phase(art, '2027-01-18'), 'decaida', 'día 28 = 2x, sigue con polvo');
+assert.equal(L.phase(art, '2027-05-11'), 'decaida', 'día 141 = 10x, sigue con polvo');
+assert.equal(L.phase({ ...art, simDays: 365 }, '2026-12-21'), 'decaida', 'simular +365 sin limpiar: con polvo');
+assert.equal(L.phaseLabel(art, 'muerta'), 'Con polvo', 'clave heredada se lee con polvo');
+assert.deepEqual(Object.values(L.DUST_PHASE_LABELS), ['Limpia', 'Con polvo'], 'dos etiquetas solo');
+assert.equal(L.phaseLabel({ artificial: false }, 'muerta'), 'MUERTA', 'real conserva etiquetas');
+assert.equal(L.dueIn(art, '2026-12-21'), 14);
+assert.equal(L.dueDate(art, '2026-12-21'), '2027-01-04');
+assert.equal(L.isDue(art, '2027-01-04'), true);
+assert.equal(L.isDustDue(art, '2027-01-04'), true);
+assert.equal(L.dustDueIn(art, '2027-01-06'), -2);
+assert.equal(L.dustPercent(art, '2026-12-28'), 50, 'polvo % a mitad de ciclo');
+assert.equal(L.thirst(art, '2027-01-04'), 100);
+assert.equal(L.phase({ ...art, simDays: 14 }, '2026-12-21'), 'decaida', 'simular polvo +14');
+assert.equal(L.careDueText(art, '2027-01-04'), 'Toca quitar el polvo hoy');
+assert.equal(L.careDueText(art, '2027-01-06'), 'Polvo con 2 días de retraso');
+assert.equal(L.careDueText(art, '2027-01-03'), 'Quitar el polvo mañana');
+assert.equal(L.careDueText({ freq: 7, lastWatered: '2026-12-21', seasonal: false }, '2026-12-28'), 'Toca regar hoy');
+/* Nada vivo aplica a la artificial */
+assert.deepEqual(L.dueTasks(art, '2026-12-21'), [], 'sin abono ni tareas vivas');
+assert.deepEqual(L.applicableTaskTypes(art), []);
+assert.ok(L.applicableTaskTypes({ artificial: false }).includes('abono'));
+assert.equal(L.flowerCountdown(art, '2026-12-21'), null, 'sin floración aunque imite orquídea');
+assert.equal(L.recommendedWaterMl(art), 0, 'sin agua recomendada');
+assert.equal(L.nextBirthday(art, '2026-12-21').date, '2026-12-25', 'cumpleaños sí');
+/* Habla como artificial, nunca sed/muerta */
+assert.ok(L.speech(art, '2026-12-21').includes('limpia'));
+assert.ok(L.speech(art, '2027-01-04').includes('polvo'));
+assert.ok(L.speech(art, '2027-01-18').includes('polvo'), 'habla de polvo también con mucho retraso');
+assert.ok(!L.speech(art, '2027-05-11').toLowerCase().includes('muy polvorienta'));
+[ '2026-12-21', '2027-01-04', '2027-01-18' ].forEach(d => {
+  const txt = L.speech(art, d).toLowerCase();
+  assert.ok(!txt.includes('sed') && !txt.includes('muerta') && !txt.includes('decaída'), 'sin lenguaje vivo: ' + txt);
+});
+assert.ok(L.speech(p, '2026-12-28').includes('sed'), 'real sigue hablando de sed');
+/* Racha y medallas cuentan el polvo */
+const dustPlants = [{ artificial: true, history: [], events: [{ date: '2026-12-21', type: 'polvo' }] }];
+assert.equal(L.stats(dustPlants, '2026-12-21').dustings, 1);
+assert.equal(L.stats(dustPlants, '2026-12-21').artificial, 1);
+assert.equal(L.stats(dustPlants, '2026-12-21').waterings, 0, 'polvo no cuenta como riego');
+assert.equal(L.streak(dustPlants, '2026-12-21').total, 1, 'polvo cuenta en racha');
+assert.equal(L.medals(dustPlants, '2026-12-21').find(m => m.id === 'primer-polvo').earned, true);
+assert.equal(L.medals(dustPlants, '2026-12-21').find(m => m.id === 'diez-polvos').earned, false);
+assert.equal(L.medals(plants, '2026-12-21').find(m => m.id === 'primer-polvo').earned, false);
+/* Real intacta con los mismos datos de antes */
+assert.equal(L.phase(p, '2027-01-11'), 'muerta');
+assert.equal(L.dueDate(p, '2026-12-21'), '2026-12-28');
+
+/* Especies solo artificiales: tradescantia colgante, monstera y lavanda
+   con ilustración propia limpia/polvo (v1.2.0) */
+assert.equal(Object.keys(L.SPECIES).length, 50, 'catálogo real intacto: 50');
+assert.equal(Object.keys(L.ARTIFICIAL_SPECIES).length, 3, 'tres artificiales propias');
+const ART = {
+  'tradescantia-artificial': ['Tradescantia artificial colgante', 'tradescantia', 'cesto'],
+  'monstera-artificial': ['Monstera artificial', 'monstera', 'cesto'],
+  'lavanda-artificial': ['Lavanda artificial', 'lavanda', 'tiesto']
+};
+assert.equal(L.speciesSlugsForKind(false).length, 50, 'en Real no aparecen las artificiales');
+assert.equal(L.speciesSlugsForKind(true).length, 53, 'en Artificial: 50 imitables + las 3 propias');
+Object.keys(ART).forEach(slug => {
+  const [name, real, potKind] = ART[slug];
+  assert.ok(!L.speciesSlugsForKind(false).includes(slug), slug + ' fuera de Real');
+  assert.ok(L.speciesSlugsForKind(true).includes(slug), slug + ' en Artificial');
+  assert.ok(L.speciesSlugsForKind(true).includes(real), 'imitar ' + real + ' sigue posible');
+  assert.equal(L.isArtificialSpecies(slug), true);
+  assert.equal(L.isArtificialSpecies(real), false, real + ' real sigue real');
+  const info = L.speciesInfo(slug);
+  assert.equal(info.name, name);
+  assert.equal(info.artificialOnly, true);
+  assert.equal(info.potKind, potKind);
+  assert.equal(info.waterMl, 0);
+  assert.deepEqual(info.flower, []);
+  assert.equal(L.realEquivalentSpecies(slug), real, 'equivalente real de ' + slug);
+  /* imageKey limpia/polvo; muerta nunca tiene imagen propia */
+  assert.equal(L.imageKey(slug, 'sana'), slug + '-limpia');
+  assert.equal(L.imageKey(slug, 'decaida'), slug + '-polvo');
+  assert.equal(L.imageKey(slug, 'muerta'), slug + '-polvo', 'nunca imagen muerta');
+  /* La migración fuerza artificial aunque el campo falte o venga a false */
+  [undefined, false].forEach(flag => {
+    const mig = L.migrateArtificialFields(
+      { species: slug, artificial: flag, arrivedAt: '2026-12-21' }, '2026-12-21');
+    assert.equal(mig.artificial, true, slug + ' obliga a artificial');
+    assert.equal(L.phaseLabel(mig, L.phase(mig, '2026-12-21')), 'Limpia');
+    assert.equal(L.phase(mig, '2027-06-21'), 'decaida', 'medio año sin limpiar: con polvo, no muerta');
+    assert.equal(L.phaseLabel(mig, 'decaida'), 'Con polvo');
+    assert.equal(L.recommendedWaterMl(mig), 0);
+    assert.equal(L.flowerCountdown(mig, '2026-12-21'), null);
+    assert.deepEqual(L.dueTasks(mig, '2027-06-21'), [], 'sin tareas vivas');
+    assert.ok(L.speech(mig, '2027-06-21').includes('polvo'));
+  });
+});
+assert.equal(L.speciesInfo('tradescantia').name, 'Tradescantia');
+assert.equal(L.speciesInfo('inventada'), null);
+assert.equal(L.realEquivalentSpecies('monstera'), 'monstera', 'una real se devuelve tal cual');
+assert.equal(L.realEquivalentSpecies('inventada'), null);
+assert.equal(L.imageKey('monstera', 'muerta'), 'monstera-muerta', 'reales como siempre');
+assert.equal(L.imageKey('lavanda', 'sana'), 'lavanda-sana');
+/* Pl@ntNet mapea a las reales, nunca a las artificiales */
+assert.equal(L.matchCatalog('Tradescantia zebrina').slug, 'tradescantia');
+assert.equal(L.matchCatalog('Monstera deliciosa').slug, 'monstera');
+assert.equal(L.matchCatalog('Lavandula angustifolia').slug, 'lavanda');
+
 console.log('logic tests OK');

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a2547">
-<title>Plantapp</title>
+<title>plantapp</title>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -17,16 +17,18 @@
   function hide() {
     if (done) return; done = true;
     s.classList.add('splash-hide');
-    setTimeout(function () { s.remove(); }, 450);
+    setTimeout(function () { s.remove(); }, reduced ? 250 : 650);
   }
   s.addEventListener('click', hide);
+  requestAnimationFrame(function () { requestAnimationFrame(function () { s.classList.add('splash-show'); }); });
   setTimeout(hide, reduced ? 700 : 3000);
 })();
 </script>
 <header class="hero">
+  <img class="hero-leaves" data-hero-leaves alt="" aria-hidden="true">
   <div class="hero-inner">
     <p class="kicker" id="todayLabel"></p>
-    <h1>Plantapp</h1>
+    <h1>plantapp<svg class="brand-flower" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="#fff" transform="rotate(45 12 12)"><ellipse cx="12" cy="6.6" rx="3.8" ry="4.9"/><ellipse cx="12" cy="17.4" rx="3.8" ry="4.9"/><ellipse cx="6.6" cy="12" rx="4.9" ry="3.8"/><ellipse cx="17.4" cy="12" rx="4.9" ry="3.8"/><circle cx="12" cy="12" r="2.6"/></g></svg></h1>
     <p class="hero-sub" id="heroSub"></p>
   </div>
 </header>
@@ -34,10 +36,10 @@
 <main id="app" aria-live="polite"></main>
 
 <nav class="bottom-nav" aria-label="Principal">
-  <button data-nav="hoy" class="active"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3z"/></svg>Hoy</button>
-  <button data-nav="plantas"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 4C10 4 4 10 4 20c10 0 16-6 16-16zM6.5 17.5C8 12 12 8 17 6.5 13 8.5 9.5 12 8 17.5z"/></svg>Plantas</button>
-  <button data-nav="semana"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm12 8v9H5v-9zM7 13h3v3H7zm5 0h3v3h-3z"/></svg>Semana</button>
-<button data-nav="jardin"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Jardín</button>
+  <button data-nav="hoy" class="active"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Hoy</button>
+  <button data-nav="plantas"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.55 22q-.7 0-1.225-.425t-.7-1.1L5.5 16h13l-1.125 4.475q-.175.675-.7 1.1T15.45 22zM12 8q0-2.5 1.75-4.25T18 2q0 2.25-1.425 3.9T13 7.9V10h8v3q0 .825-.587 1.413T19 15H5q-.825 0-1.412-.587T3 13v-3h8V7.9q-2.15-.35-3.575-2T6 2q2.5 0 4.25 1.75T12 8"/></svg>Plantas</button>
+  <button data-nav="semana"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14q-.425 0-.712-.288Q11 13.425 11 13t.288-.713Q11.575 12 12 12t.713.287Q13 12.575 13 13t-.287.712Q12.425 14 12 14Zm-4 0q-.425 0-.713-.288Q7 13.425 7 13t.287-.713Q7.575 12 8 12t.713.287Q9 12.575 9 13t-.287.712Q8.425 14 8 14Zm8 0q-.425 0-.712-.288Q15 13.425 15 13t.288-.713Q15.575 12 16 12t.712.287Q17 12.575 17 13t-.288.712Q16.425 14 16 14Zm-4 4q-.425 0-.712-.288Q11 17.425 11 17t.288-.712Q11.575 16 12 16t.713.288Q13 16.575 13 17t-.287.712Q12.425 18 12 18Zm-4 0q-.425 0-.713-.288Q7 17.425 7 17t.287-.712Q7.575 16 8 16t.713.288Q9 16.575 9 17t-.287.712Q8.425 18 8 18Zm8 0q-.425 0-.712-.288Q15 17.425 15 17t.288-.712Q15.575 16 16 16t.712.288Q17 16.575 17 17t-.288.712Q16.425 18 16 18ZM5 22q-.825 0-1.413-.587Q3 20.825 3 20V6q0-.825.587-1.412Q4.175 4 5 4h1V2h2v2h8V2h2v2h1q.825 0 1.413.588Q21 5.175 21 6v14q0 .825-.587 1.413Q19.825 22 19 22Zm0-2h14V10H5v10Z"/></svg>Semana</button>
+<button data-nav="jardin"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM8 8.22a1.562 1.562 0 0 1 2.45-1.28l-.01-.12c0-.86.7-1.56 1.56-1.56s1.56.7 1.56 1.56l-.01.12A1.562 1.562 0 0 1 16 8.22c0 .62-.37 1.16-.89 1.4.52.25.89.79.89 1.41 0 .86-.7 1.56-1.56 1.56-.33 0-.64-.11-.89-.28l.01.12c0 .86-.7 1.56-1.56 1.56s-1.56-.7-1.56-1.56l.01-.12A1.562 1.562 0 0 1 8 11.03c0-.62.37-1.16.89-1.4C8.37 9.38 8 8.84 8 8.22zM12 19c-3.31 0-6-2.69-6-6 3.31 0 6 2.69 6 6 0-3.31 2.69-6 6-6 0 3.31-2.69 6-6 6z"/></svg>Jardín</button>
 </nav>
 
 <div id="modalRoot"></div>

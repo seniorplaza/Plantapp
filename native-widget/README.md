@@ -81,7 +81,7 @@ inserta si faltan (sin duplicar si ya están):
 2. En `app/src/main/res/values/strings.xml`:
 
    ```xml
-   <string name="widget_plantapp_description">Plantas por regar hoy en Plantapp</string>
+   <string name="widget_plantapp_description">Plantas por cuidar hoy en Plantapp</string>
    ```
 
 ## Regenerar si se borra `android/`

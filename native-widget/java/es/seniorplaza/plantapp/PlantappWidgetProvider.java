@@ -18,7 +18,7 @@ import org.json.JSONObject;
  * Lee el resumen que la parte web guarda a través de PlantappWidgetPlugin
  * (SharedPreferences "plantapp-widget", clave "widget-data", un JSON con
  * dueCount / dueNames / total / updatedAt) y muestra cuántas plantas toca
- * regar hoy. No puede leer el localStorage de la WebView, de ahí el puente.
+ * cuidar hoy (riego o polvo). No puede leer el localStorage de la WebView, de ahí el puente.
  */
 public class PlantappWidgetProvider extends AppWidgetProvider {
 
@@ -69,8 +69,8 @@ public class PlantappWidgetProvider extends AppWidgetProvider {
                     }
                 } else {
                     status = dueCount == 1
-                            ? "1 planta por regar hoy"
-                            : dueCount + " plantas por regar hoy";
+                            ? "1 planta por cuidar hoy"
+                            : dueCount + " plantas por cuidar hoy";
                     StringBuilder sb = new StringBuilder();
                     int shown = 0;
                     if (dueNames != null) {

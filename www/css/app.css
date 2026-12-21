@@ -3,10 +3,13 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink);padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .hero{background:linear-gradient(150deg,#071a33,#0d2b52 55%,#174a7c);color:#f2f8ff;padding:calc(38px + env(safe-area-inset-top)) 20px 30px;position:relative;overflow:hidden}
-.hero:after{content:"";position:absolute;width:280px;height:280px;border-radius:50%;background:rgba(86,156,255,.25);right:-110px;top:-150px;filter:blur(10px)}
+.hero-leaves{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,26,51,.94) 0%,rgba(10,37,71,.82) 42%,rgba(13,43,82,.45) 68%,rgba(13,43,82,0) 90%)}
+.hero-inner{text-shadow:0 1px 10px rgba(7,26,51,.45)}
 .hero-inner{max-width:760px;margin:0 auto;position:relative;z-index:1}
 .kicker{margin:0;font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#a9d2ff}
-.hero h1{margin:6px 0 4px;font-size:40px;letter-spacing:-.03em;line-height:1.05}
+.hero h1{margin:6px 0 4px;font-size:40px;letter-spacing:-.03em;line-height:1.05;color:#fff}
+.brand-flower{display:inline-block;width:.29em;height:.29em;margin-left:.09em;vertical-align:.47em}
 .hero-sub{margin:0;color:#cde2f8;font-size:15px}
 main{max-width:760px;margin:0 auto;padding:18px 16px 8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;margin-bottom:14px;box-shadow:0 8px 22px rgba(90,70,40,.08)}
@@ -168,11 +171,11 @@ main{max-width:760px;margin:0 auto;padding:18px 16px 8px}
 @media (max-width:420px){.plano{grid-template-columns:1fr 1fr}.bottom-nav button{font-size:13px}}
 
 /* Pantalla de arranque: SP con estrellitas, sin fondo azul */
-#splash{position:fixed;inset:0;z-index:100;background:linear-gradient(150deg,#071a33,#0d2b52 55%,#174a7c);display:grid;place-items:center;transition:opacity .45s ease}
-#splash .splash-sp{width:min(52vw,215px);height:auto;animation:splash-in .7s ease both}
+#splash{position:fixed;inset:0;z-index:100;background:linear-gradient(150deg,#071a33,#0d2b52 55%,#174a7c);display:grid;place-items:center;opacity:0;transition:opacity .6s ease}
+#splash.splash-show{opacity:1}
+#splash .splash-sp{width:min(52vw,215px);height:auto}
 #splash.splash-hide{opacity:0;pointer-events:none}
-@keyframes splash-in{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
-@media (prefers-reduced-motion: reduce){#splash .splash-sp{animation:none}}
+@media (prefers-reduced-motion: reduce){#splash{transition-duration:.2s}}
 
 /* Iconos Google Material monocromos */
 .micon{width:1.15em;height:1.15em;vertical-align:-0.22em;flex:0 0 auto}
@@ -193,3 +196,44 @@ button,a,input,select,textarea,label{outline:none}
 button:focus-visible,a:focus-visible,.chip:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(47,128,237,.45);border-radius:999px}
 .plant-card:focus-visible{border-radius:24px}
 .bottom-nav button:focus-visible{border-radius:14px}
+
+/* ---------- v1.2.0: catálogo 50, tiestos, Pl@ntNet ---------- */
+.species-search{width:100%;border:1px solid var(--line);border-radius:15px;padding:13px 14px;font:inherit;background:#fff;color:var(--ink);margin-bottom:10px}
+.species-grid{max-height:46vh;overflow-y:auto;padding:2px;scrollbar-width:thin}
+.species-opt[hidden]{display:none}
+.pot-colors{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;max-width:460px}
+.pot-color{aspect-ratio:1/1;width:100%;border-radius:50%;border:1px solid rgba(29,42,34,.18);cursor:pointer;padding:0;box-shadow:inset 0 -3px 6px rgba(0,0,0,.18),0 2px 5px rgba(90,70,40,.18)}
+.pot-color.selected{box-shadow:0 0 0 2px var(--card),0 0 0 5px #0d2b52}
+.pot-color:focus-visible{border-radius:50%}
+.hold-btn{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hold-fill{background:linear-gradient(90deg,#0d2b52,#14532d 70%,#1d7a4c);opacity:.85;z-index:0}
+.hold-btn.holding .hold-label{font-weight:900;letter-spacing:.02em}
+.medal{overflow:hidden}
+.medal-icon{display:grid;place-items:center;height:34px}
+.medal-icon .micon{width:30px;height:30px;display:block}
+.live-id{position:relative;background:#000;border-radius:20px;overflow:hidden;aspect-ratio:4/3}
+.live-id video{width:100%;height:100%;object-fit:cover;display:block}
+.live-overlay{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(7,26,51,.82);color:#fff;border-radius:14px;padding:10px 13px;font-weight:750;font-size:14px;line-height:1.35}
+.id-subtitle{margin:20px 0 8px;font-size:17px}
+.id-result{align-items:flex-start}
+.bottom-nav .nav-icon{display:block;width:25px;height:25px;margin:0 auto 3px}
+
+/* ---------- v1.2.0 parte C: cabecera hojas + Plantas simplificada ---------- */
+.plantas-head{align-items:center}
+.filters-toggle{position:relative;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fffdf8;color:#0d2b52;border-radius:999px;padding:10px 16px;font:inherit;font-weight:850;cursor:pointer;box-shadow:0 4px 14px rgba(90,70,40,.10)}
+.filters-toggle .micon{width:20px;height:20px}
+.filters-toggle .chev{transition:transform .25s ease}
+.filters-toggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.filters-toggle.has-active:after{content:"";position:absolute;top:7px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.filters-panel{margin-top:2px}
+.filters-panel[hidden]{display:none}
+.filters-panel:not([hidden]){animation:filters-in .25s ease both}
+@keyframes filters-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.filters-group{margin-top:12px}
+.filters-group>span{display:block;font-size:12px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.filters .identify-btn{margin-top:14px;display:inline-flex;align-items:center;gap:8px}
+@media (prefers-reduced-motion:reduce){.filters-panel:not([hidden]){animation:none}.filters-toggle .chev{transition:none}}
+
+[hidden]{display:none!important}
+.pill.artificial{background:#e3ecf7;color:#24507e}
+.pill.artificial .micon{width:1em;height:1em;vertical-align:-.12em}

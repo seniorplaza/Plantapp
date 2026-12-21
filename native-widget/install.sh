@@ -63,7 +63,7 @@ strings = open(strings_path, encoding="utf-8").read()
 if "widget_plantapp_description" not in strings:
     strings = strings.replace(
         "</resources>",
-        '    <string name="widget_plantapp_description">Plantas por regar hoy en Plantapp</string>\n</resources>',
+        '    <string name="widget_plantapp_description">Plantas por cuidar hoy en Plantapp</string>\n</resources>',
         1,
     )
     open(strings_path, "w", encoding="utf-8").write(strings)
