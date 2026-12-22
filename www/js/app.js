@@ -757,7 +757,7 @@ function detailHTML() {
   h += fold('qr_code_2', 'Etiqueta QR',
     '<p class="muted small">Imprime su etiqueta y pégala en la maceta: al escanearla se abre esta ficha.</p>' +
     '<button class="btn secondary" data-qr="' + p.id + '">Ver etiqueta</button>');
-  h += '<div class="actions">' +
+  h += '<div class="actions archive-actions">' +
     (p.archived
       ? '<button class="btn secondary" data-restore="' + p.id + '">' + (art ? 'Vuelve a casa' : 'Revive en mi jardín') + '</button>'
       : '<button class="btn secondary" data-archive="' + p.id + '">' + icon('favorite') + ' Al jardín de recuerdos</button>') +

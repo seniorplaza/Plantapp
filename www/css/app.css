@@ -489,3 +489,14 @@ main{padding:24px 20px 16px}
 
 /* v1.3.4 ajuste: título plantapp un pelín más arriba, más aire título→subtítulo */
 .hero h1{margin:6px 0 10px}
+
+/* v1.3.5: ficha, título grande y ritmo tags/nombre/riego */
+.detail-hero .tags-row{margin-top:6px}
+.detail-name{font-size:48px;line-height:1.05;margin:18px 0 12px}
+.next-care{margin:12px 0 14px;font-size:17px}
+.detail-hero .thirst{margin-top:12px}
+.detail-hero .thirst-label{display:block;margin-top:8px}
+/* v1.3.5: mini tarjetas de Datos clave sin sombra */
+.fact{box-shadow:none}
+/* v1.3.5: aire entre jardín de recuerdos/Borrar y Simular días */
+.archive-actions{margin:24px 0;gap:16px}
