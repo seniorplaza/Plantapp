@@ -775,7 +775,7 @@ function esquejesHTML() {
     }).join('') + '</div>';
   }
   if (archived.length) {
-    h += '<div class="section-head"><h2 class="section-title">Esquejes archivados</h2></div><section class="card">' +
+    h += '<div class="section-head"><h2 class="section-title">Esquejes fallidos</h2></div><section class="card">' +
       archived.map(c => '<article class="task"><div class="thumb">' + cuttingImg(c) + '</div>' +
         '<div class="task-info"><h3>' + esc(c.name) + '</h3><p>' + esc((L.speciesInfo(c.species) || {}).name || '') + '</p></div>' +
         '<button class="btn secondary" data-cutting-restore="' + c.id + '">Volver</button></article>').join('') + '</section>';
@@ -825,7 +825,7 @@ function cuttingDetailHTML() {
   h += '<div class="actions archive-actions">' +
     (c.archived
       ? '<button class="btn secondary" data-cutting-restore="' + c.id + '">Volver a la guardería</button>'
-      : '<button class="btn secondary" data-cutting-archive="' + c.id + '">' + icon('favorite') + ' Archivar esqueje</button>') +
+      : '<button class="btn secondary" data-cutting-archive="' + c.id + '">' + icon('favorite') + ' Marcar fallido</button>') +
     '<button class="btn danger" data-cutting-delete="' + c.id + '">Borrar</button></div>';
   return h;
 }
@@ -2282,7 +2282,7 @@ function bind(app) {
   });
   $$('[data-cutting-archive]', app).forEach(el => el.onclick = () => {
     const c = cuttingById(el.dataset.cuttingArchive); if (!c) return;
-    c.archived = true; saveState(); navigate('esquejes', null); toast(c.name + ' archivado.');
+    c.archived = true; saveState(); navigate('esquejes', null); toast(c.name + ' marcado como fallido.');
   });
   $$('[data-cutting-restore]', app).forEach(el => el.onclick = () => {
     const c = cuttingById(el.dataset.cuttingRestore); if (!c) return;
