@@ -629,8 +629,8 @@ function hoyHTML() {
       const leafV = taskIdx % 6; /* distintas en la lista visible, sin repetir 1ª/3ª */
       return '<article class="task task-corner leaves-v' + leafV + '" data-task="' + p.id + '">' +
         '<div class="thumb thumb-open" data-open="' + p.id + '" role="button" tabindex="0" aria-label="Abrir ficha de ' + esc(p.name) + '">' + plantImg(p, ph) + '</div>' +
-        '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + '</div>' +
-        (art ? '' : '<button type="button" class="water-info-btn" data-water-info="' + L.recommendedWaterMl(p) + '" aria-label="Qué son ' + L.recommendedWaterMl(p) + ' mililitros">' + icon('info') + '</button>') +
+        '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) +
+        (art ? '' : '<button type="button" class="water-info-btn" data-water-info="' + L.recommendedWaterMl(p) + '" aria-label="Qué son ' + L.recommendedWaterMl(p) + ' mililitros">' + icon('info') + '</button>') + '</div>' +
         '<h3 class="one-line" style="margin-top:7px">' + esc(p.name) + '</h3>' +
         '<p>' + (done ? (art ? 'Polvo quitado hoy' : 'Regada hoy') : [esc(p.location || ''), dueText(p)].filter(Boolean).join(' · ')) + '</p>' + thirstBar(p) + '</div>' +
         (done ? '<button class="btn corner-btn done-btn" data-undo-care="' + p.id + '" title="Ya hecho hoy. Pulsa para deshacer" aria-label="' + (art ? 'Polvo ya quitado hoy' : 'Riego ya hecho hoy') + '. Pulsa para deshacer">' + icon('task_alt') + '</button>'

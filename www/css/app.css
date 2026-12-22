@@ -800,3 +800,8 @@ body.is-dragging .bottom-nav{position:fixed!important;transform:none!important}
 /* v1.5.11: fondo beige hasta abajo, sin corte azul tras hub */
 html{background:var(--cream)}
 body{min-height:100dvh;background:var(--cream)}
+
+/* v1.5.12: hojas a la derecha en todas, visibles suaves; info tras ultimo tag */
+.task.task-corner::before{opacity:.32;background-position:right center!important;transform:none!important}
+.task.task-corner .tags-row{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.task.task-corner .water-info-btn{position:static;width:28px;height:28px;color:#8a8f84;flex:0 0 auto}
