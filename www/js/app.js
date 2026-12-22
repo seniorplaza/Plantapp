@@ -11,6 +11,9 @@ function icon(name, cls) {
   return '<svg class="micon' + (cls ? ' ' + cls : '') + '" viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="' + d + '"/></svg>';
 }
 const phaseLabel = (p, ph) => L.phaseLabel(p, ph); /* artificial: dos estados solo, Limpia / Con polvo */
+function emptyState(iconName, title, text) {
+  return '<div class="empty-state"><div class="empty-icon">' + icon(iconName) + '</div><h3>' + title + '</h3><p>' + text + '</p></div>';
+}
 const artificialBadge = p => L.isArtificial(p) ? '<span class="pill artificial">' + icon('cleaning_services') + ' ARTIFICIAL</span>' : '';
 const LIGHT_LABEL = { 1: 'poca luz', 2: 'luz media', 3: 'mucha luz indirecta' };
 const STORE_KEY = 'plantapp-v1';
@@ -361,6 +364,8 @@ function render(preserveScroll) {
   header();
   $$('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.nav === view));
   const app = $('#app');
+  const viewKey = view + ':' + (detailId || '');
+  if (render._key !== viewKey) { render._key = viewKey; app.classList.remove('view-enter'); void app.offsetWidth; app.classList.add('view-enter'); }
   if (detailId) app.innerHTML = detailHTML();
   else if (view === 'hoy') app.innerHTML = hoyHTML();
   else if (view === 'plantas') app.innerHTML = plantasHTML();
@@ -424,7 +429,7 @@ function hoyHTML() {
   h += '<div class="section-head"><h2 class="section-title">Para hoy</h2><span>mantén pulsado para confirmar</span></div>';
   const tasks = plants.filter(p => L.isDue(p, t) || caredToday(p));
   if (!tasks.length) {
-    h += '<div class="card empty">Ninguna planta necesita cuidados hoy.</div>';
+    h += '<div class="card">' + emptyState('check_circle','Todo hecho por hoy','Ninguna planta necesita cuidados hoy.') + '</div>';
   } else {
     h += tasks.map(p => {
       const done = !L.isDue(p, t);
@@ -468,7 +473,7 @@ function aquariumDue() {
 }
 function gridHTML(plants) {
   const t = todayISO();
-  if (!plants.length) return '<div class="card empty">Todavía no hay plantas. Añade la primera.</div>';
+  if (!plants.length) return '<div class="card">' + emptyState('potted_plant','Todavía no hay plantas','Añade la primera con el botón + de arriba.') + '</div>';
   return '<div class="grid">' + plants.map(p => {
     const ph = L.phase(p, t);
     return '<button class="plant-card" data-open="' + p.id + '">' +
@@ -522,7 +527,7 @@ function plantasHTML() {
   if (plantasMode === 'plano') h += planoHTML();
   else {
     const list = filteredPlants();
-    h += list.length ? gridHTML(list) : '<div class="card empty">Ninguna planta encaja con ese filtro.</div>';
+    h += list.length ? gridHTML(list) : '<div class="card">' + emptyState('search','Sin resultados','Ninguna planta encaja con ese filtro.') + '</div>';
   }
   return h;
 }
@@ -736,7 +741,7 @@ function detailHTML() {
   h += fold('photo_library', art ? 'Diario de fotos' : 'Diario de crecimiento',
     (p.photos.length ? '<div class="diary">' + p.photos.slice().reverse().map(ph2 =>
       '<figure><img src="' + ph2.src + '" alt=""><figcaption>' + fmtShort(ph2.date) + '</figcaption></figure>').join('') + '</div>'
-      : '<p class="muted small">' + (art ? 'Añade fotos fechadas de cómo luce en casa.' : 'Añade fotos fechadas y verás cómo crece.') + '</p>') +
+      : emptyState('photo_library','Diario vacío', art ? 'Añade fotos fechadas de cómo luce en casa.' : 'Añade la primera foto y verás cómo crece.')) +
     '<div class="row wrap btn-row"><label class="btn secondary file-label">' + icon('photo_camera') + ' Foto real<input type="file" accept="image/*" capture="environment" data-photo-real="' + p.id + '" hidden></label>' +
     '<label class="btn secondary file-label">' + icon('add') + ' Foto al diario<input type="file" accept="image/*" data-photo-diary="' + p.id + '" hidden></label></div>');
   const life = [];

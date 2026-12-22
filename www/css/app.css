@@ -373,3 +373,104 @@ main{padding:18px 17px 8px}
 .hero h1{font-size:34px;margin:3px 0 2px}
 .hero-sub{font-size:14px}
 @media (min-width:700px){.hero h1{font-size:40px}}
+
+/* ---------- v1.3.2: sistema de diseño guías (Apple/Material/Fluent/Carbon/Atlassian/Ant) ---------- */
+:root{
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-6:24px;--sp-8:32px;
+  --r-card:24px;--r-btn:16px;--r-chip:999px;
+  --shadow-card:0 1px 2px rgba(74,60,25,.05),0 4px 12px rgba(74,60,25,.06),0 16px 32px rgba(74,60,25,.08);
+  --shadow-lift:0 2px 4px rgba(74,60,25,.06),0 12px 28px rgba(74,60,25,.14);
+  --border-lumen:inset 0 1px 0 rgba(255,255,255,.85);
+  --fs-title:24px;--fs-h2:20px;--fs-body:15px;--fs-small:13px;--fs-caption:11px;
+  --role-primary:#4a5d23;--role-on-primary:#fff;--role-surface:#fffdf8;--role-bg:#f7f0e1;
+  --role-ok:#23734a;--role-warn:#b7791f;--role-bad:#b94a48;
+}
+body{font-size:var(--fs-body);line-height:1.45}
+main{padding:var(--sp-4) var(--sp-4) var(--sp-2)}
+.card,.plant-card,.task,.room,.fact,.fold{
+  border-radius:var(--r-card);
+  box-shadow:var(--border-lumen),var(--shadow-card);
+  border:1px solid rgba(231,220,196,.75);
+}
+.card{padding:var(--sp-4);margin-bottom:var(--sp-3)}
+.card h2,.section-title{font-size:var(--fs-h2);line-height:1.2}
+.section-head{margin:var(--sp-6) var(--sp-1) var(--sp-3)}
+.grid{gap:var(--sp-3)}
+.plant-body{padding:var(--sp-3) var(--sp-4) var(--sp-4)}
+.plant-body h3{font-size:18px;line-height:1.2;margin:var(--sp-2) 0 var(--sp-1)}
+.plant-body p{font-size:var(--fs-small)}
+.task{gap:var(--sp-3);padding:var(--sp-4);margin-bottom:var(--sp-3)}
+.task-corner{padding:var(--sp-4) var(--sp-4) var(--sp-4)}
+.row,.row.wrap,.actions,.btn-row,.care-btns,.tags-row{gap:var(--sp-2)}
+.btn{border-radius:var(--r-btn);min-height:48px;padding:var(--sp-3) var(--sp-4);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2)}
+.btn.block{min-height:52px}
+.chip{min-height:40px;padding:var(--sp-2) var(--sp-3);display:inline-flex;align-items:center;gap:var(--sp-2)}
+.pill,.badge{border-radius:var(--r-chip);display:inline-flex;align-items:center;gap:var(--sp-1)}
+.filters-toggle,.add-icon-btn,.camera-btn{min-height:48px}
+.add-icon-btn,.camera-btn{width:48px;height:48px}
+.field{margin-bottom:var(--sp-4)}
+.field label{margin-bottom:var(--sp-2)}
+.field input,.field textarea,.field select,.species-search,.filters input[type=search]{border-radius:var(--r-btn);padding:var(--sp-3) var(--sp-4);min-height:48px}
+.species-grid{gap:var(--sp-2)}
+.species-opt{border-radius:var(--r-btn);padding:var(--sp-2)}
+.facts{gap:var(--sp-2)}
+.fact{border-radius:var(--r-btn);padding:var(--sp-3)}
+.fold summary{padding:var(--sp-4);gap:var(--sp-2);min-height:56px}
+.fold-body{padding:0 var(--sp-4) var(--sp-4)}
+.modal{border-radius:32px 32px 0 0;padding:var(--sp-6) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom))}
+.micon{margin-right:0}
+h2 .micon,.fold summary .micon,.btn .micon,.chip .micon{flex:0 0 auto}
+/* Hub flotante de cristal esmerilado */
+.bottom-nav{
+  left:var(--sp-4);right:var(--sp-4);bottom:calc(var(--sp-3) + env(safe-area-inset-bottom));
+  border-radius:32px;padding:var(--sp-2);
+  background:rgba(255,253,248,.72);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  border:1px solid rgba(255,255,255,.65);
+  box-shadow:var(--border-lumen),0 16px 36px rgba(74,60,25,.20);
+}
+.bottom-nav button{min-height:52px;border-radius:var(--r-card)}
+.bottom-nav button.active{background:rgba(74,93,35,.10)}
+/* Transiciones suaves entre vistas */
+@keyframes view-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#app.view-enter{animation:view-in .28s ease both}
+.plant-card:active,.task:active{transform:scale(.99)}
+/* Estados vacíos cuidados */
+.empty-state{text-align:center;padding:var(--sp-8) var(--sp-4);color:var(--muted)}
+.empty-state .empty-icon{width:64px;height:64px;margin:0 auto var(--sp-3);border-radius:50%;background:#eef0dd;color:var(--role-primary);display:grid;place-items:center}
+.empty-state .empty-icon .micon{width:32px;height:32px}
+.empty-state h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;color:var(--ink);margin:0 0 var(--sp-1);font-size:19px}
+.empty-state p{margin:0;font-size:var(--fs-small)}
+@media (prefers-reduced-motion:reduce){
+  #app.view-enter{animation:none}
+  .plant-card:active,.task:active{transform:none}
+}
+
+/* v1.3.2 ajuste David: fuera franja oscura recta superior; hojas + degradado izquierda como antes */
+.hero:before{content:none;display:none}
+
+/* v1.3.2 ajuste David: aire, nada apretado */
+main{padding:24px 20px 16px}
+.card{padding:24px;margin-bottom:16px}
+.grid{gap:16px}
+.plant-body{padding:16px 16px 20px}
+.task{gap:16px;padding:16px;margin-bottom:16px}
+.task-corner{padding:16px}
+.section-head{margin:32px 4px 16px}
+.row,.row.wrap,.actions,.btn-row,.care-btns{gap:12px}
+.tags-row{gap:8px}
+.facts{gap:12px}
+.fold{margin-bottom:16px}
+.fold summary{padding:20px 24px}
+.fold-body{padding:0 24px 24px}
+.field{margin-bottom:20px}
+.species-grid{gap:12px}
+.filters{margin-bottom:16px}
+.plantas-head{margin-bottom:4px}
+
+/* v1.3.3: banner, fecha y título subidos, ritmo vertical proporcional */
+.hero{padding:calc(4px + env(safe-area-inset-top)) 20px 20px}
+.kicker{line-height:1.35}
+.hero h1{font-size:38px;margin:8px 0 6px;line-height:1.08}
+.hero-sub{line-height:1.4}
+@media (min-width:700px){.hero h1{font-size:44px}}
