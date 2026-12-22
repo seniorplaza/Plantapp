@@ -42,11 +42,9 @@ assert.equal(L.taskDueIn(withTasks.tasks.abono, '2026-12-21'), 0, 'abono toca ho
 assert.equal(L.taskDueIn(withTasks.tasks.poda, '2026-12-21'), null, 'desactivada no toca');
 assert.deepEqual(L.dueTasks(withTasks, '2026-12-21').map(x => x.type), ['abono']);
 
-/* Agua recomendada y luz/Kira */
+/* Agua recomendada */
 assert.equal(L.recommendedWaterMl({ species: 'monstera', potSize: 'mediana' }), 500);
 assert.equal(L.recommendedWaterMl({ species: 'monstera', potSize: 'grande' }), 800);
-assert.equal(L.SPECIES.monstera.toxicKira, true);
-assert.equal(L.SPECIES['orquidea-blanca'].toxicKira, false);
 
 /* Cumpleaños y floración */
 const b = L.nextBirthday({ arrivedAt: '2025-12-25' }, '2026-12-21');
@@ -76,13 +74,10 @@ const slugs43 = ['ficus-lyrata','ficus-elastica','dracaena','yuca','kentia','are
 slugs43.forEach(slug => assert.ok(L.SPECIES[slug], 'existe ' + slug));
 Object.entries(L.SPECIES).forEach(([slug, sp]) => {
   assert.ok(sp.name && sp.freq >= 1 && sp.light >= 1 && sp.light <= 3 && sp.waterMl > 0, slug + ' datos');
-  assert.equal(typeof sp.toxicKira, 'boolean', slug + ' toxicKira');
+  assert.equal(sp.toxicKira, undefined, slug + ' sin modo Kira');
   assert.ok(Array.isArray(sp.flower) && sp.flower.every(m => m >= 1 && m <= 12), slug + ' flower');
   assert.ok(sp.sci, slug + ' nombre científico para Pl@ntNet');
 });
-assert.equal(L.SPECIES.dieffenbachia.toxicKira, true);
-['calathea','maranta','helecho','cinta','pilea','peperomia','hoya'].forEach(slug =>
-  assert.equal(L.SPECIES[slug].toxicKira, false, slug + ' segura para Kira'));
 assert.ok(L.SPECIES.anturio.flower.length && L.SPECIES.geranio.flower.length && L.SPECIES.limonero.flower.length);
 assert.equal(L.POT_COLORS, undefined, 'sin colores de tiesto (v1.3.1)');
 assert.equal(L.normalizeSearch('Jazmín CROTÓN'), 'jazmin croton', 'buscador sin acentos');

@@ -59,7 +59,7 @@ function seedState() {
   ], settings: defaultSettings() };
 }
 function defaultSettings() {
-  return { city: 'Salamanca', lat: 40.9701, lon: -5.6635, kiraMode: true, aquariumLastChange: null, aquariumFreq: 7, plantnetKey: '' };
+  return { city: 'Salamanca', lat: 40.9701, lon: -5.6635, aquariumLastChange: null, aquariumFreq: 7, plantnetKey: '' };
 }
 let currentPlantnetKey = null; /* la última guardada en esta sesión manda siempre */
 function getPlantnetKey() {
@@ -88,7 +88,7 @@ function loadState() {
       const s = JSON.parse(raw);
       if (s && Array.isArray(s.plants)) {
         s.plants = s.plants.map(migratePlant); s.plants.forEach((p,i)=>{ if(p.sortOrder==null) p.sortOrder=i; });
-        s.settings = Object.assign(defaultSettings(), s.settings || {});
+        s.settings = Object.assign(defaultSettings(), s.settings || {}); delete s.settings.kiraMode; /* v1.3.8: sin modo Kira */
         try {
           const own = L.cleanPlantnetKey(localStorage.getItem(PLANTNET_KEY_STORE) || '');
           if (own) s.settings.plantnetKey = own;
@@ -354,13 +354,6 @@ function thirstBar(p) {
   return '<div class="thirst" title="' + label + ' ' + th + '%"><i style="width:' + th + '%;background:' + color + '"></i></div>' +
     '<span class="thirst-label">' + label + ' ' + th + '%</span>';
 }
-function kiraBadge(p) {
-  if (!state.settings.kiraMode) return '';
-  const sp = L.speciesInfo(p.species);
-  if (!sp || !sp.toxicKira) return '';
-  const title = L.isArtificial(p) ? 'Que Kira no mordisque el plástico' : 'Peligrosa si Kira la mordisquea';
-  return '<span class="pill kira" title="' + title + '">' + icon('pets') + ' Ojo Kira</span>';
-}
 
 /* ---------- Vistas ---------- */
 function render(preserveScroll) {
@@ -441,7 +434,6 @@ function hoyHTML() {
     '<div class="progress"><i style="width:' + pct + '%"></i></div>' +
     (due.length ? '<button class="btn block" data-ronda style="margin-top:14px">' + icon('play_arrow') + ' Ronda guiada por estancias (' + due.length + ')</button>' : '') +
     '</section>';
-  if (state.settings.kiraMode) h += '<section class="card"><p class="muted small" style="margin:0">' + icon('pets') + ' Kira supervisa la ronda. Ojo con las plantas marcadas «Ojo Kira».</p></section>';
   h += '<div class="section-head"><h2 class="section-title">Para hoy</h2><span>mantén pulsado para confirmar</span></div>';
   const tasks = plants.filter(p => L.isDue(p, t) || caredToday(p));
   if (!tasks.length) {
@@ -453,12 +445,12 @@ function hoyHTML() {
       const art = L.isArtificial(p);
       return '<article class="task task-corner" data-task="' + p.id + '">' +
         '<div class="thumb">' + plantImg(p, ph) + '</div>' +
-        '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + kiraBadge(p) + '</div>' +
+        '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + '</div>' +
         '<h3 class="one-line" style="margin-top:7px">' + esc(p.name) + '</h3>' +
         '<p>' + (done ? (art ? 'Polvo quitado hoy' : 'Regada hoy') : [esc(p.location || ''), dueText(p)].filter(Boolean).join(' · ')) + '</p>' + thirstBar(p) + '</div>' +
-        (done ? '<button class="btn corner-btn" disabled>' + (art ? 'Polvo quitado' : 'Regada') + '</button>'
-          : art ? '<button class="btn hold-btn corner-btn" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">' + icon('cleaning_services') + ' Polvo quitado</span></button>'
-          : '<button class="btn hold-btn corner-btn" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Regada</span></button>') +
+        (done ? '<button class="btn corner-btn" disabled>' + (art ? 'Polvo' : 'Riego') + '</button>'
+          : art ? '<button class="btn hold-btn corner-btn" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Polvo</span></button>'
+          : '<button class="btn hold-btn corner-btn" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Riego</span></button>') +
         '</article>';
     }).join('');
   }
@@ -479,7 +471,6 @@ function hoyHTML() {
       (anyReal ? ' Esa agua, sin cloro y con nutrientes, les encanta a monstera, poto y alocasia: úsala para regarlas hoy.' : '') + '</p>' +
       '<button class="btn secondary" data-aquarium>Cambio hecho</button></section>';
   }
-  h += '<div class="section-head"><h2 class="section-title">Tus plantas</h2><span>de un vistazo</span></div>' + gridHTML(plants);
   return h;
 }
 function aquariumDue() {
@@ -494,7 +485,7 @@ function gridHTML(plants) {
     const ph = L.phase(p, t);
     return '<button class="plant-card" data-open="' + p.id + '">' +
       '<span class="plant-img">' + (p.photo ? '<img class="real-photo" src="' + p.photo + '" alt="">' : plantImg(p, ph)) + '</span>' +
-      '<span class="plant-body" style="display:block"><span class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + kiraBadge(p) + '</span>' +
+      '<span class="plant-body" style="display:block"><span class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + '</span>' +
       '<h3 class="one-line">' + esc(p.name) + '</h3><p>' + esc(p.location || 'Sin ubicación') + '<br>' + dueText(p) + '</p>' + thirstBar(p) + '</span></button>';
   }).join('') + '</div>';
 }
@@ -653,9 +644,6 @@ function jardinHTML() {
       'Clave guardada en este móvil: ' + L.cleanPlantnetKey(state.settings.plantnetKey).length +
       ' caracteres, termina en …' + esc(L.cleanPlantnetKey(state.settings.plantnetKey).slice(-4)) + '.' :
       'Sin clave, identificar por foto usa solo el comparador visual.') + '</p></section>';
-  h += '<section class="card"><h2>' + icon('pets') + ' Modo Kira</h2>' +
-    '<p class="muted small">Kira supervisa el jardín. Las plantas peligrosas si las mordisquea van marcadas «Ojo Kira».</p>' +
-    '<button class="btn secondary" data-kira-toggle>' + (state.settings.kiraMode ? 'Desactivar modo Kira' : 'Activar modo Kira') + '</button></section>';
   h += '<section class="card"><h2>' + icon('grass') + ' Créditos</h2>' +
     '<p class="muted small">Hojas de la cabecera: ilustración en acuarela verde con contornos dorados de ' +
     '<a href="https://www.magnific.com" target="_blank" rel="noopener">Magnific</a> (Freepik), usada con su licencia gratuita, que pide atribución. ' +
@@ -691,7 +679,7 @@ function detailHTML() {
     '<div class="detail-img" data-detail-img>' + plantImg(p, ph, 'img-fade', true) + '</div>';
   if (p.photo) h += '<div class="real-photo-box"><img src="' + p.photo + '" alt="Foto real de ' + esc(p.name) + '"><span>Foto real</span></div>';
   h += '<div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' +
-    waterTag(p) + artificialBadge(p) + kiraBadge(p) + '</div>' +
+    waterTag(p) + artificialBadge(p) + '</div>' +
     '<h2 class="detail-name one-line" data-fit-min="34">' + esc(p.name) + '</h2>' +
     '<p class="next-care">' + icon(art ? 'cleaning_services' : 'water_drop') + ' ' + esc(dueText(p)) + '</p>' +
     thirstBar(p);
@@ -1093,12 +1081,10 @@ function openForm(plant, preset) {
     const sp = L.speciesInfo(draft.species);
     $('#f-water-hint').innerHTML = draft.artificial
       ? 'Artificial: sin riego, abono ni luz que medir. Solo quitar el polvo de las hojas cada ' +
-        (parseInt($('#f-dust-freq').value, 10) || L.DEFAULT_DUST_FREQ) + ' días.' +
-        (sp.toxicKira ? ' ' + icon('pets') + ' Ojo Kira: que no mordisque el plástico.' : ' ' + icon('pets') + ' Segura para Kira.')
+        (parseInt($('#f-dust-freq').value, 10) || L.DEFAULT_DUST_FREQ) + ' días.'
       : 'Recomendado para esta especie y maceta: ' +
         L.recommendedWaterMl({ species: draft.species, potSize: $('#f-pot').value }) + ' ml · Luz ideal: ' +
-        LIGHT_LABEL[sp.light] +
-        (sp.toxicKira ? ' · ' + icon('pets') + ' Ojo Kira si la mordisquea' : ' · ' + icon('pets') + ' Segura para Kira');
+        LIGHT_LABEL[sp.light];
     $('#f-kind-hint').textContent = draft.artificial
       ? 'De plástico: Plantapp solo te avisará para quitarle el polvo.'
       : 'Viva: riego, abono y demás cuidados de siempre.';
@@ -1536,7 +1522,7 @@ function openRonda() {
 function showRondaStep() {
   if (!ronda || ronda.i >= ronda.queue.length) {
     ronda = null;
-    openModal('<h2>' + icon('celebration') + ' Ronda terminada</h2><p>Todo hecho, estancia a estancia: riegos y polvos quitados. Kira aprueba la ronda. ' + icon('pets') + '</p>' +
+    openModal('<h2>' + icon('celebration') + ' Ronda terminada</h2><p>Todo hecho, estancia a estancia: riegos y polvos quitados.</p>' +
       '<button class="btn block" onclick="document.querySelector(\'#modalRoot\').innerHTML=\'\'">Cerrar</button>');
     render(true);
     return;
@@ -1714,7 +1700,7 @@ function bindHold(btn, fire, holdingLabel) {
     if (btn.disabled || wateringBusy) return;
     fired = false; holding = true;
     btn.classList.add('holding');
-    if (label) label.textContent = holdingLabel || 'Regando…';
+    if (label && !btn.classList.contains('corner-btn')) label.textContent = holdingLabel || 'Regando…';
     if (fill) {
       fill.style.transition = 'none'; fill.style.width = '0';
       void fill.offsetWidth;
@@ -1925,7 +1911,7 @@ function bind(app) {
     if (L.isArtificial(p)) p.lastDusted = todayISO(); else p.lastWatered = todayISO();
     saveState(); render(true); toast('' + p.name + ' vuelve a tu jardín.');
   });
-  /* Jardín: copia de seguridad y Kira */
+  /* Jardín: copia de seguridad */
   const exp = $('[data-export]', app);
   if (exp) exp.onclick = () => {
     const blob = new Blob([JSON.stringify(L.sanitizeExport(state), null, 2)], { type: 'application/json' });
@@ -1950,7 +1936,7 @@ function bind(app) {
         const keepKey = state.settings.plantnetKey || '';
         state = data;
         state.plants = state.plants.map(migratePlant);
-        state.settings = Object.assign(defaultSettings(), state.settings || {});
+        state.settings = Object.assign(defaultSettings(), state.settings || {}); delete state.settings.kiraMode;
         state.settings.plantnetKey = keepKey; /* la clave nunca viaja en copias */
         saveState(); rescheduleNotifications(false); render();
         toast('Copia importada.');
@@ -1986,11 +1972,6 @@ function bind(app) {
     setPlantnetKey('');
     render(true);
     toast('Clave Pl@ntNet borrada de este móvil.');
-  };
-  const kira = $('[data-kira-toggle]', app);
-  if (kira) kira.onclick = () => {
-    state.settings.kiraMode = !state.settings.kiraMode;
-    saveState(); render(true);
   };
 }
 $$('.bottom-nav button').forEach(b => b.onclick = () => navigate(b.dataset.nav, null));

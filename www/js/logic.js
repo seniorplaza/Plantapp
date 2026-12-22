@@ -5,58 +5,58 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   /* light: 1 poca, 2 media, 3 mucha · waterMl: base maceta mediana
-     toxicKira: peligrosa si Kira la mordisquea · flower: meses típicos de floración */
+     flower: meses típicos de floración */
   const SPECIES = {
-    monstera: { name: 'Monstera', freq: 7, light: 3, waterMl: 500, toxicKira: true, flower: [], sci: 'Monstera deliciosa' },
-    poto: { name: 'Poto', freq: 5, light: 2, waterMl: 300, toxicKira: true, flower: [], sci: 'Epipremnum aureum', alias: ['Scindapsus aureus', 'Epipremnum pinnatum'] },
-    sansevieria: { name: 'Sansevieria', freq: 14, light: 2, waterMl: 200, toxicKira: true, flower: [], sci: 'Dracaena trifasciata', alias: ['Sansevieria trifasciata'] },
-    alocasia: { name: 'Alocasia', freq: 7, light: 3, waterMl: 400, toxicKira: true, flower: [], sci: 'Alocasia macrorrhizos', alias: ['Alocasia amazonica'] },
-    'orquidea-blanca': { name: 'Orquídea blanca', freq: 7, light: 3, waterMl: 150, toxicKira: false, flower: [11, 12, 1, 2, 3], sci: 'Phalaenopsis amabilis' },
-    'orquidea-mini-morada': { name: 'Orquídea mini morada', freq: 5, light: 3, waterMl: 100, toxicKira: false, flower: [11, 12, 1, 2, 3], sci: 'Phalaenopsis equestris' },
-    'bonsai-ficus': { name: 'Bonsái ficus', freq: 4, light: 3, waterMl: 200, toxicKira: true, flower: [], sci: 'Ficus retusa', alias: ['Ficus microcarpa'] },
-    'ficus-lyrata': { name: 'Ficus lyrata', freq: 7, light: 3, waterMl: 500, toxicKira: true, flower: [], sci: 'Ficus lyrata' },
-    'ficus-elastica': { name: 'Ficus elástica', freq: 7, light: 3, waterMl: 400, toxicKira: true, flower: [], sci: 'Ficus elastica' },
-    dracaena: { name: 'Drácena', freq: 10, light: 2, waterMl: 300, toxicKira: true, flower: [], sci: 'Dracaena marginata', alias: ['Dracaena fragrans'] },
-    yuca: { name: 'Yuca', freq: 14, light: 3, waterMl: 250, toxicKira: true, flower: [], sci: 'Yucca elephantipes', alias: ['Yucca gigantea'] },
-    kentia: { name: 'Kentia', freq: 7, light: 2, waterMl: 400, toxicKira: false, flower: [], sci: 'Howea forsteriana' },
-    areca: { name: 'Areca', freq: 5, light: 3, waterMl: 400, toxicKira: false, flower: [], sci: 'Dypsis lutescens', alias: ['Chrysalidocarpus lutescens'] },
-    calathea: { name: 'Calatea', freq: 4, light: 2, waterMl: 300, toxicKira: false, flower: [], sci: 'Goeppertia orbifolia', alias: ['Calathea orbifolia'] },
-    maranta: { name: 'Maranta', freq: 5, light: 2, waterMl: 250, toxicKira: false, flower: [], sci: 'Maranta leuconeura' },
-    helecho: { name: 'Helecho', freq: 3, light: 1, waterMl: 300, toxicKira: false, flower: [], sci: 'Nephrolepis exaltata' },
-    cinta: { name: 'Cinta', freq: 5, light: 2, waterMl: 250, toxicKira: false, flower: [], sci: 'Chlorophytum comosum' },
-    hiedra: { name: 'Hiedra', freq: 5, light: 2, waterMl: 250, toxicKira: true, flower: [], sci: 'Hedera helix' },
-    filodendro: { name: 'Filodendro', freq: 7, light: 2, waterMl: 350, toxicKira: true, flower: [], sci: 'Philodendron hederaceum', alias: ['Philodendron scandens'] },
-    anturio: { name: 'Anturio', freq: 5, light: 3, waterMl: 300, toxicKira: true, flower: [3, 4, 5, 6, 7, 8, 9, 10], sci: 'Anthurium andraeanum' },
-    espatifilo: { name: 'Espatifilo', freq: 5, light: 2, waterMl: 350, toxicKira: true, flower: [3, 4, 5, 6, 7, 8, 9], sci: 'Spathiphyllum wallisii', alias: ['Spathiphyllum cochlearispathum'] },
-    zamioculca: { name: 'Zamioculca', freq: 14, light: 2, waterMl: 200, toxicKira: true, flower: [], sci: 'Zamioculcas zamiifolia' },
-    cactus: { name: 'Cactus', freq: 21, light: 3, waterMl: 100, toxicKira: false, flower: [5, 6], sci: 'Mammillaria elongata', alias: ['Echinopsis', 'Opuntia', 'Cereus', 'Parodia', 'Gymnocalycium', 'Mammillaria'] },
-    echeveria: { name: 'Echeveria', freq: 14, light: 3, waterMl: 100, toxicKira: false, flower: [5, 6, 7], sci: 'Echeveria elegans' },
-    'aloe-vera': { name: 'Aloe vera', freq: 14, light: 3, waterMl: 150, toxicKira: true, flower: [3, 4, 5], sci: 'Aloe vera', alias: ['Aloe barbadensis'] },
-    jade: { name: 'Árbol de jade', freq: 14, light: 3, waterMl: 150, toxicKira: true, flower: [], sci: 'Crassula ovata' },
-    kalanchoe: { name: 'Kalanchoe', freq: 10, light: 3, waterMl: 150, toxicKira: true, flower: [1, 2, 3, 4], sci: 'Kalanchoe blossfeldiana' },
-    'violeta-africana': { name: 'Violeta africana', freq: 5, light: 3, waterMl: 150, toxicKira: false, flower: [2, 3, 4, 5, 9, 10, 11], sci: 'Saintpaulia ionantha', alias: ['Streptocarpus ionanthus'] },
-    begonia: { name: 'Begonia', freq: 5, light: 2, waterMl: 250, toxicKira: true, flower: [5, 6, 7, 8, 9, 10], sci: 'Begonia semperflorens', alias: ['Begonia cucullata', 'Begonia rex'] },
-    ciclamen: { name: 'Ciclamen', freq: 5, light: 2, waterMl: 200, toxicKira: true, flower: [10, 11, 12, 1, 2, 3], sci: 'Cyclamen persicum' },
-    azalea: { name: 'Azalea', freq: 4, light: 3, waterMl: 350, toxicKira: true, flower: [3, 4, 5], sci: 'Rhododendron simsii', alias: ['Rhododendron indicum'] },
-    gardenia: { name: 'Gardenia', freq: 4, light: 3, waterMl: 350, toxicKira: true, flower: [5, 6, 7, 8], sci: 'Gardenia jasminoides' },
-    jazmin: { name: 'Jazmín', freq: 4, light: 3, waterMl: 350, toxicKira: false, flower: [6, 7, 8, 9], sci: 'Jasminum officinale', alias: ['Jasminum polyanthum'] },
-    lavanda: { name: 'Lavanda', freq: 7, light: 3, waterMl: 250, toxicKira: true, flower: [6, 7, 8], sci: 'Lavandula angustifolia' },
-    romero: { name: 'Romero', freq: 7, light: 3, waterMl: 250, toxicKira: false, flower: [3, 4, 5], sci: 'Salvia rosmarinus', alias: ['Rosmarinus officinalis'] },
-    albahaca: { name: 'Albahaca', freq: 3, light: 3, waterMl: 250, toxicKira: false, flower: [7, 8], sci: 'Ocimum basilicum' },
-    menta: { name: 'Menta', freq: 3, light: 2, waterMl: 300, toxicKira: true, flower: [7, 8], sci: 'Mentha spicata', alias: ['Mentha piperita'] },
-    aglaonema: { name: 'Aglaonema', freq: 7, light: 1, waterMl: 300, toxicKira: true, flower: [], sci: 'Aglaonema commutatum' },
-    dieffenbachia: { name: 'Dieffenbachia', freq: 5, light: 2, waterMl: 350, toxicKira: true, flower: [], sci: 'Dieffenbachia seguine' },
-    croton: { name: 'Crotón', freq: 5, light: 3, waterMl: 350, toxicKira: true, flower: [], sci: 'Codiaeum variegatum' },
-    peperomia: { name: 'Peperomia', freq: 7, light: 2, waterMl: 200, toxicKira: false, flower: [], sci: 'Peperomia obtusifolia' },
-    hoya: { name: 'Hoya', freq: 10, light: 3, waterMl: 200, toxicKira: false, flower: [5, 6, 7, 8], sci: 'Hoya carnosa' },
-    tradescantia: { name: 'Tradescantia', freq: 5, light: 3, waterMl: 250, toxicKira: true, flower: [], sci: 'Tradescantia zebrina' },
-    pilea: { name: 'Pilea', freq: 5, light: 3, waterMl: 250, toxicKira: false, flower: [], sci: 'Pilea peperomioides' },
-    'senecio-rosario': { name: 'Senecio rosario', freq: 14, light: 3, waterMl: 150, toxicKira: true, flower: [], sci: 'Curio rowleyanus', alias: ['Senecio rowleyanus'] },
-    pachira: { name: 'Pachira', freq: 10, light: 3, waterMl: 350, toxicKira: false, flower: [], sci: 'Pachira aquatica' },
-    limonero: { name: 'Limonero', freq: 5, light: 3, waterMl: 500, toxicKira: true, flower: [3, 4, 5, 9, 10], sci: 'Citrus limon', alias: ['Citrus x limon'] },
-    olivo: { name: 'Olivo', freq: 10, light: 3, waterMl: 300, toxicKira: false, flower: [5, 6], sci: 'Olea europaea' },
-    hortensia: { name: 'Hortensia', freq: 3, light: 2, waterMl: 500, toxicKira: true, flower: [5, 6, 7, 8], sci: 'Hydrangea macrophylla' },
-    geranio: { name: 'Geranio', freq: 4, light: 3, waterMl: 300, toxicKira: true, flower: [4, 5, 6, 7, 8, 9, 10], sci: 'Pelargonium zonale', alias: ['Pelargonium hortorum'] }
+    monstera: { name: 'Monstera', freq: 7, light: 3, waterMl: 500, flower: [], sci: 'Monstera deliciosa' },
+    poto: { name: 'Poto', freq: 5, light: 2, waterMl: 300, flower: [], sci: 'Epipremnum aureum', alias: ['Scindapsus aureus', 'Epipremnum pinnatum'] },
+    sansevieria: { name: 'Sansevieria', freq: 14, light: 2, waterMl: 200, flower: [], sci: 'Dracaena trifasciata', alias: ['Sansevieria trifasciata'] },
+    alocasia: { name: 'Alocasia', freq: 7, light: 3, waterMl: 400, flower: [], sci: 'Alocasia macrorrhizos', alias: ['Alocasia amazonica'] },
+    'orquidea-blanca': { name: 'Orquídea blanca', freq: 7, light: 3, waterMl: 150, flower: [11, 12, 1, 2, 3], sci: 'Phalaenopsis amabilis' },
+    'orquidea-mini-morada': { name: 'Orquídea mini morada', freq: 5, light: 3, waterMl: 100, flower: [11, 12, 1, 2, 3], sci: 'Phalaenopsis equestris' },
+    'bonsai-ficus': { name: 'Bonsái ficus', freq: 4, light: 3, waterMl: 200, flower: [], sci: 'Ficus retusa', alias: ['Ficus microcarpa'] },
+    'ficus-lyrata': { name: 'Ficus lyrata', freq: 7, light: 3, waterMl: 500, flower: [], sci: 'Ficus lyrata' },
+    'ficus-elastica': { name: 'Ficus elástica', freq: 7, light: 3, waterMl: 400, flower: [], sci: 'Ficus elastica' },
+    dracaena: { name: 'Drácena', freq: 10, light: 2, waterMl: 300, flower: [], sci: 'Dracaena marginata', alias: ['Dracaena fragrans'] },
+    yuca: { name: 'Yuca', freq: 14, light: 3, waterMl: 250, flower: [], sci: 'Yucca elephantipes', alias: ['Yucca gigantea'] },
+    kentia: { name: 'Kentia', freq: 7, light: 2, waterMl: 400, flower: [], sci: 'Howea forsteriana' },
+    areca: { name: 'Areca', freq: 5, light: 3, waterMl: 400, flower: [], sci: 'Dypsis lutescens', alias: ['Chrysalidocarpus lutescens'] },
+    calathea: { name: 'Calatea', freq: 4, light: 2, waterMl: 300, flower: [], sci: 'Goeppertia orbifolia', alias: ['Calathea orbifolia'] },
+    maranta: { name: 'Maranta', freq: 5, light: 2, waterMl: 250, flower: [], sci: 'Maranta leuconeura' },
+    helecho: { name: 'Helecho', freq: 3, light: 1, waterMl: 300, flower: [], sci: 'Nephrolepis exaltata' },
+    cinta: { name: 'Cinta', freq: 5, light: 2, waterMl: 250, flower: [], sci: 'Chlorophytum comosum' },
+    hiedra: { name: 'Hiedra', freq: 5, light: 2, waterMl: 250, flower: [], sci: 'Hedera helix' },
+    filodendro: { name: 'Filodendro', freq: 7, light: 2, waterMl: 350, flower: [], sci: 'Philodendron hederaceum', alias: ['Philodendron scandens'] },
+    anturio: { name: 'Anturio', freq: 5, light: 3, waterMl: 300, flower: [3, 4, 5, 6, 7, 8, 9, 10], sci: 'Anthurium andraeanum' },
+    espatifilo: { name: 'Espatifilo', freq: 5, light: 2, waterMl: 350, flower: [3, 4, 5, 6, 7, 8, 9], sci: 'Spathiphyllum wallisii', alias: ['Spathiphyllum cochlearispathum'] },
+    zamioculca: { name: 'Zamioculca', freq: 14, light: 2, waterMl: 200, flower: [], sci: 'Zamioculcas zamiifolia' },
+    cactus: { name: 'Cactus', freq: 21, light: 3, waterMl: 100, flower: [5, 6], sci: 'Mammillaria elongata', alias: ['Echinopsis', 'Opuntia', 'Cereus', 'Parodia', 'Gymnocalycium', 'Mammillaria'] },
+    echeveria: { name: 'Echeveria', freq: 14, light: 3, waterMl: 100, flower: [5, 6, 7], sci: 'Echeveria elegans' },
+    'aloe-vera': { name: 'Aloe vera', freq: 14, light: 3, waterMl: 150, flower: [3, 4, 5], sci: 'Aloe vera', alias: ['Aloe barbadensis'] },
+    jade: { name: 'Árbol de jade', freq: 14, light: 3, waterMl: 150, flower: [], sci: 'Crassula ovata' },
+    kalanchoe: { name: 'Kalanchoe', freq: 10, light: 3, waterMl: 150, flower: [1, 2, 3, 4], sci: 'Kalanchoe blossfeldiana' },
+    'violeta-africana': { name: 'Violeta africana', freq: 5, light: 3, waterMl: 150, flower: [2, 3, 4, 5, 9, 10, 11], sci: 'Saintpaulia ionantha', alias: ['Streptocarpus ionanthus'] },
+    begonia: { name: 'Begonia', freq: 5, light: 2, waterMl: 250, flower: [5, 6, 7, 8, 9, 10], sci: 'Begonia semperflorens', alias: ['Begonia cucullata', 'Begonia rex'] },
+    ciclamen: { name: 'Ciclamen', freq: 5, light: 2, waterMl: 200, flower: [10, 11, 12, 1, 2, 3], sci: 'Cyclamen persicum' },
+    azalea: { name: 'Azalea', freq: 4, light: 3, waterMl: 350, flower: [3, 4, 5], sci: 'Rhododendron simsii', alias: ['Rhododendron indicum'] },
+    gardenia: { name: 'Gardenia', freq: 4, light: 3, waterMl: 350, flower: [5, 6, 7, 8], sci: 'Gardenia jasminoides' },
+    jazmin: { name: 'Jazmín', freq: 4, light: 3, waterMl: 350, flower: [6, 7, 8, 9], sci: 'Jasminum officinale', alias: ['Jasminum polyanthum'] },
+    lavanda: { name: 'Lavanda', freq: 7, light: 3, waterMl: 250, flower: [6, 7, 8], sci: 'Lavandula angustifolia' },
+    romero: { name: 'Romero', freq: 7, light: 3, waterMl: 250, flower: [3, 4, 5], sci: 'Salvia rosmarinus', alias: ['Rosmarinus officinalis'] },
+    albahaca: { name: 'Albahaca', freq: 3, light: 3, waterMl: 250, flower: [7, 8], sci: 'Ocimum basilicum' },
+    menta: { name: 'Menta', freq: 3, light: 2, waterMl: 300, flower: [7, 8], sci: 'Mentha spicata', alias: ['Mentha piperita'] },
+    aglaonema: { name: 'Aglaonema', freq: 7, light: 1, waterMl: 300, flower: [], sci: 'Aglaonema commutatum' },
+    dieffenbachia: { name: 'Dieffenbachia', freq: 5, light: 2, waterMl: 350, flower: [], sci: 'Dieffenbachia seguine' },
+    croton: { name: 'Crotón', freq: 5, light: 3, waterMl: 350, flower: [], sci: 'Codiaeum variegatum' },
+    peperomia: { name: 'Peperomia', freq: 7, light: 2, waterMl: 200, flower: [], sci: 'Peperomia obtusifolia' },
+    hoya: { name: 'Hoya', freq: 10, light: 3, waterMl: 200, flower: [5, 6, 7, 8], sci: 'Hoya carnosa' },
+    tradescantia: { name: 'Tradescantia', freq: 5, light: 3, waterMl: 250, flower: [], sci: 'Tradescantia zebrina' },
+    pilea: { name: 'Pilea', freq: 5, light: 3, waterMl: 250, flower: [], sci: 'Pilea peperomioides' },
+    'senecio-rosario': { name: 'Senecio rosario', freq: 14, light: 3, waterMl: 150, flower: [], sci: 'Curio rowleyanus', alias: ['Senecio rowleyanus'] },
+    pachira: { name: 'Pachira', freq: 10, light: 3, waterMl: 350, flower: [], sci: 'Pachira aquatica' },
+    limonero: { name: 'Limonero', freq: 5, light: 3, waterMl: 500, flower: [3, 4, 5, 9, 10], sci: 'Citrus limon', alias: ['Citrus x limon'] },
+    olivo: { name: 'Olivo', freq: 10, light: 3, waterMl: 300, flower: [5, 6], sci: 'Olea europaea' },
+    hortensia: { name: 'Hortensia', freq: 3, light: 2, waterMl: 500, flower: [5, 6, 7, 8], sci: 'Hydrangea macrophylla' },
+    geranio: { name: 'Geranio', freq: 4, light: 3, waterMl: 300, flower: [4, 5, 6, 7, 8, 9, 10], sci: 'Pelargonium zonale', alias: ['Pelargonium hortorum'] }
   };
 
   /* Especies solo artificiales: fuera del catálogo de 50 reales (SPECIES no
@@ -68,19 +68,19 @@
   const ARTIFICIAL_SPECIES = {
     'tradescantia-artificial': {
       name: 'Tradescantia artificial colgante', freq: 5, light: 2, waterMl: 0,
-      toxicKira: true, flower: [], sci: 'Tradescantia (artificial)',
+      flower: [], sci: 'Tradescantia (artificial)',
       artificialOnly: true, potKind: 'cesto', realEquivalent: 'tradescantia',
       imagePhases: { sana: 'limpia', decaida: 'polvo', muerta: 'polvo' }
     },
     'monstera-artificial': {
       name: 'Monstera artificial', freq: 7, light: 3, waterMl: 0,
-      toxicKira: true, flower: [], sci: 'Monstera deliciosa (artificial)',
+      flower: [], sci: 'Monstera deliciosa (artificial)',
       artificialOnly: true, potKind: 'cesto', realEquivalent: 'monstera',
       imagePhases: { sana: 'limpia', decaida: 'polvo', muerta: 'polvo' }
     },
     'lavanda-artificial': {
       name: 'Lavanda artificial', freq: 7, light: 3, waterMl: 0,
-      toxicKira: true, flower: [], sci: 'Lavandula angustifolia (artificial)',
+      flower: [], sci: 'Lavandula angustifolia (artificial)',
       artificialOnly: true, potKind: 'tiesto', realEquivalent: 'lavanda',
       imagePhases: { sana: 'limpia', decaida: 'polvo', muerta: 'polvo' }
     }
@@ -174,7 +174,7 @@
   /* La clave Pl@ntNet vive solo en el móvil: nunca en la copia exportada */
   function sanitizeExport(state) {
     const copy = JSON.parse(JSON.stringify(state || {}));
-    if (copy.settings) delete copy.settings.plantnetKey;
+    if (copy.settings) { delete copy.settings.plantnetKey; delete copy.settings.kiraMode; }
     (copy.plants || []).forEach(pl => { delete pl.potColor; });
     return copy;
   }
