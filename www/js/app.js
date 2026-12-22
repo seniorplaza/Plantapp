@@ -860,7 +860,8 @@ function cuttingDetailHTML() {
     '<div class="fact"><span>Fase</span><b class="one-line">' + esc(L.cuttingPhaseName(ph)) + '</b>' +
       (c.phaseManual ? '<small class="one-line">Avanzada por ti</small>' : '<small class="one-line">Por días en el tarro</small>') + '</div>' +
     '</div>' +
-    (mother ? '<div class="actions"><button class="btn secondary" data-open="' + mother.id + '">Ver su madre</button></div>' : '') +
+     '<div class="actions"><button class="btn secondary" data-cutting-rename="' + c.id + '">' + icon('edit') + ' Editar nombre</button>' +
+    (mother ? '<button class="btn secondary" data-open="' + mother.id + '">Ver su madre</button>' : '') + '</div>' +
     '</section>';
   h += '<section class="card"><h2 class="fold-title">' + icon('grass') + ' Raíces</h2>' +
     '<p class="muted small">Sin raíz la primera semana, raíz pequeña después y listo para trasplantar hacia los 21 días. ' +
@@ -1323,7 +1324,8 @@ function appDialog(opts) {
       '<h2>' + esc(o.title || 'Plantapp') + '</h2>' +
       (o.message ? '<p class="dialog-message">' + esc(o.message) + '</p>' : '') +
       (o.input ? '<label class="dialog-field"><span>' + esc(o.inputLabel || 'Texto') + '</span>' +
-        '<textarea id="dialog-input" rows="3" placeholder="' + esc(o.placeholder || '') + '">' + esc(o.initialValue || '') + '</textarea></label>' : '') +
+        (o.inputSingle ? '<input id="dialog-input" type="text" autocomplete="off" placeholder="' + esc(o.placeholder || '') + '" value="' + esc(o.initialValue || '') + '">'
+        : '<textarea id="dialog-input" rows="3" placeholder="' + esc(o.placeholder || '') + '">' + esc(o.initialValue || '') + '</textarea>') + '</label>' : '') +
       '<div class="dialog-actions' + (o.hideCancel ? ' single' : '') + '">' +
       (o.hideCancel ? '' : '<button type="button" class="btn secondary" data-dialog-cancel>' + esc(o.cancelText || 'Cancelar') + '</button>') +
       '<button type="button" class="btn" data-dialog-confirm>' + esc(o.confirmText || 'Aceptar') + '</button>' +
@@ -2326,6 +2328,15 @@ function bind(app) {
   $$('[data-add]', app).forEach(el => el.onclick = () => openForm(null));
   $$('[data-add-cutting]', app).forEach(el => el.onclick = () => openCuttingForm(null));
   $$('[data-open-cutting]', app).forEach(el => el.onclick = () => navigate('esquejes', null, el.dataset.openCutting));
+  $$('[data-cutting-rename]', app).forEach(el => el.onclick = async () => {
+    const c = cuttingById(el.dataset.cuttingRename); if (!c) return;
+    const name = await appDialog({ title: 'Editar nombre', icon: 'edit', input: true, inputSingle: true,
+      inputLabel: 'Nombre del esqueje', initialValue: c.name, confirmText: 'Guardar', cancelValue: null });
+    if (name === null) return;
+    const clean = String(name).trim();
+    if (!clean) { toast('El nombre no puede quedar vacío.'); return; }
+    c.name = clean; saveState(); render(true); toast('Ahora se llama ' + c.name + '.');
+  });
   $$('[data-cutting-water]', app).forEach(el => el.onclick = () => {
     const c = cuttingById(el.dataset.cuttingWater); if (!c) return;
     c.lastWaterChange = todayISO(); c.events.push({ date: todayISO(), type: 'nota', text: 'Agua cambiada' });
