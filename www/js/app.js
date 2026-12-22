@@ -608,7 +608,7 @@ function gridHTML(plants) {
   return '<div class="grid">' + plants.map(p => {
     const ph = L.phase(p, t);
     return '<button class="plant-card" data-open="' + p.id + '">' +
-      '<span class="plant-img">' + (p.photo ? '<img class="real-photo" src="' + p.photo + '" alt="">' : plantImg(p, ph)) + '</span>' +
+      '<span class="plant-img">' + plantImg(p, ph) + '</span>' +
       '<span class="plant-body" style="display:block"><span class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + '</span>' +
       '<h3 class="one-line">' + esc(p.name) + '</h3><p>' + esc(p.location || 'Sin ubicación') + '<br>' + dueText(p) + '</p>' + thirstBar(p) + '</span></button>';
   }).join('') + '</div>';
