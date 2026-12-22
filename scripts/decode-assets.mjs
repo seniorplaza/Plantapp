@@ -19,4 +19,12 @@ if (existsSync(iconTxt)) {
     Buffer.from(readFileSync(iconTxt, 'utf8').trim(), 'base64'));
   count++;
 }
+const fontsDir = join(root, 'www/fonts');
+if (existsSync(fontsDir)) {
+  for (const f of readdirSync(fontsDir)) {
+    if (!f.endsWith('.txt')) continue;
+    writeFileSync(join(fontsDir, f.replace(/\.txt$/, '')), Buffer.from(readFileSync(join(fontsDir, f), 'utf8').trim(), 'base64'));
+    count++;
+  }
+}
 console.log('assets decodificados:', count);
