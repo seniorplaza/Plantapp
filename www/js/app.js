@@ -36,7 +36,7 @@ function migratePlant(p) {
   if (p.arrivedAt === undefined) p.arrivedAt = (p.history[0] && p.history[0].date) || p.lastWatered || t;
   if (p.seasonal === undefined) p.seasonal = true;
   if (!p.potSize) p.potSize = 'mediana';
-  if (!L.POT_COLORS.some(c => c.id === p.potColor)) p.potColor = L.DEFAULT_POT_COLOR;
+  delete p.potColor; /* v1.3.1: sin colores de tiesto, siempre el original */
   if (p.outdoor === undefined) p.outdoor = /terraza|exterior|balc/i.test(p.location || '');
   L.migrateArtificialFields(p, t); /* existentes sin campo = reales */
   return p;
@@ -149,9 +149,6 @@ function imgSrc(species, phase) {
   const key = L.imageKey(species, phase); /* artificial propia: limpia/polvo */
   return fetchAsset(key).catch(() => 'img/' + key + '.webp');
 }
-/* Recoloreado del tiesto con máscara img/<especie>-<fase>-mask.webp (o .txt).
-   Color original: imagen directa. Si la máscara falla: imagen original. */
-const recolorCache = {};
 function loadImageEl(src) {
   return new Promise((resolve, reject) => {
     const im = new Image();
@@ -160,58 +157,12 @@ function loadImageEl(src) {
     im.src = src;
   });
 }
-function recoloredSrc(species, phase, potColorId) {
-  const color = L.potColorById(potColorId);
-  if (!potColorId || color.id === L.DEFAULT_POT_COLOR) return imgSrc(species, phase);
-  const key = species + '|' + phase + '|' + color.id;
-  if (recolorCache[key]) return recolorCache[key];
-  const job = Promise.all([imgSrc(species, phase), fetchAsset(L.imageKey(species, phase) + '-mask')])
-    .then(([src, maskSrc]) => Promise.all([loadImageEl(src), loadImageEl(maskSrc)]).then(([im, mask]) => {
-      const scale = Math.min(1, 640 / Math.max(im.naturalWidth || 640, im.naturalHeight || 640));
-      const w = Math.max(1, Math.round((im.naturalWidth || 640) * scale));
-      const h = Math.max(1, Math.round((im.naturalHeight || 640) * scale));
-      const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(im, 0, 0, w, h);
-      const maskCanvas = document.createElement('canvas'); maskCanvas.width = w; maskCanvas.height = h;
-      const mctx = maskCanvas.getContext('2d', { willReadFrequently: true });
-      mctx.drawImage(mask, 0, 0, w, h);
-      const data = ctx.getImageData(0, 0, w, h);
-      const mdata = mctx.getImageData(0, 0, w, h).data;
-      /* Máscara por alpha; si viene opaca blanco-sobre-negro, por luminancia */
-      let opaque = 0, dark = 0, bright = 0, total = 0;
-      for (let i = 0; i < mdata.length; i += 16) {
-        total++;
-        if (mdata[i + 3] > 250) opaque++;
-        const lum = (mdata[i] + mdata[i + 1] + mdata[i + 2]) / 3;
-        if (lum < 40) dark++; else if (lum > 200) bright++;
-      }
-      const byLuminance = total > 0 && opaque / total > 0.95 && dark > 0 && bright > 0;
-      const px = data.data;
-      for (let i = 0; i < px.length; i += 4) {
-        if (px[i + 3] === 0) continue;
-        const weight = byLuminance
-          ? ((mdata[i] + mdata[i + 1] + mdata[i + 2]) / 765) * (mdata[i + 3] / 255)
-          : mdata[i + 3] / 255;
-        if (weight <= 0) continue;
-        const rc = L.recolorRgb(px[i], px[i + 1], px[i + 2], color.rgb);
-        px[i] = Math.round(px[i] + (rc[0] - px[i]) * weight);
-        px[i + 1] = Math.round(px[i + 1] + (rc[1] - px[i + 1]) * weight);
-        px[i + 2] = Math.round(px[i + 2] + (rc[2] - px[i + 2]) * weight);
-      }
-      ctx.putImageData(data, 0, 0);
-      return canvas.toDataURL('image/webp', 0.92);
-    }))
-    .catch(() => { delete recolorCache[key]; return imgSrc(species, phase); });
-  recolorCache[key] = job;
-  return job;
-}
 function hydrateOne(img) {
-  const species = img.dataset.species, phase = img.dataset.phase, pot = img.dataset.potColor || '';
-  const key = species + '|' + phase + '|' + pot;
+  const species = img.dataset.species, phase = img.dataset.phase;
+  const key = species + '|' + phase;
   const prevKey = img.dataset.hydratedKey;
   img.dataset.hydratedKey = key;
-  recoloredSrc(species, phase, pot).then(src => {
+  imgSrc(species, phase).then(src => {
     if (img.dataset.hydratedKey !== key) return;
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!img.src || !prevKey || prevKey === key || reduced) { img.src = src; return; }
@@ -250,7 +201,7 @@ function hydrateImages(root) {
 }
 function plantImg(plant, phase, cls, eager) {
   return '<img class="' + (cls || '') + '" data-species="' + plant.species + '" data-phase="' + phase +
-    '" data-pot-color="' + (plant.potColor || L.DEFAULT_POT_COLOR) + '" data-plant-id="' + plant.id + '"' +
+    '" data-plant-id="' + plant.id + '"' +
     (eager ? '' : ' loading="lazy"') + ' decoding="async"' +
     ' alt="' + esc(plant.name) + ' ' + phaseLabel(plant, phase).toLowerCase() + '">';
 }
@@ -297,22 +248,6 @@ function bindSpeciesSearch(root, searchId, attr) {
   const sel = opts.find(b => b.classList.contains('selected'));
   if (sel && sel.scrollIntoView) setTimeout(() => sel.scrollIntoView({ block: 'nearest' }), 30);
 }
-/* Selector de color de tiesto: circulitos con degradado, sin texto, 2 filas de 10 */
-function shade(rgb, f) {
-  return 'rgb(' + rgb.map(v => Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f))).join(',') + ')';
-}
-function potColorPickerHTML(selected, attr) {
-  /* El original (sin recolorear) va el primero, para poder volver a él */
-  const ordered = L.POT_COLORS.filter(c => c.id === L.DEFAULT_POT_COLOR)
-    .concat(L.POT_COLORS.filter(c => c.id !== L.DEFAULT_POT_COLOR));
-  return '<div class="pot-colors" role="radiogroup" aria-label="Color del tiesto">' +
-    ordered.map(c =>
-      '<button type="button" class="pot-color' + (selected === c.id ? ' selected' : '') + '" ' + attr + '="' + c.id +
-      '" role="radio" aria-checked="' + (selected === c.id) + '" title="' + esc(c.id === L.DEFAULT_POT_COLOR ? 'Original' : c.name) + '" aria-label="' + esc(c.id === L.DEFAULT_POT_COLOR ? 'Color original' : c.name) +
-      '" style="background:radial-gradient(circle at 32% 28%,' + shade(c.rgb, 0.45) + ',' +
-      shade(c.rgb, 0) + ' 55%,' + shade(c.rgb, -0.28) + ')"></button>').join('') + '</div>';
-}
-
 /* ---------- Notificaciones locales (solo en la APK) ---------- */
 function capPlugin(name) {
   try {
@@ -719,103 +654,114 @@ function detailHTML() {
   const b = L.nextBirthday(p, t);
   const fl = L.flowerCountdown(p, t);
   const art = L.isArtificial(p);
-  const lightOk = p.lightLevel ? (p.lightLevel >= (sp.light || 2) ? '' + icon('check_circle') + ' Luz suficiente aquí' : '' + icon('warning') + ' Aquí le falta luz') : null;
+  const lightOk = p.lightLevel ? (p.lightLevel >= (sp.light || 2) ? icon('check_circle') + ' Luz suficiente aquí' : icon('warning') + ' Aquí le falta luz') : null;
+  const fact = (label, value, sub) =>
+    '<div class="fact"><span>' + label + '</span><b class="one-line">' + value + '</b>' +
+    (sub ? '<small class="one-line">' + sub + '</small>' : '') + '</div>';
+  const fold = (iconName, title, body, open) =>
+    '<details class="card fold"' + (open ? ' open' : '') + '><summary>' + icon(iconName) +
+    '<span>' + title + '</span>' + icon('expand_more') + '</summary><div class="fold-body">' + body + '</div></details>';
+  const effFreq = art ? null : L.effectiveFreq(p, t);
+  const seasonDiff = !art && p.seasonal !== false && effFreq !== p.freq;
+
+  /* 1. De un vistazo: foto, nombre, estado, próximo cuidado y acción */
   let h = '<button class="back" data-back>‹ Volver</button>' +
+    '<section class="card detail-hero">' +
     '<div class="detail-img" data-detail-img>' + plantImg(p, ph, 'img-fade', true) + '</div>';
   if (p.photo) h += '<div class="real-photo-box"><img src="' + p.photo + '" alt="Foto real de ' + esc(p.name) + '"><span>Foto real</span></div>';
-  h += '<div class="row wrap"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + artificialBadge(p) + kiraBadge(p) +
-    '<span class="muted">' + dueText(p) + '</span></div>' +
-    '<h2 style="font-size:34px;margin:10px 0 0">' + esc(p.name) + '</h2>' +
-    thirstBar(p) +
-    '<div class="meta-grid">' +
-    '<div><span>' + (art && !sp.artificialOnly ? 'Imita a' : 'Especie') + '</span><b>' + esc(sp.name || p.species) + (art && !sp.artificialOnly ? ' (artificial)' : '') + '</b></div>' +
-    '<div><span>Ubicación</span><b>' + esc(p.location || '—') + (!art && p.outdoor ? ' ' + icon('wb_cloudy') + '' : '') + '</b></div>' +
-    (art
-      ? '<div><span>Quitar el polvo</span><b>Cada ' + L.dustFreqOf(p) + ' días</b></div>' +
-        '<div><span>Última limpieza</span><b>' + (p.lastDusted === t ? 'Hoy' : p.lastDusted ? fmtDate(p.lastDusted) : '—') + '</b></div>'
-      : '<div><span>Riego</span><b>Cada ' + L.effectiveFreq(p, t) + ' días' + (p.seasonal !== false && L.effectiveFreq(p, t) !== p.freq ? ' (' + L.seasonOf(t).name.toLowerCase() + '; base ' + p.freq + ')' : '') + '</b></div>' +
-        '<div><span>Agua recomendada</span><b>' + L.recommendedWaterMl(p) + ' ml' + (p.water ? ' · tu ajuste: ' + esc(p.water) : '') + '</b></div>' +
-        '<div><span>Luz ideal</span><b>' + (LIGHT_LABEL[sp.light] || '—') + '</b></div>' +
-        '<div><span>Último riego</span><b>' + (p.lastWatered === t ? 'Hoy' : fmtDate(p.lastWatered)) + '</b></div>') +
-    (b ? '<div><span>Cumpleaños</span><b>' + icon('cake') + ' ' + fmtShort(b.date) + ' (' + b.years + (b.years === 1 ? ' año' : ' años') + ')</b></div>' : '') +
-    (fl ? '<div><span>Floración</span><b>' + icon('local_florist') + ' ' + (fl.inSeason ? 'En época de flor' : 'Hacia el ' + fmtShort(fl.date)) + '</b></div>' : '') +
-    '</div>';
+  h += '<div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' +
+    waterTag(p) + artificialBadge(p) + kiraBadge(p) + '</div>' +
+    '<h2 class="detail-name one-line">' + esc(p.name) + '</h2>' +
+    '<p class="next-care">' + icon(art ? 'cleaning_services' : 'water_drop') + ' ' + esc(dueText(p)) + '</p>' +
+    thirstBar(p);
   if (!p.archived && art) {
-    h += '<button class="btn block hold-btn" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">' + icon('cleaning_services') + ' Polvo quitado</span></button>' +
-      '<p class="muted small" style="text-align:center;margin:6px 0 0">Toca o mantén pulsado cuando le quites el polvo de las hojas</p>';
+    h += '<button class="btn block hold-btn detail-action" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">' + icon('cleaning_services') + ' Polvo quitado</span></button>' +
+      '<p class="muted small detail-hint">Toca o mantén pulsado al quitarle el polvo</p>';
   } else if (!p.archived) {
-    h += '<button class="btn block hold-btn" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Regada · ' + L.recommendedWaterMl(p) + ' ml</span></button>' +
-      '<p class="muted small" style="text-align:center;margin:6px 0 0">Toca o mantén pulsado para regar</p>';
+    h += '<button class="btn block hold-btn detail-action" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Regada · ' + L.recommendedWaterMl(p) + ' ml</span></button>' +
+      '<p class="muted small detail-hint">Toca o mantén pulsado para regar</p>';
   }
   if (!art && ph !== 'sana' && !p.archived) {
     h += '<button class="btn block rescue-btn" data-rescue="' + p.id + '">' + icon('support') + ' Modo rescate</button>';
   }
-  h += '<section class="card"><h2>Color del ' + (sp.potKind === 'cesto' ? 'cesto' : 'tiesto') + '</h2>' +
-    '<p class="muted small">Elige el color de su ' + (sp.potKind === 'cesto' ? 'cesto de fibra' : 'maceta') + ' y la ilustración se tiñe al momento en toda la app.' +
-    (sp.potKind === 'cesto' ? ' El azul esmerilado es el original: cesto de fibra natural sin teñir.' : '') + '</p>' +
-    potColorPickerHTML(p.potColor || L.DEFAULT_POT_COLOR, 'data-pot-color-set') + '</section>';
-  h += '<div class="actions"><button class="btn secondary" data-edit="' + p.id + '">Editar</button>' +
-    (art ? '' : '<button class="btn secondary" data-diagnose="' + p.id + '">' + icon('medical_services') + ' Diagnóstico</button>') + '</div>';
-  /* Cuidados programados */
+  h += '</section>';
+
+  /* 2. Datos clave: una línea por dato, sin partir valores */
+  h += '<section class="card"><h2 class="fold-title">' + icon('potted_plant') + ' Datos clave</h2><div class="facts">' +
+    fact(art && !sp.artificialOnly ? 'Imita a' : 'Especie',
+      esc(sp.name || p.species) + (art && !sp.artificialOnly ? ' artificial' : '')) +
+    fact('Ubicación', esc(p.location || 'Sin ubicación'), (!art && p.outdoor) ? 'En exterior' : '') +
+    (art
+      ? fact('Quitar el polvo', 'Cada ' + L.dustFreqOf(p) + ' días') +
+        fact('Última limpieza', p.lastDusted === t ? 'Hoy' : p.lastDusted ? fmtShort(p.lastDusted) : '—')
+      : fact('Riego', 'Cada ' + effFreq + ' días',
+          seasonDiff ? 'Base ' + p.freq + ' · ' + L.seasonOf(t).name.toLowerCase() : '') +
+        fact('Agua', L.recommendedWaterMl(p) + ' ml', p.water ? 'Tu ajuste: ' + esc(p.water) : 'Recomendada') +
+        fact('Luz ideal', { 1: 'Poca luz', 2: 'Luz media', 3: 'Mucha indirecta' }[sp.light] || '—') +
+        fact('Último riego', p.lastWatered === t ? 'Hoy' : fmtShort(p.lastWatered))) +
+    (b ? fact('Cumpleaños', fmtShort(b.date), b.years + (b.years === 1 ? ' año' : ' años')) : '') +
+    (fl ? fact('Floración', fl.inSeason ? 'En época de flor' : fmtShort(fl.date)) : '') +
+    '</div>' +
+    '<div class="actions"><button class="btn secondary" data-edit="' + p.id + '">Editar</button>' +
+    (art ? '' : '<button class="btn secondary" data-diagnose="' + p.id + '">' + icon('medical_services') + ' Diagnóstico</button>') +
+    '</div></section>';
+
+  /* 3. Secciones plegables por importancia */
   if (art) {
-    h += '<section class="card"><h2>' + icon('cleaning_services') + ' Cuidado de artificial</h2>' +
-      '<p class="muted small">Sin riego, abono, poda ni clima: su único cuidado es quitar el polvo de las hojas de plástico ' +
-      'con un paño suave seco o apenas húmedo, cada ' + L.dustFreqOf(p) + ' días (puedes cambiarlo al editarla). ' +
-      dueText(p) + '.</p></section>';
+    h += fold('cleaning_services', 'Cuidado de artificial',
+      '<p class="muted small">Sin riego ni abono: solo quitar el polvo de las hojas de plástico con un paño suave, cada ' +
+      L.dustFreqOf(p) + ' días. Se cambia al editarla.</p>', true);
   } else {
-    h += '<section class="card"><h2>' + icon('grass') + ' Cuidados programados</h2>' +
+    h += fold('grass', 'Cuidados programados',
       L.applicableTaskTypes(p).map(k => {
         const tt = L.TASK_TYPES[k], task = p.tasks[k], d = L.taskDueIn(task, t);
-        return '<div class="care-row"><span>' + icon(tt.icon) + ' <b>' + tt.name + '</b>' +
-          (task.enabled ? '<small>' + (d <= 0 ? 'toca hoy' : 'en ' + d + ' días') + ' · cada ' + task.freq + ' días</small>' : '<small>desactivado</small>') + '</span>' +
-          '<span class="row">' +
+        return '<div class="care-row"><span class="care-name">' + icon(tt.icon) + ' <b>' + tt.name + '</b>' +
+          (task.enabled ? '<small>' + (d <= 0 ? 'Toca hoy' : 'En ' + d + ' días') + ' · cada ' + task.freq + ' días</small>' : '<small>Desactivado</small>') + '</span>' +
+          '<span class="row care-btns">' +
           (task.enabled ? '<button class="btn secondary small-btn" data-task-done="' + p.id + ':' + k + '">Hecho</button>' : '') +
           '<button class="chip' + (task.enabled ? ' active' : '') + '" data-task-toggle="' + p.id + ':' + k + '">' + (task.enabled ? 'ON' : 'OFF') + '</button></span></div>';
       }).join('') +
-      '<p class="muted small">Girar la maceta un cuarto de vuelta cada semana la ayuda a crecer recta. El agua del acuario de Dyralia y Zayd le sienta de maravilla a esta planta si es de las que agradecen nutrientes.</p></section>';
+      '<p class="muted small">Girar la maceta un cuarto de vuelta cada semana la ayuda a crecer recta.</p>', true);
   }
-  /* Luz (no aplica al plástico) */
-  if (!art) h += '<section class="card"><h2>' + icon('wb_sunny') + ' Luz de su sitio</h2>' +
+  if (!art) h += fold('wb_sunny', 'Luz de su sitio',
     '<p class="muted small">Necesita ' + (LIGHT_LABEL[sp.light] || 'luz media') + '. ' +
-    (lightOk ? lightOk + ' (medido: nivel ' + p.lightLevel + '/3).' : 'Aún no has medido la luz donde está.') + '</p>' +
-    '<button class="btn secondary" data-light="' + p.id + '">Medir luz aquí</button></section>';
-  /* Familia y origen */
-  h += '<section class="card"><h2>' + icon('nature') + (art ? ' Origen y notas' : ' Familia y origen') + '</h2>' +
+    (lightOk ? lightOk + ' (nivel ' + p.lightLevel + '/3).' : 'Aún no has medido la luz donde está.') + '</p>' +
+    '<button class="btn secondary" data-light="' + p.id + '">Medir luz aquí</button>');
+  h += fold('nature', art ? 'Origen y notas' : 'Familia y origen',
     (!art && mother ? '<p>Es esqueje de <button class="link-btn" data-open="' + mother.id + '">' + esc(mother.name) + '</button>.</p>' : '') +
     (!art && children.length ? '<p>Sus esquejes: ' + children.map(c => '<button class="link-btn" data-open="' + c.id + '">' + esc(c.name) + '</button>').join(', ') + '.</p>' : '') +
     '<p class="muted small">' + (p.origin ? 'Origen: ' + esc(p.origin) + '. ' : '') +
     (p.price ? 'Costó ' + esc(p.price) + '. ' : '') + (p.notes ? esc(p.notes) : 'Sin notas todavía: edítala y cuenta su historia.') + '</p>' +
-    (art ? '' : '<button class="btn secondary" data-cutting="' + p.id + '">' + icon('nature') + ' Añadir esqueje suyo</button>') + '</section>';
-  /* Diario de fotos */
-  h += '<section class="card"><h2>' + icon('photo_library') + ' ' + (art ? 'Diario de fotos' : 'Diario de crecimiento') + '</h2>' +
+    (art ? '' : '<button class="btn secondary" data-cutting="' + p.id + '">' + icon('nature') + ' Añadir esqueje suyo</button>'));
+  h += fold('photo_library', art ? 'Diario de fotos' : 'Diario de crecimiento',
     (p.photos.length ? '<div class="diary">' + p.photos.slice().reverse().map(ph2 =>
       '<figure><img src="' + ph2.src + '" alt=""><figcaption>' + fmtShort(ph2.date) + '</figcaption></figure>').join('') + '</div>'
       : '<p class="muted small">' + (art ? 'Añade fotos fechadas de cómo luce en casa.' : 'Añade fotos fechadas y verás cómo crece.') + '</p>') +
-    '<div class="row wrap"><label class="btn secondary file-label">' + icon('photo_camera') + ' Foto real<input type="file" accept="image/*" capture="environment" data-photo-real="' + p.id + '" hidden></label>' +
-    '<label class="btn secondary file-label">' + icon('add') + ' Foto al diario<input type="file" accept="image/*" data-photo-diary="' + p.id + '" hidden></label></div></section>';
-  /* Línea de vida */
+    '<div class="row wrap btn-row"><label class="btn secondary file-label">' + icon('photo_camera') + ' Foto real<input type="file" accept="image/*" capture="environment" data-photo-real="' + p.id + '" hidden></label>' +
+    '<label class="btn secondary file-label">' + icon('add') + ' Foto al diario<input type="file" accept="image/*" data-photo-diary="' + p.id + '" hidden></label></div>');
   const life = [];
   (p.history || []).forEach(x => life.push({ date: x.date, icon: 'water_drop', text: 'Riego' }));
   (p.events || []).forEach(e => life.push({ date: e.date, icon: eventIcon(e.type), text: e.text || e.type }));
   (p.photos || []).forEach(x => life.push({ date: x.date, icon: 'photo_library', text: art ? 'Foto' : 'Foto de crecimiento' }));
   if (p.arrivedAt) life.push({ date: p.arrivedAt, icon: 'home', text: 'Llegó a casa' });
   life.sort((a, b2) => a.date < b2.date ? 1 : -1);
-  h += '<section class="card"><h2>' + icon('history') + ' Línea de vida</h2>' +
-    (life.length ? '<ul class="timeline">' + life.slice(0, 30).map(e =>
+  h += fold('history', 'Línea de vida',
+    life.length ? '<ul class="timeline">' + life.slice(0, 30).map(e =>
       '<li><span class="tl-icon">' + icon(e.icon) + '</span><span>' + esc(e.text) + '</span><small>' + fmtShort(e.date) + '</small></li>').join('') + '</ul>'
-      : '<p class="muted small">' + (art ? 'Su historia empezará con la primera limpieza de polvo.' : 'Su historia empezará con el primer riego.') + '</p>') + '</section>';
-  /* Etiqueta QR y acciones finales */
-  h += '<section class="card"><h2>' + icon('qr_code_2') + ' Etiqueta QR</h2><p class="muted small">Imprime su etiqueta y pégala en la maceta: al escanearla se abre esta ficha.</p>' +
-    '<button class="btn secondary" data-qr="' + p.id + '">Ver etiqueta</button></section>';
+      : '<p class="muted small">' + (art ? 'Su historia empezará con la primera limpieza de polvo.' : 'Su historia empezará con el primer riego.') + '</p>');
+  h += fold('qr_code_2', 'Etiqueta QR',
+    '<p class="muted small">Imprime su etiqueta y pégala en la maceta: al escanearla se abre esta ficha.</p>' +
+    '<button class="btn secondary" data-qr="' + p.id + '">Ver etiqueta</button>');
   h += '<div class="actions">' +
     (p.archived
       ? '<button class="btn secondary" data-restore="' + p.id + '">' + (art ? 'Vuelve a casa' : 'Revive en mi jardín') + '</button>'
       : '<button class="btn secondary" data-archive="' + p.id + '">' + icon('favorite') + ' Al jardín de recuerdos</button>') +
     '<button class="btn danger" data-delete="' + p.id + '">Borrar</button></div>';
-  h += '<div class="sim"><b>Simular</b> <span class="muted small">para probar las fases sin esperar</span>' +
-    '<div class="row wrap"><button class="btn secondary" data-sim="1">+1 día ' + (art ? 'sin quitar el polvo' : 'sin regar') + '</button>' +
+  h += fold('autorenew', 'Simular días',
+    '<p class="muted small">Para probar las fases sin esperar.</p>' +
+    '<div class="row wrap btn-row"><button class="btn secondary" data-sim="1">+1 día ' + (art ? 'sin quitar el polvo' : 'sin regar') + '</button>' +
     '<button class="btn secondary" data-sim="7">+7 días</button>' +
-    '<button class="btn secondary" data-sim="reset">Reiniciar</button></div></div>';
+    '<button class="btn secondary" data-sim="reset">Reiniciar</button></div>');
   return h;
 }
 function eventIcon(type) {
@@ -837,7 +783,7 @@ function wateringAnimation(container, plant, done) {
   const img = container ? container.querySelector('img') : null;
   const finish = () => { if (done) done(); };
   if (!container || !img) { finish(); return; }
-  recoloredSrc(plant.species, 'sana', plant.potColor).then(sanaSrc => {
+  imgSrc(plant.species, 'sana').then(sanaSrc => {
     if (reduced) { img.src = sanaSrc; setTimeout(finish, 220); return; }
     const layer = document.createElement('div');
     layer.className = 'water-layer';
@@ -892,7 +838,7 @@ function dustAnimation(container, plant, done) {
   const img = container ? container.querySelector('img') : null;
   const finish = () => { if (done) done(); };
   if (!container || !img) { finish(); return; }
-  recoloredSrc(plant.species, 'sana', plant.potColor).then(cleanSrc => {
+  imgSrc(plant.species, 'sana').then(cleanSrc => {
     if (reduced) { img.src = cleanSrc; setTimeout(finish, 220); return; }
     const layer = document.createElement('div');
     layer.className = 'water-layer';
@@ -951,7 +897,7 @@ function closeModal() { stopLiveIdentify(); $('#modalRoot').innerHTML = ''; }
 function openForm(plant, preset) {
   const isNew = !plant;
   const draft = Object.assign({ name: '', species: 'monstera', location: '', freq: L.SPECIES.monstera.freq, water: '',
-        potSize: 'mediana', potColor: L.DEFAULT_POT_COLOR, photo: null, seasonal: true, outdoor: false,
+        potSize: 'mediana', photo: null, seasonal: true, outdoor: false,
         artificial: false, dustFreq: L.DEFAULT_DUST_FREQ,
         arrivedAt: todayISO(), origin: '', price: '', notes: '', motherId: null }, plant || {}, preset || {});
   draft.artificial = draft.artificial === true || L.isArtificialSpecies(draft.species);
@@ -997,8 +943,6 @@ function openForm(plant, preset) {
     [['pequena', 'Pequeña'], ['mediana', 'Mediana'], ['grande', 'Grande']].map(o =>
       '<option value="' + o[0] + '"' + (draft.potSize === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
     '</select><small class="muted" id="f-water-hint"></small></div>' +
-    '<div class="field"><label id="f-pot-color-label">Color del tiesto</label>' +
-    potColorPickerHTML(draft.potColor || L.DEFAULT_POT_COLOR, 'data-pot-color-opt') + '</div>' +
     '<div class="field" data-real-only><label for="f-water">Cantidad de agua (opcional, si no, la recomendada)</label>' +
     '<input id="f-water" value="' + esc(draft.water) + '" placeholder="Ej.: 500 ml" autocomplete="off"></div>' +
     '<div class="field"><label for="f-arrived">Fecha de llegada (su cumpleaños)</label>' +
@@ -1027,7 +971,6 @@ function openForm(plant, preset) {
       ? 'De plástico: Plantapp solo te avisará para quitarle el polvo.'
       : 'Viva: riego, abono y demás cuidados de siempre.';
     $('#f-species-label').textContent = draft.artificial ? 'Especie artificial' : 'Especie';
-    $('#f-pot-color-label').textContent = sp.potKind === 'cesto' ? 'Color del cesto' : 'Color del tiesto';
   };
   const renderSpeciesPicker = () => {
     const box = $('#f-species-picker', root);
@@ -1071,13 +1014,6 @@ function openForm(plant, preset) {
   applyKind();
   $('#f-pot').onchange = hint;
   $('#f-cancel').onclick = closeModal;
-  $$('[data-pot-color-opt]', root).forEach(b => b.onclick = () => {
-    draft.potColor = b.dataset.potColorOpt;
-    $$('[data-pot-color-opt]', root).forEach(x => {
-      x.classList.toggle('selected', x === b);
-      x.setAttribute('aria-checked', x === b ? 'true' : 'false');
-    });
-  });
   const idBtn = $('[data-identify]', root);
   if (idBtn) idBtn.onclick = () => {
     /* Guardar lo tecleado antes de saltar a identificar */
@@ -1101,7 +1037,7 @@ function openForm(plant, preset) {
     const fields = {
       name, species: draft.species, location: $('#f-location').value.trim(), freq,
       water: $('#f-water').value.trim(), potSize: $('#f-pot').value,
-      potColor: draft.potColor || L.DEFAULT_POT_COLOR, photo: draft.photo || null,
+      photo: draft.photo || null,
       arrivedAt: $('#f-arrived').value || todayISO(), origin: $('#f-origin').value.trim(),
       price: $('#f-price').value.trim(), notes: $('#f-notes').value.trim(),
       seasonal: $('#f-seasonal').checked, outdoor: $('#f-outdoor').checked,
@@ -1874,21 +1810,6 @@ function bind(app) {
     };
     reader.readAsText(f);
   };
-  $$('[data-pot-color-set]', app).forEach(el => el.onclick = () => {
-    const p = byId(detailId); if (!p) return;
-    p.potColor = el.dataset.potColorSet;
-    saveState();
-    $$('[data-pot-color-set]', app).forEach(x => {
-      x.classList.toggle('selected', x === el);
-      x.setAttribute('aria-checked', x === el ? 'true' : 'false');
-    });
-    /* Recolorea al momento todas sus imágenes en pantalla, sin saltos */
-    $$('img[data-plant-id="' + p.id + '"]').forEach(img => {
-      img.dataset.potColor = p.potColor;
-      hydrateOne(img);
-    });
-    toast(p.potColor === L.DEFAULT_POT_COLOR ? 'Tiesto de ' + p.name + ': color original.' : 'Tiesto de ' + p.name + ': ' + L.potColorById(p.potColor).name.toLowerCase() + '.');
-  });
   const pnSave = $('[data-plantnet-save]', app);
   if (pnSave) pnSave.onclick = () => {
     setPlantnetKey($('#plantnet-key', app).value);

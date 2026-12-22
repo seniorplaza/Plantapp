@@ -119,71 +119,8 @@
     return species + '-' + mapped;
   }
 
-  /* Colores de tiesto en orden tonal; azul-esmerilado es el original de las imágenes */
-  const DEFAULT_POT_COLOR = 'azul-esmerilado';
-  const POT_COLORS = [
-    { id: 'blanco', name: 'Blanco', rgb: [245, 245, 242] },
-    { id: 'beige-arena', name: 'Beige arena', rgb: [214, 190, 155] },
-    { id: 'amarillo', name: 'Amarillo', rgb: [240, 205, 70] },
-    { id: 'mostaza', name: 'Mostaza', rgb: [212, 164, 55] },
-    { id: 'naranja', name: 'Naranja', rgb: [232, 126, 45] },
-    { id: 'coral', name: 'Coral', rgb: [240, 120, 100] },
-    { id: 'terracota', name: 'Terracota', rgb: [190, 95, 63] },
-    { id: 'rojo', name: 'Rojo', rgb: [185, 48, 48] },
-    { id: 'borgona', name: 'Borgoña', rgb: [115, 35, 55] },
-    { id: 'rosa', name: 'Rosa', rgb: [232, 120, 165] },
-    { id: 'lila', name: 'Lila', rgb: [165, 140, 205] },
-    { id: 'azul-marino', name: 'Azul marino', rgb: [25, 48, 92] },
-    { id: 'azul-esmerilado', name: 'Azul esmerilado', rgb: [74, 127, 181] },
-    { id: 'turquesa', name: 'Turquesa', rgb: [45, 165, 160] },
-    { id: 'menta', name: 'Menta', rgb: [150, 215, 190] },
-    { id: 'verde-salvia', name: 'Verde salvia', rgb: [139, 168, 136] },
-    { id: 'verde-bosque', name: 'Verde bosque', rgb: [43, 94, 62] },
-    { id: 'marron-chocolate', name: 'Marrón chocolate', rgb: [105, 66, 42] },
-    { id: 'gris-perla', name: 'Gris perla', rgb: [168, 172, 178] },
-    { id: 'negro', name: 'Negro', rgb: [38, 38, 42] }
-  ];
-  function potColorById(id) {
-    return POT_COLORS.find(c => c.id === id) || POT_COLORS.find(c => c.id === DEFAULT_POT_COLOR);
-  }
   function normalizeSearch(s) {
     return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  }
-  /* Recoloreado del tiesto: tono/saturación del color destino, luz del píxel
-     desplazada hacia la del destino conservando sombras y brillos. */
-  function rgbToHsl(r, g, b) {
-    r /= 255; g /= 255; b /= 255;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
-    if (max === min) return [0, 0, l];
-    const d = max - min;
-    const sat = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    let h;
-    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0));
-    else if (max === g) h = (b - r) / d + 2;
-    else h = (r - g) / d + 4;
-    return [h / 6, sat, l];
-  }
-  function hslToRgb(h, sat, l) {
-    if (sat === 0) { const v = Math.round(l * 255); return [v, v, v]; }
-    const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat;
-    const p = 2 * l - q;
-    const f = t => {
-      if (t < 0) t += 1; if (t > 1) t -= 1;
-      if (t < 1 / 6) return p + (q - p) * 6 * t;
-      if (t < 1 / 2) return q;
-      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-      return p;
-    };
-    return [Math.round(f(h + 1 / 3) * 255), Math.round(f(h) * 255), Math.round(f(h - 1 / 3) * 255)];
-  }
-  const ORIGINAL_POT_HSL = rgbToHsl(74, 127, 181);
-  function recolorRgb(r, g, b, targetRgb) {
-    const px = rgbToHsl(r, g, b), tg = rgbToHsl(targetRgb[0], targetRgb[1], targetRgb[2]);
-    /* Luz destino acotada: el blanco no quema ni el negro aplasta del todo */
-    const lt = Math.min(0.9, Math.max(0.15, tg[2]));
-    const l = Math.min(0.98, Math.max(0.03, lt + (px[2] - ORIGINAL_POT_HSL[2]) * 0.9));
-    const sat = Math.min(1, Math.max(0, tg[1] + (px[1] - ORIGINAL_POT_HSL[1]) * 0.35));
-    return hslToRgb(tg[0], sat, l);
   }
 
   /* Mapeo Pl@ntNet -> catálogo: nombre científico exacto, alias o género */
@@ -238,6 +175,7 @@
   function sanitizeExport(state) {
     const copy = JSON.parse(JSON.stringify(state || {}));
     if (copy.settings) delete copy.settings.plantnetKey;
+    (copy.plants || []).forEach(pl => { delete pl.potColor; });
     return copy;
   }
 
@@ -503,8 +441,8 @@
   }
   return {
     SPECIES, ARTIFICIAL_SPECIES, speciesInfo, isArtificialSpecies, realEquivalentSpecies,
-    speciesSlugsForKind, firstSpeciesSlugForKind, imageKey, POT_COLORS, DEFAULT_POT_COLOR, potColorById, normalizeSearch,
-    rgbToHsl, hslToRgb, recolorRgb, matchCatalog, parsePlantNetResults, cleanPlantnetKey, sanitizeExport, IDENTIFY_LIVE, identifyDecision, TASK_TYPES, MEDALS, toISODate, parseISO, addDays, diffDays,
+    speciesSlugsForKind, firstSpeciesSlugForKind, imageKey, normalizeSearch,
+    matchCatalog, parsePlantNetResults, cleanPlantnetKey, sanitizeExport, IDENTIFY_LIVE, identifyDecision, TASK_TYPES, MEDALS, toISODate, parseISO, addDays, diffDays,
     DEFAULT_DUST_FREQ, DUST_TASK, PHASE_LABELS, DUST_PHASE_LABELS,
     isArtificial, dustFreqOf, migrateArtificialFields, phaseLabel, lastCareDate,
     dustElapsed, dustDueIn, isDustDue, dustPercent, careDueText, speech,

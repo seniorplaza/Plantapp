@@ -84,27 +84,8 @@ assert.equal(L.SPECIES.dieffenbachia.toxicKira, true);
 ['calathea','maranta','helecho','cinta','pilea','peperomia','hoya'].forEach(slug =>
   assert.equal(L.SPECIES[slug].toxicKira, false, slug + ' segura para Kira'));
 assert.ok(L.SPECIES.anturio.flower.length && L.SPECIES.geranio.flower.length && L.SPECIES.limonero.flower.length);
-assert.equal(L.POT_COLORS.length, 20, '20 colores de tiesto');
-assert.equal(L.DEFAULT_POT_COLOR, 'azul-esmerilado');
-assert.deepEqual(L.potColorById('azul-esmerilado').rgb, [74, 127, 181]);
-assert.deepEqual(L.potColorById('blanco').rgb, [245, 245, 242]);
-assert.deepEqual(L.potColorById('negro').rgb, [38, 38, 42]);
-assert.equal(L.potColorById('inventado').id, 'azul-esmerilado', 'color desconocido -> original');
-assert.equal(new Set(L.POT_COLORS.map(c => c.id)).size, 20, 'ids únicos');
+assert.equal(L.POT_COLORS, undefined, 'sin colores de tiesto (v1.3.1)');
 assert.equal(L.normalizeSearch('Jazmín CROTÓN'), 'jazmin croton', 'buscador sin acentos');
-
-/* Recoloreado: luz destino con sombras/brillos conservados */
-const midWhite = L.recolorRgb(74, 127, 181, [245, 245, 242]);
-const shadowWhite = L.recolorRgb(35, 62, 95, [245, 245, 242]);
-const hiWhite = L.recolorRgb(160, 198, 235, [245, 245, 242]);
-assert.ok(midWhite[0] > 210 && Math.abs(midWhite[0] - midWhite[2]) < 12, 'blanco casi neutro y claro: ' + midWhite);
-assert.ok(shadowWhite[0] < midWhite[0] && hiWhite[0] > midWhite[0], 'sombra < medio < brillo en blanco');
-const midBlack = L.recolorRgb(74, 127, 181, [38, 38, 42]);
-const hiBlack = L.recolorRgb(160, 198, 235, [38, 38, 42]);
-assert.ok(midBlack[0] < 70, 'negro oscuro: ' + midBlack);
-assert.ok(hiBlack[0] > midBlack[0], 'el brillo sobrevive en negro');
-const midRed = L.recolorRgb(74, 127, 181, [185, 48, 48]);
-assert.ok(midRed[0] > 140 && midRed[1] < 90 && midRed[2] < 90, 'rojo reconocible: ' + midRed);
 
 /* Pl@ntNet: mapeo al catálogo con respuesta mock (sin llamar a la API) */
 assert.equal(L.matchCatalog('Monstera deliciosa Liebm.').slug, 'monstera');
