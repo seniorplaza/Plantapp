@@ -216,6 +216,14 @@ function recoloredSrc(species, phase, potColorId) {
 }
 function hydrateOne(img) {
   const species = img.dataset.species, phase = img.dataset.phase, pot = img.dataset.potColor || '';
+  if (img.dataset.leaf) {
+    const lk = species + '-hoja';
+    if (img.dataset.hydratedKey === lk) return;
+    img.dataset.hydratedKey = lk;
+    fetchAsset(lk).then(src => { if (img.dataset.hydratedKey === lk) img.src = src; })
+      .catch(() => { img.dataset.hydratedKey = ''; hydrateOne(img); });
+    return;
+  }
   const key = species + '|' + phase + '|' + pot;
   const prevKey = img.dataset.hydratedKey;
   img.dataset.hydratedKey = key;
@@ -262,6 +270,14 @@ function plantImg(plant, phase, cls, eager) {
     (eager ? '' : ' loading="lazy"') + ' decoding="async"' +
     ' alt="' + esc(plant.name) + ' ' + phaseLabel(plant, phase).toLowerCase() + '">';
 }
+/* Retrato hoja/flor en alzado para la pantalla principal (Hoy) */
+function leafImg(plant) {
+  return '<img data-species="' + plant.species + '" data-phase="sana" data-leaf="1" data-plant-id="' + plant.id +
+    '" loading="lazy" decoding="async" alt="' + esc(plant.name) + '">';
+}
+function waterTag(p) {
+  return L.isArtificial(p) ? '' : ' <span class="pill water">' + icon('water_drop') + ' ' + L.recommendedWaterMl(p) + ' ml</span>';
+}
 function speciesImg(slug) {
   return '<img data-species="' + slug + '" data-phase="sana" loading="lazy" decoding="async" alt="">';
 }
@@ -307,10 +323,13 @@ function shade(rgb, f) {
   return 'rgb(' + rgb.map(v => Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f))).join(',') + ')';
 }
 function potColorPickerHTML(selected, attr) {
+  /* El original (sin recolorear) va el primero, para poder volver a él */
+  const ordered = L.POT_COLORS.filter(c => c.id === L.DEFAULT_POT_COLOR)
+    .concat(L.POT_COLORS.filter(c => c.id !== L.DEFAULT_POT_COLOR));
   return '<div class="pot-colors" role="radiogroup" aria-label="Color del tiesto">' +
-    L.POT_COLORS.map(c =>
+    ordered.map(c =>
       '<button type="button" class="pot-color' + (selected === c.id ? ' selected' : '') + '" ' + attr + '="' + c.id +
-      '" role="radio" aria-checked="' + (selected === c.id) + '" title="' + esc(c.name) + '" aria-label="' + esc(c.name) +
+      '" role="radio" aria-checked="' + (selected === c.id) + '" title="' + esc(c.id === L.DEFAULT_POT_COLOR ? 'Original' : c.name) + '" aria-label="' + esc(c.id === L.DEFAULT_POT_COLOR ? 'Color original' : c.name) +
       '" style="background:radial-gradient(circle at 32% 28%,' + shade(c.rgb, 0.45) + ',' +
       shade(c.rgb, 0) + ' 55%,' + shade(c.rgb, -0.28) + ')"></button>').join('') + '</div>';
 }
@@ -435,7 +454,20 @@ function render(preserveScroll) {
   else app.innerHTML = jardinHTML();
   hydrateImages(app);
   bind(app);
+  fitOneLine(app);
   window.scrollTo(0, y);
+}
+/* Nombre en una sola línea: reduce la fuente antes que cortar */
+function fitOneLine(root) {
+  $$('.one-line', root).forEach(el => {
+    el.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(el).fontSize) || 17;
+    let guard = 0;
+    while (el.scrollWidth > el.clientWidth && size > 11 && guard++ < 24) {
+      size -= 0.5;
+      el.style.fontSize = size + 'px';
+    }
+  });
 }
 function hoyHTML() {
   const t = todayISO();
@@ -471,9 +503,9 @@ function hoyHTML() {
       const ph = L.phase(p, t);
       const art = L.isArtificial(p);
       return '<article class="task" data-task="' + p.id + '">' +
-        '<div class="thumb">' + plantImg(p, ph) + '</div>' +
-        '<div class="task-info"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span> ' + kiraBadge(p) +
-        '<h3 style="margin-top:7px">' + esc(p.name) + (art ? '' : ' · ' + L.recommendedWaterMl(p) + ' ml') + '</h3>' +
+        '<div class="thumb">' + leafImg(p) + '</div>' +
+        '<div class="task-info"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + ' ' + kiraBadge(p) +
+        '<h3 class="one-line" style="margin-top:7px">' + esc(p.name) + '</h3>' +
         '<p>' + esc(p.location || '') + ' · ' + (done ? (art ? 'Polvo quitado hoy' : 'Regada hoy') : dueText(p)) + '</p>' + thirstBar(p) + '</div>' +
         (done ? '<button class="btn" disabled>' + (art ? 'Polvo quitado' : 'Regada') + '</button>'
           : art ? '<button class="btn hold-btn" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">' + icon('cleaning_services') + ' Polvo quitado</span></button>'
@@ -498,8 +530,7 @@ function hoyHTML() {
       (anyReal ? ' Esa agua, sin cloro y con nutrientes, les encanta a monstera, poto y alocasia: úsala para regarlas hoy.' : '') + '</p>' +
       '<button class="btn secondary" data-aquarium>Cambio hecho</button></section>';
   }
-  h += '<div class="section-head"><h2 class="section-title">Tus plantas</h2><span>de un vistazo</span></div>' + gridHTML(plants);
-  h += '<button class="add-btn" data-add>+ Añadir una planta</button>';
+  h += '<div class="section-head"><h2 class="section-title">Tus plantas</h2><span>de un vistazo</span></div>' + gridHTML(plants, true);
   return h;
 }
 function aquariumDue() {
@@ -507,15 +538,15 @@ function aquariumDue() {
   if (!last) return true;
   return L.diffDays(last, todayISO()) >= (state.settings.aquariumFreq || 7);
 }
-function gridHTML(plants) {
+function gridHTML(plants, leaf) {
   const t = todayISO();
   if (!plants.length) return '<div class="card empty">Todavía no hay plantas. Añade la primera.</div>';
   return '<div class="grid">' + plants.map(p => {
     const ph = L.phase(p, t);
     return '<button class="plant-card" data-open="' + p.id + '">' +
-      '<span class="plant-img">' + (p.photo ? '<img class="real-photo" src="' + p.photo + '" alt="">' : plantImg(p, ph)) + '</span>' +
-      '<span class="plant-body" style="display:block"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span> ' + kiraBadge(p) +
-      '<h3>' + esc(p.name) + '</h3><p>' + esc(p.location || 'Sin ubicación') + '<br>' + dueText(p) + '</p>' + thirstBar(p) + '</span></button>';
+      '<span class="plant-img">' + (leaf ? leafImg(p) : (p.photo ? '<img class="real-photo" src="' + p.photo + '" alt="">' : plantImg(p, ph))) + '</span>' +
+      '<span class="plant-body" style="display:block"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + ' ' + kiraBadge(p) +
+      '<h3 class="one-line">' + esc(p.name) + '</h3><p>' + esc(p.location || 'Sin ubicación') + '<br>' + dueText(p) + '</p>' + thirstBar(p) + '</span></button>';
   }).join('') + '</div>';
 }
 function filteredPlants() {
@@ -538,7 +569,8 @@ function plantasHTML() {
   const hasActive = filterPhase !== 'todas' || filterLoc !== 'todas' || filterKind !== 'todas' || plantasMode !== 'rejilla';
   let h = '<div class="section-head plantas-head" style="margin-top:2px"><h2 class="section-title">Todas tus plantas</h2>' +
     '<button class="filters-toggle' + (hasActive ? ' has-active' : '') + '" data-filters-toggle aria-expanded="' + (filtersOpen ? 'true' : 'false') + '" aria-controls="filtersPanel">' +
-    icon('filter_list') + 'Filtros' + icon('expand_more', 'chev') + '</button></div>';
+    icon('filter_list') + 'Filtros' + icon('expand_more', 'chev') + '</button>' +
+    '<button class="add-icon-btn" data-add aria-label="Añadir una planta" title="Añadir una planta">' + icon('add') + '</button></div>';
   h += '<div class="filters"><input id="f-search" type="search" placeholder="Buscar planta, especie, sitio…" value="' + esc(filterText) + '" aria-label="Buscar planta, especie o sitio">' +
     '<div class="filters-panel" id="filtersPanel"' + (filtersOpen ? '' : ' hidden') + '>' +
     '<div class="filters-group"><span>Estado</span><div class="row wrap">' +
@@ -564,7 +596,6 @@ function plantasHTML() {
     const list = filteredPlants();
     h += list.length ? gridHTML(list) : '<div class="card empty">Ninguna planta encaja con ese filtro.</div>';
   }
-  h += '<button class="add-btn" data-add style="margin-top:14px">+ Añadir una planta</button>';
   return h;
 }
 function planoHTML() {
@@ -1844,7 +1875,7 @@ function bind(app) {
       img.dataset.potColor = p.potColor;
       hydrateOne(img);
     });
-    toast('Tiesto de ' + p.name + ': ' + L.potColorById(p.potColor).name.toLowerCase() + '.');
+    toast(p.potColor === L.DEFAULT_POT_COLOR ? 'Tiesto de ' + p.name + ': color original.' : 'Tiesto de ' + p.name + ': ' + L.potColorById(p.potColor).name.toLowerCase() + '.');
   });
   const pnSave = $('[data-plantnet-save]', app);
   if (pnSave) pnSave.onclick = () => {
