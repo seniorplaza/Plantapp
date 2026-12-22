@@ -216,14 +216,6 @@ function recoloredSrc(species, phase, potColorId) {
 }
 function hydrateOne(img) {
   const species = img.dataset.species, phase = img.dataset.phase, pot = img.dataset.potColor || '';
-  if (img.dataset.leaf) {
-    const lk = species + '-hoja';
-    if (img.dataset.hydratedKey === lk) return;
-    img.dataset.hydratedKey = lk;
-    fetchAsset(lk).then(src => { if (img.dataset.hydratedKey === lk) img.src = src; })
-      .catch(() => { img.dataset.hydratedKey = ''; hydrateOne(img); });
-    return;
-  }
   const key = species + '|' + phase + '|' + pot;
   const prevKey = img.dataset.hydratedKey;
   img.dataset.hydratedKey = key;
@@ -269,11 +261,6 @@ function plantImg(plant, phase, cls, eager) {
     '" data-pot-color="' + (plant.potColor || L.DEFAULT_POT_COLOR) + '" data-plant-id="' + plant.id + '"' +
     (eager ? '' : ' loading="lazy"') + ' decoding="async"' +
     ' alt="' + esc(plant.name) + ' ' + phaseLabel(plant, phase).toLowerCase() + '">';
-}
-/* Retrato hoja/flor en alzado para la pantalla principal (Hoy) */
-function leafImg(plant) {
-  return '<img data-species="' + plant.species + '" data-phase="sana" data-leaf="1" data-plant-id="' + plant.id +
-    '" loading="lazy" decoding="async" alt="' + esc(plant.name) + '">';
 }
 function waterTag(p) {
   return L.isArtificial(p) ? '' : ' <span class="pill water">' + icon('water_drop') + ' ' + L.recommendedWaterMl(p) + ' ml</span>';
@@ -455,20 +442,34 @@ function render(preserveScroll) {
   hydrateImages(app);
   bind(app);
   fitOneLine(app);
+  requestAnimationFrame(() => fitOneLine(app));
   window.scrollTo(0, y);
 }
-/* Nombre en una sola línea: reduce la fuente antes que cortar */
+/* Nombre completo en una sola línea, sin elipsis: se mide el texto
+   real con canvas y se reduce la fuente lo justo para que quepa entero */
+let fitCanvas = null;
 function fitOneLine(root) {
-  $$('.one-line', root).forEach(el => {
+  $$('.one-line', root || document).forEach(el => {
     el.style.fontSize = '';
-    let size = parseFloat(getComputedStyle(el).fontSize) || 17;
-    let guard = 0;
-    while (el.scrollWidth > el.clientWidth && size > 11 && guard++ < 24) {
-      size -= 0.5;
+    const avail = el.clientWidth;
+    if (!avail) return;
+    const cs = getComputedStyle(el);
+    const base = parseFloat(cs.fontSize) || 17;
+    if (!fitCanvas) fitCanvas = document.createElement('canvas').getContext('2d');
+    fitCanvas.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + base + 'px ' + cs.fontFamily;
+    const w = fitCanvas.measureText(el.textContent).width;
+    if (w > avail) {
+      const size = Math.max(8, Math.floor(base * (avail / w) * 10) / 10);
       el.style.fontSize = size + 'px';
     }
   });
 }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitOneLine(document));
+let fitResizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(fitResizeTimer);
+  fitResizeTimer = setTimeout(() => fitOneLine(document), 120);
+});
 function hoyHTML() {
   const t = todayISO();
   const plants = alive();
@@ -503,8 +504,8 @@ function hoyHTML() {
       const ph = L.phase(p, t);
       const art = L.isArtificial(p);
       return '<article class="task" data-task="' + p.id + '">' +
-        '<div class="thumb">' + leafImg(p) + '</div>' +
-        '<div class="task-info"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + ' ' + kiraBadge(p) +
+        '<div class="thumb">' + plantImg(p, ph) + '</div>' +
+        '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + kiraBadge(p) + '</div>' +
         '<h3 class="one-line" style="margin-top:7px">' + esc(p.name) + '</h3>' +
         '<p>' + esc(p.location || '') + ' · ' + (done ? (art ? 'Polvo quitado hoy' : 'Regada hoy') : dueText(p)) + '</p>' + thirstBar(p) + '</div>' +
         (done ? '<button class="btn" disabled>' + (art ? 'Polvo quitado' : 'Regada') + '</button>'
@@ -530,7 +531,7 @@ function hoyHTML() {
       (anyReal ? ' Esa agua, sin cloro y con nutrientes, les encanta a monstera, poto y alocasia: úsala para regarlas hoy.' : '') + '</p>' +
       '<button class="btn secondary" data-aquarium>Cambio hecho</button></section>';
   }
-  h += '<div class="section-head"><h2 class="section-title">Tus plantas</h2><span>de un vistazo</span></div>' + gridHTML(plants, true);
+  h += '<div class="section-head"><h2 class="section-title">Tus plantas</h2><span>de un vistazo</span></div>' + gridHTML(plants);
   return h;
 }
 function aquariumDue() {
@@ -538,14 +539,14 @@ function aquariumDue() {
   if (!last) return true;
   return L.diffDays(last, todayISO()) >= (state.settings.aquariumFreq || 7);
 }
-function gridHTML(plants, leaf) {
+function gridHTML(plants) {
   const t = todayISO();
   if (!plants.length) return '<div class="card empty">Todavía no hay plantas. Añade la primera.</div>';
   return '<div class="grid">' + plants.map(p => {
     const ph = L.phase(p, t);
     return '<button class="plant-card" data-open="' + p.id + '">' +
-      '<span class="plant-img">' + (leaf ? leafImg(p) : (p.photo ? '<img class="real-photo" src="' + p.photo + '" alt="">' : plantImg(p, ph))) + '</span>' +
-      '<span class="plant-body" style="display:block"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + ' ' + kiraBadge(p) +
+      '<span class="plant-img">' + (p.photo ? '<img class="real-photo" src="' + p.photo + '" alt="">' : plantImg(p, ph)) + '</span>' +
+      '<span class="plant-body" style="display:block"><span class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + kiraBadge(p) + '</span>' +
       '<h3 class="one-line">' + esc(p.name) + '</h3><p>' + esc(p.location || 'Sin ubicación') + '<br>' + dueText(p) + '</p>' + thirstBar(p) + '</span></button>';
   }).join('') + '</div>';
 }
