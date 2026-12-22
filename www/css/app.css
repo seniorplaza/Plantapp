@@ -828,4 +828,4 @@ body{min-height:100dvh;background:var(--cream)}
 :root{--olive-grad:linear-gradient(135deg,#68853a,#486026)}
 .bottom-nav{padding-top:10px;padding-bottom:10px}
 .bottom-nav button{min-height:58px}
-.memory-title{margin-bottom:18px}
+.card h2.memory-title{margin-bottom:18px}
