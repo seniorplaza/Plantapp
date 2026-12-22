@@ -22,7 +22,7 @@ main{max-width:760px;margin:0 auto;padding:18px 16px 8px}
 .small{font-size:13px}
 .row{display:flex;align-items:center;gap:12px}
 .spread{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.badge{flex:0 0 auto;background:#dbeafe;color:#1559a8;border-radius:999px;padding:6px 11px;font-weight:800;font-size:13px}
+.badge{text-transform:uppercase;letter-spacing:.04em;flex:0 0 auto;background:#dbeafe;color:#1559a8;border-radius:999px;padding:6px 11px;font-weight:800;font-size:13px}
 .progress{height:9px;background:#e9e0ce;border-radius:99px;overflow:hidden;margin-top:14px}
 .progress i{display:block;height:100%;background:linear-gradient(90deg,#2f80ed,#57a773);border-radius:99px;transition:width .5s ease}
 .section-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:20px 2px 12px}
