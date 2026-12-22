@@ -1165,7 +1165,7 @@ function appDialog(opts) {
       (o.message ? '<p class="dialog-message">' + esc(o.message) + '</p>' : '') +
       (o.input ? '<label class="dialog-field"><span>' + esc(o.inputLabel || 'Texto') + '</span>' +
         '<textarea id="dialog-input" rows="3" placeholder="' + esc(o.placeholder || '') + '">' + esc(o.initialValue || '') + '</textarea></label>' : '') +
-      '<div class="dialog-actions">' +
+      '<div class="dialog-actions' + (o.hideCancel ? ' single' : '') + '">' +
       (o.hideCancel ? '' : '<button type="button" class="btn secondary" data-dialog-cancel>' + esc(o.cancelText || 'Cancelar') + '</button>') +
       '<button type="button" class="btn" data-dialog-confirm>' + esc(o.confirmText || 'Aceptar') + '</button>' +
       '</div></section></div>';

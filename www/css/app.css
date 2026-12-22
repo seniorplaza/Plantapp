@@ -692,3 +692,10 @@ main{padding:24px 20px 16px}
 .bottom-nav{grid-template-columns:repeat(4,1fr);justify-items:stretch;align-items:center;padding:6px 8px}
 .bottom-nav button{display:flex;align-items:center;justify-content:center;min-height:52px;padding:7px 0;margin:0}
 .bottom-nav .nav-icon{width:32px;height:32px;margin:0 auto}
+
+/* v1.5.2: diálogo de un solo botón (Cerrar del logro) centrado */
+.dialog-actions.single{grid-template-columns:1fr;justify-items:center}
+.dialog-actions.single .btn{min-width:180px}
+/* v1.5.2: hub como antes, 4 iconos repartidos a lo ancho sin hueco del quinto */
+.bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);width:auto}
+.bottom-nav button{width:100%}
