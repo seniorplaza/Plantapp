@@ -700,3 +700,8 @@ main{padding:24px 20px 16px}
 .bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);width:auto}
 .bottom-nav button{width:100%}
 .turtle-icon{width:1.5em;height:1em;vertical-align:-0.12em}
+
+/* v1.5.2: foto subida a pantalla completa */
+img.zoomable{cursor:zoom-in}
+.photo-viewer{position:fixed;inset:0;z-index:90;background:rgba(10,14,8,.96);display:flex;align-items:center;justify-content:center;padding:0;touch-action:none}
+.photo-viewer img{max-width:100vw;max-height:100dvh;object-fit:contain;user-select:none;-webkit-user-drag:none;transition:transform .18s ease}

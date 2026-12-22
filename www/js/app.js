@@ -93,6 +93,97 @@ function setPlantnetKey(v) {
   saveState();
   return key;
 }
+
+/* ---------- Fotos en IndexedDB (cientos sin petar localStorage) ----------
+   En memoria las fotos son dataURL (render/export igual que siempre);
+   en localStorage solo viajan referencias idb:<clave> y el binario
+   vive en IndexedDB. Migración automática de las fotos antiguas. */
+const photoDB = {
+  db: null, ready: null, cache: {},
+  open() {
+    if (this.ready) return this.ready;
+    this.ready = new Promise(res => {
+      try {
+        const req = indexedDB.open('plantapp-photos', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('photos');
+        req.onsuccess = () => { this.db = req.result; res(true); };
+        req.onerror = () => res(false);
+      } catch (e) { res(false); }
+    });
+    return this.ready;
+  },
+  async put(key, val) {
+    this.cache[key] = val;
+    if (!await this.open()) return false;
+    return new Promise(res => {
+      try {
+        const tx = this.db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put(val, key);
+        tx.oncomplete = () => res(true); tx.onerror = () => res(false);
+      } catch (e) { res(false); }
+    });
+  },
+  async getAll() {
+    if (!await this.open()) return {};
+    return new Promise(res => {
+      const out = {};
+      try {
+        const cur = this.db.transaction('photos').objectStore('photos').openCursor();
+        cur.onsuccess = () => { const c = cur.result; if (c) { out[c.key] = c.value; c.continue(); } else res(out); };
+        cur.onerror = () => res(out);
+      } catch (e) { res(out); }
+    });
+  }
+};
+const isDataPhoto = v => typeof v === 'string' && v.startsWith('data:image');
+const isRefPhoto = v => typeof v === 'string' && v.startsWith('idb:');
+function photoSlots(st) {
+  const slots = [];
+  (st.plants || []).forEach(pl => {
+    if (pl.photo) slots.push([pl, 'photo', pl.id + '-real']);
+    (pl.photos || []).forEach((x, i) => { if (x && x.src) slots.push([x, 'src', pl.id + '-diario-' + x.date + '-' + i]); });
+  });
+  (st.cuttings || []).forEach(c => (c.photos || []).forEach((x, i) => {
+    if (x && x.src) slots.push([x, 'src', c.id + '-raices-' + x.date + '-' + i]);
+  }));
+  return slots;
+}
+/* Copia para localStorage: fotos -> referencias, y las manda a IndexedDB */
+function stateForStorage(st) {
+  const copy = JSON.parse(JSON.stringify(st));
+  photoSlots(copy).forEach(([obj, field, key]) => {
+    if (isDataPhoto(obj[field])) { photoDB.put(key, obj[field]); obj[field] = 'idb:' + key; }
+  });
+  return copy;
+}
+/* Al arrancar: resuelve referencias y migra fotos antiguas de localStorage */
+async function hydratePhotos() {
+  const stored = await photoDB.getAll();
+  Object.assign(photoDB.cache, stored);
+  let migrated = 0, resolved = 0;
+  for (const [obj, field, key] of photoSlots(state)) {
+    if (isRefPhoto(obj[field])) {
+      const v = stored[obj[field].slice(4)];
+      if (v) { obj[field] = v; resolved++; }
+    } else if (isDataPhoto(obj[field])) {
+      await photoDB.put(key, obj[field]); migrated++;
+    }
+  }
+  if (migrated || resolved) { saveState(); render(true); }
+  checkPhotoSpace();
+}
+let spaceWarned = false;
+async function checkPhotoSpace() {
+  try {
+    if (!navigator.storage || !navigator.storage.estimate || spaceWarned) return;
+    const e = await navigator.storage.estimate();
+    if (e.quota && e.usage / e.quota > 0.8) {
+      spaceWarned = true;
+      toast('Ojo: el móvil va justo de espacio para fotos.');
+    }
+  } catch (err) { /* sin estimación */ }
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
@@ -114,10 +205,12 @@ function loadState() {
   const s = seedState(); saveState(s); return s;
 }
 function saveState(s) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(s || state)); } catch (e) { toast('Sin espacio para guardar: revisa las fotos'); }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(stateForStorage(s || state))); }
+  catch (e) { toast('Sin espacio para guardar: exporta una copia y revisa las fotos'); }
   updateWidget();
 }
 let state = loadState();
+setTimeout(() => hydratePhotos(), 0);
 let view = 'hoy';
 let detailId = null;
 let plantasMode = 'rejilla'; /* rejilla | plano */
@@ -714,8 +807,8 @@ function cuttingDetailHTML() {
     (ph === 'listo' ? '' : '<button class="btn secondary" data-cutting-graduate="' + c.id + '">Graduar a maceta ya</button>') +
     '</div></section>';
   h += '<section class="card"><h2 class="fold-title">' + icon('photo_library') + ' Fotos de raíces</h2>' +
-    (c.photos.length ? '<div class="diary">' + c.photos.slice().reverse().map(x =>
-      '<figure><img src="' + x.src + '" alt=""><figcaption>' + fmtShort(x.date) + '</figcaption></figure>').join('') + '</div>'
+    (c.photos.length ? '<div class="diary">' + c.photos.slice().reverse().map((x, ri) =>
+      '<figure><img class="zoomable" data-photo-kind="cutting" data-photo-owner="' + c.id + '" data-photo-index="' + (c.photos.length - 1 - ri) + '" src="' + x.src + '" alt=""><figcaption>' + fmtShort(x.date) + '</figcaption></figure>').join('') + '</div>'
       : emptyState('photo_library', 'Sin fotos todavía', 'Añade una foto y mira cómo crecen las raíces.')) +
     '<div class="row wrap btn-row"><label class="btn secondary file-label">' + icon('photo_camera') +
     ' Foto de raíces<input type="file" accept="image/*" data-cutting-photo="' + c.id + '" hidden></label></div></section>';
@@ -883,7 +976,7 @@ function detailHTML() {
   let h = '<button class="back" data-back>‹ Volver</button>' +
     '<section class="card detail-hero">' +
     '<div class="detail-img" data-detail-img>' + plantImg(p, ph, 'img-fade', true) + '</div>';
-  if (p.photo) h += '<div class="real-photo-box"><img src="' + p.photo + '" alt="Foto real de ' + esc(p.name) + '"><span>Foto real</span></div>';
+  if (p.photo) h += '<div class="real-photo-box"><img class="zoomable" data-photo-kind="real" data-photo-owner="' + p.id + '" src="' + p.photo + '" alt="Foto real de ' + esc(p.name) + '"><span>Foto real</span></div>';
   h += '<div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' +
     waterTag(p) + artificialBadge(p) + '</div>' +
     '<h2 class="detail-name one-line" data-fit-min="34">' + esc(p.name) + '</h2>' +
@@ -949,8 +1042,8 @@ function detailHTML() {
     (p.price ? 'Costó ' + esc(p.price) + '. ' : '') + (p.notes ? esc(p.notes) : 'Sin notas todavía: edítala y cuenta su historia.') + '</p>' +
     (art ? '' : '<button class="btn secondary" data-cutting="' + p.id + '">' + icon('nature') + ' Añadir esqueje suyo</button>'));
   h += fold('photo_library', art ? 'Diario de fotos' : 'Diario de crecimiento',
-    (p.photos.length ? '<div class="diary">' + p.photos.slice().reverse().map(ph2 =>
-      '<figure><img src="' + ph2.src + '" alt=""><figcaption>' + fmtShort(ph2.date) + '</figcaption></figure>').join('') + '</div>'
+    (p.photos.length ? '<div class="diary">' + p.photos.slice().reverse().map((ph2, ri) =>
+      '<figure><img class="zoomable" data-photo-kind="diary" data-photo-owner="' + p.id + '" data-photo-index="' + (p.photos.length - 1 - ri) + '" src="' + ph2.src + '" alt=""><figcaption>' + fmtShort(ph2.date) + '</figcaption></figure>').join('') + '</div>'
       : emptyState('photo_library','Diario vacío', art ? 'Añade fotos fechadas de cómo luce en casa.' : 'Añade la primera foto y verás cómo crece.')) +
     '<div class="row wrap btn-row"><label class="btn secondary file-label">' + icon('photo_camera') + ' Foto real<input type="file" accept="image/*" capture="environment" data-photo-real="' + p.id + '" hidden></label>' +
     '<label class="btn secondary file-label">' + icon('add') + ' Foto al diario<input type="file" accept="image/*" data-photo-diary="' + p.id + '" hidden></label></div>');
@@ -1906,12 +1999,12 @@ function readPhoto(file, cb, maxSide) {
   reader.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const max = maxSide || 900;
+      const max = maxSide || 800;
       const scale = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement('canvas');
       c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      cb(c.toDataURL('image/jpeg', 0.82));
+      cb(c.toDataURL('image/jpeg', 0.8));
     };
     img.src = reader.result;
   };
@@ -1919,6 +2012,65 @@ function readPhoto(file, cb, maxSide) {
 }
 
 /* ---------- Eventos ---------- */
+
+/* Foto subida a pantalla completa: cierra tocando fuera, arrastrando
+   hacia abajo o con el botón atrás (va en modalRoot, goBack lo cierra) */
+function openPhotoViewer(src) {
+  const root = $('#modalRoot');
+  root.innerHTML = '<div class="photo-viewer"><img src="' + src + '" alt="Foto a pantalla completa"></div>';
+  const box = $('.photo-viewer', root), img = $('img', box);
+  box.addEventListener('click', e => { if (e.target === box) closeModal(); });
+  let startY = null, dy = 0;
+  img.addEventListener('pointerdown', e => { startY = e.clientY; dy = 0; img.setPointerCapture(e.pointerId); });
+  img.addEventListener('pointermove', e => {
+    if (startY === null) return;
+    dy = Math.max(0, e.clientY - startY);
+    img.style.transform = 'translateY(' + dy + 'px)';
+    box.style.background = 'rgba(10,14,8,' + Math.max(0.35, 0.96 - dy / 400) + ')';
+  });
+  const end = () => {
+    if (startY === null) return;
+    startY = null;
+    if (dy > 110) closeModal();
+    else { img.style.transform = ''; box.style.background = ''; }
+  };
+  img.addEventListener('pointerup', end);
+  img.addEventListener('pointercancel', end);
+}
+
+
+/* Foto: toque simple abre a pantalla completa; mantener pulsado abre
+   menú propio para borrarla, sin que se dispare la apertura */
+function bindPhotoGestures(app) {
+  $$('img.zoomable', app).forEach(el => {
+    let timer = null, longPressed = false;
+    el.addEventListener('pointerdown', () => {
+      longPressed = false;
+      timer = setTimeout(async () => {
+        longPressed = true;
+        if (navigator.vibrate) navigator.vibrate(30);
+        const kind = el.dataset.photoKind, owner = el.dataset.photoOwner;
+        const idx = parseInt(el.dataset.photoIndex || '-1', 10);
+        if (!await appConfirm('Borrar foto', 'Se borrará esta foto de la app. No se puede deshacer.', 'Borrar foto', 'warning')) return;
+        if (kind === 'real') { const pl = byId(owner); if (pl) pl.photo = null; }
+        else if (kind === 'diary') { const pl = byId(owner); if (pl && pl.photos[idx]) pl.photos.splice(idx, 1); }
+        else if (kind === 'cutting') { const c = cuttingById(owner); if (c && c.photos[idx]) c.photos.splice(idx, 1); }
+        saveState(); render(true); toast('Foto borrada.');
+      }, 550);
+    });
+    const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+    el.addEventListener('pointerup', cancel);
+    el.addEventListener('pointerleave', cancel);
+    el.addEventListener('pointercancel', cancel);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+    el.onclick = e => {
+      e.stopPropagation();
+      if (longPressed) { longPressed = false; return; }
+      if (el.src) openPhotoViewer(el.src);
+    };
+  });
+}
+
 function bindHold(btn, fire, holdingLabel) {
   let timer = null, fired = false, holding = false;
   const fill = btn.querySelector('.hold-fill');
@@ -2040,6 +2192,7 @@ function bindDrag(app){
 function bind(app) {
   $$('[data-open]', app).forEach(el => el.onclick = () => { if(el.dataset.justDragged) return; navigate(view, el.dataset.open); });
   bindDrag(app);
+  bindPhotoGestures(app);
   $$('[data-undo-care]', app).forEach(el => el.onclick = e => { e.stopPropagation(); undoCare(el.dataset.undoCare); });
   $$('.thumb-open', app).forEach(el => el.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(view, el.dataset.open); }
