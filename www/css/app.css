@@ -713,3 +713,10 @@ img.zoomable{cursor:zoom-in}
 .dialog-actions{gap:10px}
 .dialog-actions .btn{min-height:54px;font-size:16px}
 .photo-count{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);color:#fff;font-weight:700;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px}
+
+/* v1.5.3: tarjetas Hoy, foto un pelín más grande y esquina más estrecha; hecho = cuadrado con check */
+.task{gap:14px}
+.task .thumb{flex-basis:88px;width:88px;height:98px}
+.task .corner-btn{min-width:96px;padding:14px 18px}
+.task .corner-btn.done-btn{width:48px;min-width:48px;height:48px;min-height:48px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:18px 0 22px 0}
+.task .corner-btn.done-btn .micon{width:28px;height:28px;margin:0}
