@@ -272,3 +272,19 @@ assert.equal(L.matchCatalog('Monstera deliciosa').slug, 'monstera');
 assert.equal(L.matchCatalog('Lavandula angustifolia').slug, 'lavanda');
 
 console.log('logic tests OK');
+
+/* Guardería de esquejes */
+assert.equal(L.CUTTING_SPECIES.length, 19);
+assert.ok(L.isWaterCuttingSpecies('poto'));
+assert.ok(!L.isWaterCuttingSpecies('orquidea-blanca'));
+assert.ok(!L.isWaterCuttingSpecies('alocasia'));
+assert.equal(L.cuttingPhase({cutDate:'2026-12-22'},'2026-12-22'),'sinraiz');
+assert.equal(L.cuttingPhase({cutDate:'2026-12-10'},'2026-12-22'),'raiz');
+assert.equal(L.cuttingPhase({cutDate:'2026-11-20'},'2026-12-22'),'listo');
+assert.equal(L.cuttingPhase({cutDate:'2026-12-22',phaseManual:'listo'},'2026-12-22'),'listo','manual manda');
+assert.equal(L.cuttingNextPhase('sinraiz'),'raiz');
+assert.equal(L.cuttingNextPhase('listo'),null);
+assert.equal(L.cuttingProgress({cutDate:'2026-11-20'},'2026-12-22'),100);
+assert.equal(L.cuttingWaterDueIn({cutDate:'2026-12-22',lastWaterChange:'2026-12-22'},'2026-12-22'),3);
+assert.equal(L.cuttingWaterDueIn({cutDate:'2026-12-18',lastWaterChange:'2026-12-18'},'2026-12-22'),-1);
+assert.equal(L.cuttingImageKey('poto','raiz'),'esqueje-poto-raiz');

@@ -416,7 +416,7 @@
     { id: 'diez-polvos', name: 'Paño fiel', icon: 'cleaning_services', desc: '10 limpiezas de polvo registradas', test: s => s.dustings >= 10 },
     { id: 'recuerdo-verde', name: 'Recuerdo verde', icon: 'favorite', desc: 'Tu primera planta en el jardín de recuerdos', test: s => s.archived >= 1 }
   ];
-  function stats(plants, todayISO) {
+  function stats(plants, todayISO, cuttings) {
     const alive = (plants || []).filter(p => !p.archived);
     let waterings = 0, feedings = 0, rescues = 0, flowers = 0, dustings = 0;
     (plants || []).forEach(p => {
@@ -433,14 +433,61 @@
       plants: alive.length, waterings, feedings, rescues, flowers, dustings,
       archived: (plants || []).filter(p => p.archived || p.archivedAt).length,
       artificial: alive.filter(p => isArtificial(p)).length,
-      cuttings: alive.filter(p => p.motherId).length,
+      cuttings: alive.filter(p => p.motherId).length + (cuttings || []).length,
       careDays: st.total, streak: st
     };
   }
-  function medals(plants, todayISO) {
-    const s = stats(plants, todayISO);
+  function medals(plants, todayISO, cuttings) {
+    const s = stats(plants, todayISO, cuttings);
     return MEDALS.map(m => ({ id: m.id, name: m.name, icon: m.icon, desc: m.desc, earned: !!m.test(s) }));
   }
+
+  /* Guardería de esquejes: solo especies que enraízan en agua (19).
+     Fases: sin raíz -> raíz pequeña -> listo para trasplantar. La fase
+     sugerida va por días desde el corte; David puede avanzarla a mano
+     (phaseManual manda sobre la sugerida). */
+  const CUTTING_SPECIES = ['monstera','poto','filodendro','tradescantia','hiedra','cinta','maranta','calathea','peperomia','hoya','pilea','aglaonema','dieffenbachia','albahaca','menta','romero','begonia','violeta-africana','sansevieria'];
+  const CUTTING_PHASES = [
+    { id: 'sinraiz', name: 'Sin raíz', fromDay: 0 },
+    { id: 'raiz', name: 'Raíz pequeña', fromDay: 7 },
+    { id: 'listo', name: 'Listo para trasplantar', fromDay: 21 }
+  ];
+  const CUTTING_WATER_FREQ = 3;
+  function isWaterCuttingSpecies(slug) { return CUTTING_SPECIES.indexOf(slug) >= 0; }
+  function cuttingDays(cutting, todayISO) {
+    if (!cutting || !cutting.cutDate) return 0;
+    return Math.max(0, diffDays(cutting.cutDate, todayISO));
+  }
+  function cuttingSuggestedPhase(cutting, todayISO) {
+    const d = cuttingDays(cutting, todayISO);
+    let ph = CUTTING_PHASES[0].id;
+    CUTTING_PHASES.forEach(x => { if (d >= x.fromDay) ph = x.id; });
+    return ph;
+  }
+  function cuttingPhase(cutting, todayISO) {
+    if (cutting && CUTTING_PHASES.some(x => x.id === cutting.phaseManual)) return cutting.phaseManual;
+    return cuttingSuggestedPhase(cutting, todayISO);
+  }
+  function cuttingPhaseName(phaseId) {
+    const f = CUTTING_PHASES.find(x => x.id === phaseId);
+    return f ? f.name : phaseId;
+  }
+  function cuttingNextPhase(phaseId) {
+    const i = CUTTING_PHASES.findIndex(x => x.id === phaseId);
+    return i >= 0 && i < CUTTING_PHASES.length - 1 ? CUTTING_PHASES[i + 1].id : null;
+  }
+  function cuttingProgress(cutting, todayISO) {
+    const ph = cuttingPhase(cutting, todayISO);
+    if (ph === 'listo') return 100;
+    const d = cuttingDays(cutting, todayISO);
+    if (ph === 'raiz') return Math.min(95, 55 + Math.round(Math.max(0, d - 7) / 14 * 40));
+    return Math.min(50, 8 + Math.round(d / 7 * 42));
+  }
+  function cuttingWaterDueIn(cutting, todayISO) {
+    const base = (cutting && (cutting.lastWaterChange || cutting.cutDate)) || todayISO;
+    return CUTTING_WATER_FREQ - Math.max(0, diffDays(base, todayISO));
+  }
+  function cuttingImageKey(species, phaseId) { return 'esqueje-' + species + '-' + phaseId; }
   return {
     SPECIES, ARTIFICIAL_SPECIES, speciesInfo, isArtificialSpecies, realEquivalentSpecies,
     speciesSlugsForKind, firstSpeciesSlugForKind, imageKey, normalizeSearch,
@@ -450,6 +497,9 @@
     dustElapsed, dustDueIn, isDustDue, dustPercent, careDueText, speech,
     seasonOf, effectiveFreq, elapsed, phase, dueIn, dueDate, isDue, thirst,
     taskDueIn, dueTasks, applicableTaskTypes, recommendedWaterMl, nextBirthday, flowerCountdown,
-    careDays, streak, stats, medals
+    careDays, streak, stats, medals,
+    CUTTING_SPECIES, CUTTING_PHASES, CUTTING_WATER_FREQ, isWaterCuttingSpecies,
+    cuttingDays, cuttingSuggestedPhase, cuttingPhase, cuttingPhaseName,
+    cuttingNextPhase, cuttingProgress, cuttingWaterDueIn, cuttingImageKey
   };
 });

@@ -44,6 +44,14 @@ function migratePlant(p) {
   L.migrateArtificialFields(p, t); /* existentes sin campo = reales */
   return p;
 }
+function migrateCutting(c) {
+  c = c || {};
+  if (!c.id) c.id = 'esq-' + Math.random().toString(36).slice(2, 9);
+  if (!c.cutDate) c.cutDate = todayISO();
+  if (!c.lastWaterChange) c.lastWaterChange = c.cutDate;
+  c.photos = c.photos || []; c.events = c.events || [];
+  return c;
+}
 function seedState() {
   const t = todayISO();
   const mk = (id, name, species, location, freq, daysAgo, water) => migratePlant({
@@ -51,7 +59,7 @@ function seedState() {
     lastWatered: L.addDays(t, -daysAgo), simDays: 0, example: true,
     history: [{ date: L.addDays(t, -daysAgo) }]
   });
-  return { seeded: true, plants: [
+  return { seeded: true, cuttings: [], plants: [
     mk('ej-monstera', 'Monstera', 'monstera', 'Salón', 7, 1, '500 ml'),
     mk('ej-poto', 'Poto', 'poto', 'Cocina', 5, 5, ''),
     mk('ej-sansevieria', 'Sansevieria', 'sansevieria', 'Dormitorio', 14, 2, ''),
@@ -89,6 +97,7 @@ function loadState() {
       if (s && Array.isArray(s.plants)) {
         s.plants = s.plants.map(migratePlant); s.plants.forEach((p,i)=>{ if(p.sortOrder==null) p.sortOrder=i; });
         s.settings = Object.assign(defaultSettings(), s.settings || {}); delete s.settings.kiraMode; /* v1.3.8: sin modo Kira */
+        s.cuttings = Array.isArray(s.cuttings) ? s.cuttings.map(migrateCutting) : [];
         try {
           const own = L.cleanPlantnetKey(localStorage.getItem(PLANTNET_KEY_STORE) || '');
           if (own) s.settings.plantnetKey = own;
@@ -110,12 +119,14 @@ let detailId = null;
 let plantasMode = 'rejilla'; /* rejilla | plano */
 let filterText = '', filterPhase = 'todas', filterLoc = 'todas', filterKind = 'todas';
 let filtersOpen = false;
-const TABS = ['hoy', 'plantas', 'semana', 'jardin'];
-let navHistory = [{ view: 'hoy', detailId: null }];
-function navigate(nextView, nextDetail) {
-  view = nextView; detailId = nextDetail || null;
+const TABS = ['hoy', 'plantas', 'esquejes', 'semana', 'jardin'];
+let cuttingId = null;
+let navHistory = [{ view: 'hoy', detailId: null, cuttingId: null }];
+function navigate(nextView, nextDetail, nextCutting) {
+  view = nextView; detailId = nextDetail || null; cuttingId = nextCutting || null;
   const last = navHistory[navHistory.length - 1];
-  if (!last || last.view !== view || last.detailId !== detailId) navHistory.push({ view, detailId });
+  if (!last || last.view !== view || last.detailId !== detailId || last.cuttingId !== cuttingId)
+    navHistory.push({ view, detailId, cuttingId });
   render();
 }
 function goBack() {
@@ -126,7 +137,7 @@ function goBack() {
   if (navHistory.length > 1) {
     navHistory.pop();
     const prev = navHistory[navHistory.length - 1];
-    view = prev.view; detailId = prev.detailId;
+    view = prev.view; detailId = prev.detailId; cuttingId = prev.cuttingId || null;
     render();
     return true;
   }
@@ -134,6 +145,7 @@ function goBack() {
 }
 const alive = () => state.plants.filter(p => !p.archived).slice().sort((a,b)=>(a.sortOrder??1e9)-(b.sortOrder??1e9));
 const byId = id => state.plants.find(p => p.id === id);
+const cuttingById = id => (state.cuttings || []).find(c => c.id === id);
 function addEvent(p, type, text) {
   p.events = p.events || [];
   p.events.push({ date: todayISO(), type, text: text || '' });
@@ -303,6 +315,15 @@ async function rescheduleNotifications(requestPermission) {
           schedule: { at: when }, iconColor: '#57a773' });
       });
     });
+    (state.cuttings || []).filter(c => !c.archived).forEach(c => {
+      const d = L.cuttingWaterDueIn(c, todayISO());
+      const when = L.parseISO(L.addDays(todayISO(), Math.max(0, d)));
+      when.setHours(9, 15, 0, 0);
+      if (when <= now) when.setDate(when.getDate() + 1);
+      notes.push({ id: notifId(c.id + '-agua'), title: 'Cambia el agua: ' + c.name,
+        body: 'A ' + c.name + ' le toca agua limpia en el tarro.',
+        schedule: { at: when }, iconColor: '#2e7fb8' });
+    });
     if (notes.length) await ln.schedule({ notifications: notes });
   } catch (e) { /* las notificaciones nunca deben romper la app */ }
 }
@@ -364,11 +385,13 @@ function render(preserveScroll) {
   header();
   $$('.bottom-nav button').forEach(b => b.classList.toggle('active', b.dataset.nav === view));
   const app = $('#app');
-  const viewKey = view + ':' + (detailId || '');
+  const viewKey = view + ':' + (detailId || '') + ':' + (cuttingId || '');
   if (render._key !== viewKey) { render._key = viewKey; app.classList.remove('view-enter'); void app.offsetWidth; app.classList.add('view-enter'); }
   if (detailId) app.innerHTML = detailHTML();
+  else if (cuttingId) app.innerHTML = cuttingDetailHTML();
   else if (view === 'hoy') app.innerHTML = hoyHTML();
   else if (view === 'plantas') app.innerHTML = plantasHTML();
+  else if (view === 'esquejes') app.innerHTML = esquejesHTML();
   else if (view === 'semana') app.innerHTML = semanaHTML();
   else app.innerHTML = jardinHTML();
   hydrateImages(app);
@@ -608,10 +631,187 @@ function semanaHTML() {
   }
   return h;
 }
+/* ---------- Guardería de esquejes (apartado propio) ---------- */
+function cuttingImg(c, cls) {
+  const ph = L.cuttingPhase(c, todayISO());
+  return '<img class="' + (cls || '') + '" data-asset="' + L.cuttingImageKey(c.species, ph) +
+    '" loading="lazy" decoding="async" alt="' + esc(c.name) + ' ' + esc(L.cuttingPhaseName(ph).toLowerCase()) + '">';
+}
+function cuttingWaterText(c) {
+  const d = L.cuttingWaterDueIn(c, todayISO());
+  if (d < 0) return 'Cambiar el agua: ' + (-d) + (d === -1 ? ' día' : ' días') + ' de retraso';
+  if (d === 0) return 'Hoy toca cambiar el agua';
+  if (d === 1) return 'Cambiar el agua mañana';
+  return 'Cambiar el agua en ' + d + ' días';
+}
+function esquejesHTML() {
+  const t = todayISO();
+  const list = (state.cuttings || []).filter(c => !c.archived);
+  const archived = (state.cuttings || []).filter(c => c.archived);
+  let h = '<div class="section-head" style="margin-top:2px"><h2 class="section-title">Guardería de esquejes</h2>' +
+    '<span>' + list.length + (list.length === 1 ? ' esqueje en el tarro' : ' esquejes en el tarro') + '</span></div>';
+  h += '<div class="row" style="justify-content:flex-end;margin-bottom:14px">' +
+    '<button class="add-icon-btn" data-add-cutting aria-label="Añadir esqueje">' + icon('add') + '</button></div>';
+  if (!list.length) {
+    h += '<section class="card">' + emptyState('nature', 'Guardería vacía',
+      'Corta un esqueje de una planta que enraíce en agua y mételo en un tarro. Aquí verás cómo le salen las raíces.') + '</section>';
+  } else {
+    h += '<div class="nursery-grid">' + list.map(c => {
+      const ph = L.cuttingPhase(c, t), pct = L.cuttingProgress(c, t), days = L.cuttingDays(c, t);
+      const mother = c.motherId ? byId(c.motherId) : null;
+      return '<button type="button" class="nursery-card" data-open-cutting="' + c.id + '">' +
+        '<span class="nursery-img">' + cuttingImg(c) + '</span>' +
+        '<span class="pill cutting-phase">' + esc(L.cuttingPhaseName(ph).toUpperCase()) + '</span>' +
+        '<b class="one-line">' + esc(c.name) + '</b>' +
+        '<small>' + esc((L.speciesInfo(c.species) || {}).name || c.species) +
+        (mother ? ' · de ' + esc(mother.name) : '') + '</small>' +
+        '<small>' + (days === 0 ? 'Cortado hoy' : days === 1 ? '1 día en el tarro' : days + ' días en el tarro') + '</small>' +
+        '<span class="thirst nursery-bar"><i style="width:' + pct + '%;background:linear-gradient(90deg,#7fc4e8,#2e7fb8)"></i></span>' +
+        '<small>Raíces ' + pct + '% · ' + esc(cuttingWaterText(c)) + '</small></button>';
+    }).join('') + '</div>';
+  }
+  if (archived.length) {
+    h += '<section class="card"><h2>' + icon('favorite') + ' Esquejes archivados</h2>' +
+      archived.map(c => '<article class="task"><div class="thumb">' + cuttingImg(c) + '</div>' +
+        '<div class="task-info"><h3>' + esc(c.name) + '</h3><p>' + esc((L.speciesInfo(c.species) || {}).name || '') + '</p></div>' +
+        '<button class="btn secondary" data-cutting-restore="' + c.id + '">Volver</button></article>').join('') + '</section>';
+  }
+  return h;
+}
+function cuttingDetailHTML() {
+  const c = cuttingById(cuttingId);
+  if (!c) { cuttingId = null; return esquejesHTML(); }
+  const t = todayISO(), ph = L.cuttingPhase(c, t), next = L.cuttingNextPhase(ph);
+  const pct = L.cuttingProgress(c, t), days = L.cuttingDays(c, t);
+  const mother = c.motherId ? byId(c.motherId) : null;
+  let h = '<button class="back" data-back>‹ Volver</button>' +
+    '<section class="card detail-hero">' +
+    '<div class="detail-img nursery-detail-img">' + cuttingImg(c, 'img-fade') + '</div>' +
+    '<div class="tags-row"><span class="pill cutting-phase">' + esc(L.cuttingPhaseName(ph).toUpperCase()) + '</span></div>' +
+    '<h2 class="detail-name one-line" data-fit-min="34">' + esc(c.name) + '</h2>' +
+    '<p class="next-care">' + icon('water_drop') + ' ' + esc(cuttingWaterText(c)) + '</p>' +
+    '<div class="thirst"><i style="width:' + pct + '%;background:linear-gradient(90deg,#7fc4e8,#2e7fb8)"></i></div>' +
+    '<span class="thirst-label">Raíces ' + pct + '%</span>' +
+    '<button class="btn block detail-action" data-cutting-water="' + c.id + '">Agua cambiada</button>' +
+    '<p class="muted small detail-hint">Cambia el agua del tarro cada 3 días</p></section>';
+  h += '<section class="card"><h2 class="fold-title">' + icon('nature') + ' Su historia</h2>' +
+    '<div class="facts">' +
+    '<div class="fact"><span>Especie</span><b class="one-line">' + esc((L.speciesInfo(c.species) || {}).name || c.species) + '</b></div>' +
+    '<div class="fact"><span>Planta madre</span><b class="one-line">' + esc(mother ? mother.name : 'Sin madre en casa') + '</b></div>' +
+    '<div class="fact"><span>Cortado</span><b class="one-line">' + fmtShort(c.cutDate) + '</b><small class="one-line">' +
+      (days === 0 ? 'Hoy' : days === 1 ? 'Hace 1 día' : 'Hace ' + days + ' días') + '</small></div>' +
+    '<div class="fact"><span>Fase</span><b class="one-line">' + esc(L.cuttingPhaseName(ph)) + '</b>' +
+      (c.phaseManual ? '<small class="one-line">Avanzada por ti</small>' : '<small class="one-line">Por días en el tarro</small>') + '</div>' +
+    '</div>' +
+    (mother ? '<div class="actions"><button class="btn secondary" data-open="' + mother.id + '">Ver su madre</button></div>' : '') +
+    '</section>';
+  h += '<section class="card"><h2 class="fold-title">' + icon('grass') + ' Raíces</h2>' +
+    '<p class="muted small">Sin raíz la primera semana, raíz pequeña después y listo para trasplantar hacia los 21 días. ' +
+    'Si lo ves antes, avanza la fase tú.</p><div class="row wrap btn-row">' +
+    (next ? '<button class="btn" data-cutting-advance="' + c.id + '">' + icon('autorenew') + ' Ya está: ' + esc(L.cuttingPhaseName(next)) + '</button>'
+          : '<button class="btn" data-cutting-graduate="' + c.id + '">' + icon('potted_plant') + ' Graduar a maceta</button>') +
+    (ph === 'listo' ? '' : '<button class="btn secondary" data-cutting-graduate="' + c.id + '">Graduar a maceta ya</button>') +
+    '</div></section>';
+  h += '<section class="card"><h2 class="fold-title">' + icon('photo_library') + ' Fotos de raíces</h2>' +
+    (c.photos.length ? '<div class="diary">' + c.photos.slice().reverse().map(x =>
+      '<figure><img src="' + x.src + '" alt=""><figcaption>' + fmtShort(x.date) + '</figcaption></figure>').join('') + '</div>'
+      : emptyState('photo_library', 'Sin fotos todavía', 'Añade una foto y mira cómo crecen las raíces.')) +
+    '<div class="row wrap btn-row"><label class="btn secondary file-label">' + icon('photo_camera') +
+    ' Foto de raíces<input type="file" accept="image/*" data-cutting-photo="' + c.id + '" hidden></label></div></section>';
+  h += '<div class="actions archive-actions">' +
+    (c.archived
+      ? '<button class="btn secondary" data-cutting-restore="' + c.id + '">Volver a la guardería</button>'
+      : '<button class="btn secondary" data-cutting-archive="' + c.id + '">' + icon('favorite') + ' Archivar esqueje</button>') +
+    '<button class="btn danger" data-cutting-delete="' + c.id + '">Borrar</button></div>';
+  return h;
+}
+function openCuttingForm(motherPreset) {
+  const mothers = alive().filter(p => !L.isArtificial(p) && L.isWaterCuttingSpecies(p.species));
+  let motherId = motherPreset ? motherPreset.id : (mothers[0] ? mothers[0].id : null);
+  let species = motherPreset ? motherPreset.species : (mothers[0] ? mothers[0].species : 'poto');
+  let cutDate = todayISO();
+  let nameTouched = false;
+  const defaultName = () => {
+    const m = motherId ? byId(motherId) : null;
+    return m ? m.name + ' bebé' : ((L.speciesInfo(species) || {}).name || 'Esqueje') + ' bebé';
+  };
+  const root = openModal(
+    '<div class="form-head"><h2>Nuevo esqueje</h2>' +
+    '<button type="button" class="btn secondary small-btn" data-close-modal>Cerrar</button></div>' +
+    '<p class="muted small">Solo especies que enraízan en agua. Nada de formulario de planta: madre, nombre y fecha de corte.</p>' +
+    (mothers.length ? '<div class="field"><label>¿De qué planta viene?</label><div class="row wrap" id="cut-mothers">' +
+      mothers.map(m => '<button type="button" class="chip' + (m.id === motherId ? ' active' : '') +
+        '" data-cut-mother="' + m.id + '">' + esc(m.name) + '</button>').join('') +
+      '<button type="button" class="chip' + (!motherId ? ' active' : '') + '" data-cut-mother="">Sin madre</button></div></div>' : '') +
+    '<div class="field"><label>Especie</label><div class="species-grid nursery-species" id="cut-species">' +
+    L.CUTTING_SPECIES.map(k => '<button type="button" class="species-opt' + (species === k ? ' selected' : '') +
+      '" data-cut-species="' + k + '"><img data-asset="' + L.cuttingImageKey(k, 'raiz') + '" loading="lazy" decoding="async" alt="">' +
+      '<span>' + esc(L.speciesInfo(k).name) + '</span></button>').join('') + '</div></div>' +
+    '<div class="field"><label for="cut-name">Nombre</label>' +
+    '<input id="cut-name" type="text" autocomplete="off" value="' + esc(defaultName()) + '"></div>' +
+    '<div class="field"><label>Fecha de corte</label>' +
+    '<button type="button" class="btn secondary" id="cut-date">' + esc(formatLongDate(cutDate)) + '</button></div>' +
+    '<button type="button" class="btn block" id="cut-save">A la guardería</button>');
+  const nameInput = $('#cut-name', root);
+  nameInput.oninput = () => { nameTouched = true; };
+  const refresh = () => {
+    $$('[data-cut-mother]', root).forEach(b => b.classList.toggle('active', (b.dataset.cutMother || null) === motherId));
+    $$('[data-cut-species]', root).forEach(b => b.classList.toggle('selected', b.dataset.cutSpecies === species));
+    if (!nameTouched) nameInput.value = defaultName();
+  };
+  $$('[data-cut-mother]', root).forEach(b => b.onclick = () => {
+    motherId = b.dataset.cutMother || null;
+    if (motherId) species = byId(motherId).species;
+    refresh();
+  });
+  $$('[data-cut-species]', root).forEach(b => b.onclick = () => {
+    species = b.dataset.cutSpecies;
+    if (motherId && byId(motherId).species !== species) motherId = null;
+    refresh();
+  });
+  $('#cut-date', root).onclick = async () => {
+    const picked = await appDateDialog(cutDate, 'Fecha de corte');
+    if (picked) { cutDate = picked; $('#cut-date', root).textContent = formatLongDate(cutDate); }
+  };
+  $('[data-close-modal]', root).onclick = closeModal;
+  $('#cut-save', root).onclick = () => {
+    const c = migrateCutting({
+      id: 'esq-' + Date.now().toString(36),
+      name: nameInput.value.trim() || defaultName(),
+      species, motherId, cutDate, lastWaterChange: cutDate,
+      phaseManual: null, photos: [], events: [{ date: todayISO(), type: 'esqueje', text: 'A la guardería' }]
+    });
+    state.cuttings = state.cuttings || [];
+    state.cuttings.push(c);
+    saveState(); rescheduleNotifications(true); closeModal();
+    navigate('esquejes', null, c.id);
+    toast(c.name + ' ya está en la guardería.');
+  };
+}
+function graduateCutting(c) {
+  const sp = L.speciesInfo(c.species) || {};
+  const mother = c.motherId ? byId(c.motherId) : null;
+  const plant = migratePlant({
+    id: 'pl-' + Date.now().toString(36),
+    name: c.name, species: c.species, location: mother ? mother.location : '',
+    freq: sp.freq || 7, water: '', lastWatered: todayISO(), simDays: 0,
+    arrivedAt: todayISO(), motherId: c.motherId || null,
+    origin: mother ? 'Esqueje de ' + mother.name : 'Esqueje enraizado en agua',
+    history: [{ date: todayISO() }], photos: c.photos || [],
+    events: [{ date: todayISO(), type: 'esqueje', text: 'Graduado de la guardería a maceta' }],
+    sortOrder: state.plants.length
+  });
+  state.plants.push(plant);
+  state.cuttings = (state.cuttings || []).filter(x => x.id !== c.id);
+  saveState(); rescheduleNotifications(false);
+  navigate('plantas', plant.id);
+  toast(c.name + ' ya es planta en maceta.');
+}
+
 function jardinHTML() {
   const t = todayISO();
-  const s = L.stats(state.plants, t);
-  const medals = L.medals(state.plants, t);
+  const s = L.stats(state.plants, t, state.cuttings);
+  const medals = L.medals(state.plants, t, state.cuttings);
   const memories = state.plants.filter(p => p.archived);
   let h = '<div class="section-head" style="margin-top:2px"><h2 class="section-title">Tu jardín</h2><span>logros y recuerdos</span></div>';
   h += '<section class="card"><h2>' + icon('local_fire_department') + ' Racha sin culpa</h2>' +
@@ -962,7 +1162,7 @@ function formatLongDate(iso) {
   if (isNaN(d)) return String(iso || '');
   return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 }
-function appDateDialog(initialISO) {
+function appDateDialog(initialISO, title) {
   dialogCancelValue = null;
   const initial = new Date(String(initialISO || todayISO()) + 'T12:00:00');
   let cursor = new Date(initial.getFullYear(), initial.getMonth(), 1, 12);
@@ -984,8 +1184,8 @@ function appDateDialog(initialISO) {
           (iso === todayISO() ? ' today' : '') + '" data-date-day="' + iso + '">' + day + '</button>';
       }
       root.innerHTML =
-        '<div class="dialog-back"><section class="app-dialog date-dialog" role="dialog" aria-modal="true" aria-label="Fecha de llegada">' +
-        '<div class="dialog-icon">' + icon('cake') + '</div><h2>Fecha de llegada</h2>' +
+        '<div class="dialog-back"><section class="app-dialog date-dialog" role="dialog" aria-modal="true" aria-label="' + esc(title || 'Fecha de llegada') + '">' +
+        '<div class="dialog-icon">' + icon('cake') + '</div><h2>' + esc(title || 'Fecha de llegada') + '</h2>' +
         '<div class="date-head"><button type="button" class="date-nav" data-date-prev aria-label="Mes anterior">‹</button>' +
         '<strong>' + esc(monthName.charAt(0).toUpperCase() + monthName.slice(1)) + '</strong>' +
         '<button type="button" class="date-nav" data-date-next aria-label="Mes siguiente">›</button></div>' +
@@ -1801,6 +2001,44 @@ function bind(app) {
   $$('[data-water]', app).forEach(el => bindHold(el, () => waterPlant(el.dataset.water, el)));
   $$('[data-dust]', app).forEach(el => bindHold(el, () => dustPlant(el.dataset.dust, el), 'Quitando el polvo…'));
   $$('[data-add]', app).forEach(el => el.onclick = () => openForm(null));
+  $$('[data-add-cutting]', app).forEach(el => el.onclick = () => openCuttingForm(null));
+  $$('[data-open-cutting]', app).forEach(el => el.onclick = () => navigate('esquejes', null, el.dataset.openCutting));
+  $$('[data-cutting-water]', app).forEach(el => el.onclick = () => {
+    const c = cuttingById(el.dataset.cuttingWater); if (!c) return;
+    c.lastWaterChange = todayISO(); c.events.push({ date: todayISO(), type: 'nota', text: 'Agua cambiada' });
+    saveState(); rescheduleNotifications(false); render(true); toast('Agua limpia para ' + c.name + '.');
+  });
+  $$('[data-cutting-advance]', app).forEach(el => el.onclick = () => {
+    const c = cuttingById(el.dataset.cuttingAdvance); if (!c) return;
+    const next = L.cuttingNextPhase(L.cuttingPhase(c, todayISO()));
+    if (next) { c.phaseManual = next; saveState(); render(true); toast(c.name + ': ' + L.cuttingPhaseName(next) + '.'); }
+  });
+  $$('[data-cutting-graduate]', app).forEach(el => el.onclick = async () => {
+    const c = cuttingById(el.dataset.cuttingGraduate); if (!c) return;
+    if (await appConfirm('Graduar a maceta', c.name + ' pasa a ser planta en maceta, vinculada a su madre.', 'Graduar', 'potted_plant')) graduateCutting(c);
+  });
+  $$('[data-cutting-photo]', app).forEach(el => el.onchange = () => {
+    const f = el.files[0]; if (!f) return;
+    readPhoto(f, src => {
+      const c = cuttingById(el.dataset.cuttingPhoto); if (!c) return;
+      c.photos.push({ date: todayISO(), src }); saveState(); render(true); toast('Foto de raíces guardada.');
+    });
+  });
+  $$('[data-cutting-archive]', app).forEach(el => el.onclick = () => {
+    const c = cuttingById(el.dataset.cuttingArchive); if (!c) return;
+    c.archived = true; saveState(); navigate('esquejes', null); toast(c.name + ' archivado.');
+  });
+  $$('[data-cutting-restore]', app).forEach(el => el.onclick = () => {
+    const c = cuttingById(el.dataset.cuttingRestore); if (!c) return;
+    c.archived = false; saveState(); render(true); toast(c.name + ' vuelve a la guardería.');
+  });
+  $$('[data-cutting-delete]', app).forEach(el => el.onclick = async () => {
+    const c = cuttingById(el.dataset.cuttingDelete); if (!c) return;
+    if (await appConfirm('Borrar ' + c.name, 'Se borrará el esqueje del todo.', 'Borrar esqueje', 'warning')) {
+      state.cuttings = state.cuttings.filter(x => x.id !== c.id);
+      saveState(); navigate('esquejes', null); toast(c.name + ' borrado.');
+    }
+  });
   $$('[data-task-done]', app).forEach(el => el.onclick = () => {
     const parts = el.dataset.taskDone.split(':'); completeTask(parts[0], parts[1]);
   });
@@ -1823,7 +2061,7 @@ function bind(app) {
       'Se borrará del todo. Si solo ya no está, mejor guárdala en el jardín de recuerdos.',
       'Borrar planta', 'warning')) {
       state.plants = state.plants.filter(x => x.id !== p.id);
-      detailId = null; navHistory = [{ view, detailId: null }];
+      detailId = null; navHistory = [{ view, detailId: null, cuttingId: null }];
       saveState(); rescheduleNotifications(false); render();
       toast(p.name + ' borrada.');
     }
@@ -1877,8 +2115,8 @@ function bind(app) {
   if (cutting) cutting.onclick = () => {
     const mother = byId(cutting.dataset.cutting);
     if (!mother || L.isArtificial(mother)) { toast('De una artificial no salen esquejes.'); return; }
-    openForm(null, { species: mother.species, name: 'Esqueje de ' + mother.name, freq: mother.freq,
-      location: mother.location, motherId: mother.id, origin: 'Esqueje de ' + mother.name });
+    if (!L.isWaterCuttingSpecies(mother.species)) { toast(mother.name + ' no enraíza en agua: no va a la guardería.'); return; }
+    openCuttingForm(mother);
   };
   $$('[data-photo-real]', app).forEach(el => el.onchange = () => {
     const f = el.files[0]; if (!f) return;
@@ -1920,7 +2158,7 @@ function bind(app) {
   });
   /* Jardín: logros, al pulsar se ve cómo se consigue */
   $$('[data-logro]', app).forEach(el => el.onclick = () => {
-    const m = L.medals(state.plants, todayISO()).find(x => x.id === el.dataset.logro);
+    const m = L.medals(state.plants, todayISO(), state.cuttings).find(x => x.id === el.dataset.logro);
     if (!m) return;
     const desc = m.desc.charAt(0).toLowerCase() + m.desc.slice(1);
     appDialog({
@@ -1954,6 +2192,7 @@ function bind(app) {
         const keepKey = state.settings.plantnetKey || '';
         state = data;
         state.plants = state.plants.map(migratePlant);
+        state.cuttings = Array.isArray(state.cuttings) ? state.cuttings.map(migrateCutting) : [];
         state.settings = Object.assign(defaultSettings(), state.settings || {}); delete state.settings.kiraMode;
         state.settings.plantnetKey = keepKey; /* la clave nunca viaja en copias */
         saveState(); rescheduleNotifications(false); render();
@@ -2008,7 +2247,7 @@ document.addEventListener('touchstart', e => {
   const t = e.changedTouches[0]; touchX = t.clientX; touchY = t.clientY; touchT = Date.now();
 }, { passive: true });
 document.addEventListener('touchend', e => {
-  if (touchX === null || detailId) return;
+  if (touchX === null || detailId || cuttingId) return;
   const modal = $('#modalRoot'); if (modal && modal.innerHTML) return;
   const t = e.changedTouches[0];
   const dx = t.clientX - touchX, dy = t.clientY - touchY;
