@@ -1871,6 +1871,10 @@ document.addEventListener('touchend', e => {
   const next = dx < 0 ? i + 1 : i - 1;
   if (next >= 0 && next < TABS.length) navigate(TABS[next], null);
 }, { passive: true });
+try {
+  const sb = capPlugin('StatusBar');
+  if (sb) { sb.setStyle({ style: 'DARK' }); sb.setOverlaysWebView({ overlay: true }); }
+} catch (e) { /* web */ }
 render();
 rescheduleNotifications(false);
 updateWidget();

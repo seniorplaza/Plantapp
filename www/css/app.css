@@ -364,3 +364,12 @@ main{padding:18px 17px 8px}
 .care-name small{white-space:nowrap}
 @media (max-width:380px){.facts{grid-template-columns:1fr 1fr;gap:8px}.fact{padding:10px 11px}.fact b{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.fold summary .micon:last-child{transition:none}}
+
+/* v1.3.1: cabecera compacta + franja status bar oscura (iconos blancos) */
+.hero{padding:calc(16px + env(safe-area-inset-top)) 20px 18px}
+.hero:before{content:"";position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 14px);z-index:1;background:linear-gradient(90deg,rgba(7,26,51,.97) 0%,rgba(9,34,66,.93) 55%,rgba(13,43,82,.88) 100%)}
+.hero-inner{z-index:2}
+.kicker{font-size:11px}
+.hero h1{font-size:34px;margin:3px 0 2px}
+.hero-sub{font-size:14px}
+@media (min-width:700px){.hero h1{font-size:40px}}

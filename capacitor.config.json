@@ -1,1 +1,1 @@
-{"appId":"es.seniorplaza.plantapp","appName":"Plantapp","backgroundColor":"#f7f0e1","plugins":{"LocalNotifications":{"iconColor":"#2f80ed"},"StatusBar":{"backgroundColor":"#0a2547","style":"DARK"}},"webDir":"www"}
+{"appId":"es.seniorplaza.plantapp","appName":"Plantapp","backgroundColor":"#f7f0e1","plugins":{"LocalNotifications":{"iconColor":"#2f80ed"},"StatusBar":{"backgroundColor":"#0a2547","style":"DARK","overlaysWebView":true}},"webDir":"www"}
