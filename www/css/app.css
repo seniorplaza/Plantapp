@@ -594,12 +594,12 @@ main{padding:24px 20px 16px}
 .task .corner-btn .hold-fill{background:linear-gradient(90deg,rgba(255,255,255,.34),rgba(215,230,168,.62));box-shadow:inset -3px 0 0 rgba(255,255,255,.95);opacity:1}
 .task .corner-btn.holding .hold-label{font-weight:900}
 
-/* v1.3.9: tag ml en degradado azul agua (prototipo 1 elegido por David) */
+/* v1.4.1: tag ml degradado azul agua, plano sin sombra ni borde como el tag SANA */
 .pill.water{
   background:linear-gradient(135deg,#7fc4e8,#2e7fb8);
   color:#fff;
-  border:1px solid rgba(255,255,255,.75);
-  box-shadow:0 4px 12px rgba(46,127,184,.35),inset 0 1px 0 rgba(255,255,255,.7);
+  border:0;
+  box-shadow:none;
 }
 .pill.water .micon{color:#fff}
 
