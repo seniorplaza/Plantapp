@@ -466,7 +466,7 @@ function hoyHTML() {
     h += '<div class="card">' + emptyState('check_circle','Todo hecho por hoy','Ninguna planta necesita cuidados hoy.') + '</div>';
   } else {
     h += tasks.map(p => {
-      const done = !L.isDue(p, t);
+      const done = caredToday(p) && !L.isDue(p, t);
       const ph = L.phase(p, t);
       const art = L.isArtificial(p);
       return '<article class="task task-corner" data-task="' + p.id + '">' +
@@ -887,10 +887,10 @@ function detailHTML() {
     thirstBar(p);
   if (!p.archived && art) {
     h += '<button class="btn block hold-btn detail-action" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">' + icon('cleaning_services') + ' Polvo quitado</span></button>' +
-      '<p class="muted small detail-hint">Toca o mantén pulsado al quitarle el polvo</p>';
+      '<p class="muted small detail-hint">Mantén pulsado hasta completar para quitarle el polvo</p>';
   } else if (!p.archived) {
     h += '<button class="btn block hold-btn detail-action" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Regada · ' + L.recommendedWaterMl(p) + ' ml</span></button>' +
-      '<p class="muted small detail-hint">Toca o mantén pulsado para regar</p>';
+      '<p class="muted small detail-hint">Mantén pulsado hasta completar para regar</p>';
   }
   if (!art && ph !== 'sana' && !p.archived) {
     h += '<button class="btn block rescue-btn" data-rescue="' + p.id + '">' + icon('support') + ' Modo rescate</button>';
@@ -1028,6 +1028,7 @@ function waterPlant(id, btn, after) {
   if (wateringBusy) return;
   const p = byId(id); if (!p || L.isArtificial(p)) return;
   wateringBusy = true;
+  setTimeout(() => { wateringBusy = false; }, 4000); /* nunca bloqueado */
   if (btn) btn.disabled = true;
   const task = btn ? btn.closest('.task') : null;
   const rondaImg = btn ? btn.closest('.modal') : null;
@@ -1073,6 +1074,7 @@ function dustPlant(id, btn, after) {
   if (wateringBusy) return;
   const p = byId(id); if (!p || !L.isArtificial(p)) return;
   wateringBusy = true;
+  setTimeout(() => { wateringBusy = false; }, 4000); /* nunca bloqueado */
   if (btn) btn.disabled = true;
   const task = btn ? btn.closest('.task') : null;
   const rondaImg = btn ? btn.closest('.modal') : null;
@@ -1094,6 +1096,7 @@ function undoCare(id) {
   if (L.isArtificial(p)) {
     if (p.lastDusted !== t) return;
     p.lastDusted = p.prevLastDusted || L.addDays(t, -(p.dustFreq || 14));
+    if (!L.isDue(p, t)) p.lastDusted = L.addDays(t, -L.effectiveFreq(p, t));
     p.prevLastDusted = null;
     if (p.events) {
       for (let i = p.events.length - 1; i >= 0; i--) {
@@ -1108,6 +1111,7 @@ function undoCare(id) {
     }
     const prev = p.history.length ? p.history[p.history.length - 1].date : null;
     p.lastWatered = p.prevLastWatered || prev || L.addDays(t, -(p.freq || 7));
+    if (!L.isDue(p, t)) p.lastWatered = L.addDays(t, -L.effectiveFreq(p, t));
     p.prevLastWatered = null;
   }
   saveState(); rescheduleNotifications(true); render(true);
@@ -1926,8 +1930,8 @@ function bindHold(btn, fire, holdingLabel) {
     if (timer) { clearTimeout(timer); timer = null; }
     if (!fired) reset();
   };
-  btn.addEventListener('pointerdown', () => {
-    if (btn.disabled || wateringBusy) return;
+  const start = () => {
+    if (btn.disabled || wateringBusy || holding) return;
     fired = false; holding = true;
     btn.classList.add('holding');
     if (label && !btn.classList.contains('corner-btn')) label.textContent = holdingLabel || 'Regando…';
@@ -1941,15 +1945,26 @@ function bindHold(btn, fire, holdingLabel) {
       if (navigator.vibrate) navigator.vibrate(30);
       fire();
     }, 900);
-  });
+  };
+  btn.addEventListener('pointerdown', start);
   btn.addEventListener('pointerup', cancel);
   btn.addEventListener('pointerleave', cancel);
   btn.addEventListener('pointercancel', cancel);
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+  /* Teclado: también hay que mantener (Enter/Espacio), soltar cancela */
+  btn.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) start(); }
+  });
+  btn.addEventListener('keyup', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cancel(); }
+  });
   btn.addEventListener('click', e => {
     e.stopPropagation();
+    e.preventDefault();
     if (fired) { fired = false; reset(); return; } /* el click tras mantener no repite */
-    if (!holding) fire(); /* toque simple o teclado */
-    holding = false;
+    /* Toque simple: NO riega ni quita el polvo, solo pista */
+    if (!btn.disabled && !wateringBusy) toast('Mantén pulsado hasta completar.');
+    reset();
   });
 }
 
