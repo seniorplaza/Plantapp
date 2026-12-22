@@ -846,3 +846,8 @@ body{min-height:100dvh;background:var(--cream)}
 
 /* v1.5.20: iconos hub un poco mas grandes (hub mas alto) */
 .bottom-nav button .nav-icon{width:36px;height:36px}
+
+
+/* v1.5.22: textos no seleccionables (salvo campos de escritura) */
+body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
