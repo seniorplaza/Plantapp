@@ -602,3 +602,13 @@ main{padding:24px 20px 16px}
   box-shadow:0 4px 12px rgba(46,127,184,.35),inset 0 1px 0 rgba(255,255,255,.7);
 }
 .pill.water .micon{color:#fff}
+
+/* v1.4.0: Logros con símbolo en imagen (antes Medallas hoja) */
+.logros-card h2{margin-bottom:18px}
+.logros{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.logro{border:0;font:inherit;cursor:pointer;background:#f2f0eb;border-radius:20px;padding:12px 8px 14px;text-align:center;color:#9a9a95;filter:grayscale(.9);opacity:.62;transition:transform .15s ease}
+.logro:active{transform:scale(.97)}
+.logro img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:14px;background:#fff;display:block}
+.logro b{display:block;font-size:13px;line-height:1.25;margin-top:10px}
+.logro.earned{background:#dff0df;color:var(--ink);filter:none;opacity:1;border:1px solid #bfe3c6}
+.dialog-img{width:150px;height:150px;object-fit:contain;border-radius:24px;background:#fff;display:block;margin:0 auto;box-shadow:0 12px 28px rgba(0,0,0,.25)}

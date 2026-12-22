@@ -191,6 +191,9 @@ function hydrateOne(img) {
 }
 let imgObserver = null;
 function hydrateImages(root) {
+  $$('img[data-asset]', root).forEach(img => {
+    fetchAsset(img.dataset.asset).then(src => { img.src = src; }).catch(() => {});
+  });
   $$('img[data-species]', root).forEach(img => {
     if (img.getAttribute('loading') === 'lazy' && 'IntersectionObserver' in window) {
       if (!imgObserver) {
@@ -615,9 +618,10 @@ function jardinHTML() {
     '<p class="big-number">' + s.streak.current + ' <small>días de cuidados seguidos</small></p>' +
     '<p class="muted small">Sin castigos: un día de hueco no rompe tu racha, solo la pausa. ' +
     'Llevas ' + s.careDays + ' días cuidando plantas y tu mejor racha es de ' + s.streak.best + '.</p></section>';
-  h += '<section class="card"><h2>' + icon('grass') + ' Medallas hoja</h2><div class="medals">' +
-    medals.map(m => '<div class="medal' + (m.earned ? ' earned' : '') + '"><span class="medal-icon">' + icon(m.icon) + '</span>' +
-      '<b>' + m.name + '</b><small>' + m.desc + '</small></div>').join('') + '</div></section>';
+  h += '<section class="card logros-card"><h2>' + icon('grass') + ' Logros</h2><div class="logros">' +
+    medals.map(m => '<button type="button" class="logro' + (m.earned ? ' earned' : '') + '" data-logro="' + m.id + '" aria-label="Logro ' + esc(m.name) + '">' +
+      '<img data-asset="logro-' + m.id + '" alt="" loading="lazy" decoding="async">' +
+      '<b>' + m.name + '</b></button>').join('') + '</div></section>';
   h += '<section class="card"><h2>' + icon('favorite') + ' Jardín de recuerdos</h2>' +
     (memories.length ? memories.map(p =>
       '<article class="task"><div class="thumb">' + plantImg(p, 'sana') + '</div>' +
@@ -928,19 +932,22 @@ function appDialog(opts) {
     const root = $('#dialogRoot');
     root.innerHTML =
       '<div class="dialog-back"><section class="app-dialog" role="dialog" aria-modal="true" aria-label="' + esc(o.title || 'Plantapp') + '">' +
-      '<div class="dialog-icon">' + icon(o.icon || 'local_florist') + '</div>' +
+      (o.image ? '<img class="dialog-img" data-asset="' + esc(o.image) + '" alt="">'
+        : '<div class="dialog-icon">' + icon(o.icon || 'local_florist') + '</div>') +
       '<h2>' + esc(o.title || 'Plantapp') + '</h2>' +
       (o.message ? '<p class="dialog-message">' + esc(o.message) + '</p>' : '') +
       (o.input ? '<label class="dialog-field"><span>' + esc(o.inputLabel || 'Texto') + '</span>' +
         '<textarea id="dialog-input" rows="3" placeholder="' + esc(o.placeholder || '') + '">' + esc(o.initialValue || '') + '</textarea></label>' : '') +
       '<div class="dialog-actions">' +
-      '<button type="button" class="btn secondary" data-dialog-cancel>' + esc(o.cancelText || 'Cancelar') + '</button>' +
+      (o.hideCancel ? '' : '<button type="button" class="btn secondary" data-dialog-cancel>' + esc(o.cancelText || 'Cancelar') + '</button>') +
       '<button type="button" class="btn" data-dialog-confirm>' + esc(o.confirmText || 'Aceptar') + '</button>' +
       '</div></section></div>';
     $('.dialog-back', root).addEventListener('click', e => {
       if (e.target.classList.contains('dialog-back')) closeAppDialog();
     });
-    $('[data-dialog-cancel]', root).onclick = closeAppDialog;
+    const cancelBtn = $('[data-dialog-cancel]', root);
+    if (cancelBtn) cancelBtn.onclick = closeAppDialog;
+    hydrateImages(root);
     $('[data-dialog-confirm]', root).onclick = () => {
       const input = $('#dialog-input', root);
       finishAppDialog(input ? input.value : true);
@@ -1910,6 +1917,17 @@ function bind(app) {
     p.archived = false; p.simDays = 0;
     if (L.isArtificial(p)) p.lastDusted = todayISO(); else p.lastWatered = todayISO();
     saveState(); render(true); toast('' + p.name + ' vuelve a tu jardín.');
+  });
+  /* Jardín: logros, al pulsar se ve cómo se consigue */
+  $$('[data-logro]', app).forEach(el => el.onclick = () => {
+    const m = L.medals(state.plants, todayISO()).find(x => x.id === el.dataset.logro);
+    if (!m) return;
+    const desc = m.desc.charAt(0).toLowerCase() + m.desc.slice(1);
+    appDialog({
+      title: m.name, image: 'logro-' + m.id,
+      message: m.earned ? 'Conseguido: ' + desc + '.' : 'Cómo se consigue: ' + desc + '.',
+      confirmText: 'Cerrar', hideCancel: true
+    });
   });
   /* Jardín: copia de seguridad */
   const exp = $('[data-export]', app);
