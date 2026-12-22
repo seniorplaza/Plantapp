@@ -833,3 +833,6 @@ body{min-height:100dvh;background:var(--cream)}
 /* v1.5.17: ficha tags-titulo-riego mucho mas juntos */
 .card.detail-hero .detail-name{margin-top:8px;margin-bottom:2px;line-height:1}
 .card.detail-hero .next-care{margin-top:2px;margin-bottom:8px}
+
+/* v1.5.19: nombre esqueje guarderia en DM Serif como titulos de planta */
+.nursery-card b{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:21px;line-height:1.15;letter-spacing:0}
