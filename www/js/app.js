@@ -223,6 +223,7 @@ function saveState(s) {
 let state = loadState();
 setTimeout(() => hydratePhotos(), 0);
 let view = 'hoy';
+let simFoldOpen = false;
 let detailId = null;
 let plantasMode = 'rejilla'; /* rejilla | plano */
 let filterText = '', filterPhase = 'todas', filterLoc = 'todas', filterKind = 'todas';
@@ -1130,7 +1131,7 @@ function detailHTML() {
     '<p class="muted small">Para probar las fases sin esperar.</p>' +
     '<div class="row wrap btn-row"><button class="btn secondary" data-sim="1">+1 día ' + (art ? 'sin quitar el polvo' : 'sin regar') + '</button>' +
     '<button class="btn secondary" data-sim="7">+7 días</button>' +
-    '<button class="btn secondary" data-sim="reset">Reiniciar</button></div>');
+    '<button class="btn secondary" data-sim="reset">Reiniciar</button></div>', simFoldOpen);
   return h;
 }
 function eventIcon(type) {
@@ -2392,7 +2393,7 @@ function bind(app) {
     const p = byId(detailId); if (!p) return;
     if (el.dataset.sim === 'reset') p.simDays = 0;
     else p.simDays = (p.simDays || 0) + parseInt(el.dataset.sim, 10);
-    saveState(); render(true);
+    simFoldOpen = true; saveState(); render(true);
   });
   const rondaBtn = $('[data-ronda]', app);
   if (rondaBtn) rondaBtn.onclick = openRonda;

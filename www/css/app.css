@@ -821,3 +821,5 @@ body{min-height:100dvh;background:var(--cream)}
 /* v1.5.14: hojas un pelin mas suaves, todas a la derecha sin espejo */
 .task.task-corner::before{opacity:.28}
 .task.task-corner.leaves-v0::before,.task.task-corner.leaves-v1::before,.task.task-corner.leaves-v2::before,.task.task-corner.leaves-v3::before,.task.task-corner.leaves-v4::before,.task.task-corner.leaves-v5::before{background-position:right center!important;transform:none!important}
+/* v1.5.14: espacio tags-titulo ficha, punto medio */
+.card.detail-hero .detail-name{margin-top:22px}
