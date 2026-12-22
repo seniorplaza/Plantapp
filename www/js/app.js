@@ -10,6 +10,9 @@ function icon(name, cls) {
   const d = MATERIAL_ICONS[name] || MATERIAL_ICONS.grass;
   return '<svg class="micon' + (cls ? ' ' + cls : '') + '" viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="' + d + '"/></svg>';
 }
+function trashIcon() {
+  return '<svg class="micon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 21q-.825 0-1.412-.587T5 19V6q-.425 0-.712-.288T4 5t.288-.712T5 4h4q0-.425.288-.712T10 3h4q.425 0 .713.288T15 4h4q.425 0 .713.288T20 5t-.288.713T19 6v13q0 .825-.587 1.413T17 21zm3-4q.425 0 .713-.288T11 16V9q0-.425-.288-.712T10 8t-.712.288T9 9v7q0 .425.288.713T10 17m4 0q.425 0 .713-.288T15 16V9q0-.425-.288-.712T14 8t-.712.288T13 9v7q0 .425.288.713T14 17"/></svg>';
+}
 function turtleIcon() {
   /* Tortuga de seniorplazapp (literal), trazo fino como los outline rounded, ojo en currentColor */
   return '<svg class="micon turtle-icon" viewBox="0 0 360.1 239.55" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" d="M123.07,191.61l-5.39,20.86c-4.95,19.17-23.85,30.7-42.77,26.05-19.03-4.67-30.82-24.13-25.65-43.42,1.06-3.97,1.99-7.59,2.87-11.79-8.33-8.89-24.36.86-32.69,5.98-4.35,2.67-9.21,3.26-13.56.65S-.46,182.79.08,177.31c2.14-21.62,15.7-43.09,36.11-52.49,1.83-52.3,24.62-105.51,79.28-120.29,21.96-5.94,44.73-5.91,66.82-.67,44.21,11.38,69.27,45.14,78.24,89.57,14.09-14.7,32.34-21.71,52.24-21.56,16.42.12,30.4,8.17,38.35,22.54,5.73,10.36,8.14,21.62,8.88,33.59.91,14.85-4.72,28.3-16.32,37.69-20.98,17.64-55.39,23.29-83.09,25.45,7.27,19.57-2.78,40.4-21.96,46.65-19.65,6.41-40.3-5.36-45.37-25.61l-5.13-20.49-65.07-.09ZM173.87,59.74l17.72-26.79c-13-6.35-26.59-8.8-40.79-8.95-14.74-.04-28.89,2.43-42.32,8.9l18.08,27.03,47.31-.19ZM88.09,119.52l18.44-46.25-17.8-26.51c-9.59,9.45-15.87,20.42-20.42,32.61-4.67,13.09-7.1,26.35-7.81,40.46l27.58-.3ZM239.51,119.44c-.8-14.97-3.5-28.68-8.59-42.05-4.55-11.34-10.5-21.49-19.62-30.5l-17.74,26.4,18.62,46.5,27.32-.35ZM186.24,119.72l-14.34-35.86-43.81.11-14.27,35.84,72.42-.09ZM114.43,167.67l82.83.04c5.84,0,10.48,3.64,11.88,9.12l7.74,30.45c1.58,6.23,7.95,9.54,13.95,7.85,5.62-1.58,9.31-7.47,7.77-13.67l-4.77-19.23c-.94-3.79.26-7.52,2.58-10.32s5.6-4.11,9.66-4.21c23.23-.55,60.73-4.61,79.68-18.47,4.64-3.4,9.05-8.09,9.82-14.01,1.23-9.42-.58-19.22-4.6-27.54s-11.57-12.2-20.45-11.88c-20.51.75-33.24,11.34-42.7,28.54-6.15,11.17-17.45,19.28-30.84,19.29l-177.57.15c-10.41,0-19.55,4.44-25.76,12.84,15.08-3.23,28.44,1.93,38.48,12.49,3.41,3.59,6.44,7.46,5.12,12.8l-4.86,19.71c-1.56,6.32,2.49,12.32,8.46,13.66s11.85-2.11,13.39-8.22l7.54-29.91c1.47-5.83,6.08-9.5,12.65-9.49Z"/><ellipse cx="312.04" cy="119.79" rx="9" ry="9" fill="currentColor"/></svg>';
@@ -447,12 +450,18 @@ function fmtShort(iso) {
 }
 function dueText(p) { return L.careDueText(p, todayISO()); }
 const caredToday = p => (L.isArtificial(p) ? p.lastDusted : p.lastWatered) === todayISO();
-function toast(msg) {
+function toast(msg, undoFn) {
   const t = $('#toast'); if (!t) return;
-  t.textContent = msg;
+  t.innerHTML = '';
+  t.append(document.createTextNode(msg));
+  if (undoFn) {
+    const b = document.createElement('button'); b.className = 'toast-undo'; b.textContent = 'Deshacer';
+    b.onclick = () => { t.classList.remove('show'); undoFn(); };
+    t.append(b); t.classList.add('has-undo');
+  } else t.classList.remove('has-undo');
   t.style.fontSize = msg.length > 52 ? '12px' : msg.length > 42 ? '13px' : msg.length > 34 ? '14px' : '15px';
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2800);
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), undoFn ? 5000 : 2800);
 }
 function header() {
   const heroImg = $('[data-hero-leaves]');
@@ -2061,30 +2070,47 @@ function openPhotoViewer(src, gallery, index) {
 /* Foto: toque simple abre a pantalla completa; mantener pulsado abre
    menú propio para borrarla, sin que se dispare la apertura */
 function bindPhotoGestures(app) {
+  const clearMode = () => $$('.photo-delete-mode', app).forEach(f => {
+    f.classList.remove('photo-delete-mode');
+    const b = f.querySelector('.photo-trash'); if (b) b.remove();
+  });
   $$('img.zoomable', app).forEach(el => {
-    let timer = null, longPressed = false;
-    el.addEventListener('pointerdown', () => {
-      longPressed = false;
-      timer = setTimeout(async () => {
-        longPressed = true;
-        if (navigator.vibrate) navigator.vibrate(30);
+    let timer = null, longPressed = false, sx = 0, sy = 0;
+    const fig = el.closest('figure') || el.parentElement;
+    const enterMode = () => {
+      clearMode(); longPressed = true;
+      if (navigator.vibrate) navigator.vibrate(30);
+      fig.classList.add('photo-delete-mode');
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'photo-trash'; btn.setAttribute('aria-label', 'Borrar foto');
+      btn.innerHTML = trashIcon();
+      btn.onclick = e => {
+        e.stopPropagation(); e.preventDefault();
         const kind = el.dataset.photoKind, owner = el.dataset.photoOwner;
         const idx = parseInt(el.dataset.photoIndex || '-1', 10);
-        if (!await appConfirm('Borrar foto', 'Se borrará esta foto de la app. No se puede deshacer.', 'Borrar foto', 'warning')) return;
-        if (kind === 'real') { const pl = byId(owner); if (pl) pl.photo = null; }
-        else if (kind === 'diary') { const pl = byId(owner); if (pl && pl.photos[idx]) pl.photos.splice(idx, 1); }
-        else if (kind === 'cutting') { const c = cuttingById(owner); if (c && c.photos[idx]) c.photos.splice(idx, 1); }
-        saveState(); render(true); toast('Foto borrada.');
-      }, 550);
+        let removed = null, restore = null;
+        if (kind === 'real') { const pl = byId(owner); if (pl) { removed = pl.photo; pl.photo = null; restore = () => { pl.photo = removed; }; } }
+        else if (kind === 'diary') { const pl = byId(owner); if (pl && pl.photos[idx]) { removed = pl.photos.splice(idx, 1)[0]; restore = () => pl.photos.splice(idx, 0, removed); } }
+        else if (kind === 'cutting') { const c = cuttingById(owner); if (c && c.photos[idx]) { removed = c.photos.splice(idx, 1)[0]; restore = () => c.photos.splice(idx, 0, removed); } }
+        clearMode(); saveState(); render(true);
+        toast('Foto borrada.', restore ? () => { restore(); saveState(); render(true); } : null);
+      };
+      fig.appendChild(btn);
+    };
+    el.addEventListener('pointerdown', e => {
+      longPressed = false; sx = e.clientX; sy = e.clientY;
+      clearTimeout(timer); timer = setTimeout(enterMode, 450);
     });
-    const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+    el.addEventListener('pointermove', e => {
+      if (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12) clearTimeout(timer);
+    });
+    const cancel = () => clearTimeout(timer);
     el.addEventListener('pointerup', cancel);
-    el.addEventListener('pointerleave', cancel);
     el.addEventListener('pointercancel', cancel);
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.onclick = e => {
       e.stopPropagation();
-      if (longPressed) { longPressed = false; return; }
+      if (longPressed || fig.classList.contains('photo-delete-mode')) { longPressed = false; return; }
       if (el.src) {
         const diary = el.closest('.diary');
         const imgs = diary ? [...diary.querySelectorAll('img.zoomable')] : [el];
@@ -2092,6 +2118,12 @@ function bindPhotoGestures(app) {
       }
     };
   });
+  if (!app.dataset.photoOutsideBound) {
+    app.dataset.photoOutsideBound = '1';
+    document.addEventListener('pointerdown', e => {
+      if (!e.target.closest('.photo-delete-mode')) clearMode();
+    }, true);
+  }
 }
 
 function bindHold(btn, fire, holdingLabel) {
@@ -2154,15 +2186,15 @@ function bindHold(btn, fire, holdingLabel) {
 function bindDrag(app){
   const items=[...app.querySelectorAll('.plant-card[data-open], .task[data-task]')];
   items.forEach(el=>{
-    let timer=null,dragging=false,startX=0,startY=0,offX=0,offY=0,pointerId=null;
+    let timer=null,dragging=false,startX=0,startY=0,offX=0,offY=0,pointerId=null,raf=0,lastEv=null,sibRects=null;
     const parent=el.parentElement;
     const moveVisual=e=>{
-      el.style.transform='translate('+(e.clientX-startX-offX)+'px,'+(e.clientY-startY-offY)+'px) scale(1.03)';
+      el.style.transform='translate3d('+(e.clientX-startX-offX)+'px,'+(e.clientY-startY-offY)+'px,0) scale(1.03)';
     };
+    const cacheRects=()=>{ sibRects=[...parent.children].filter(x=>x!==el && (x.classList.contains('plant-card')||x.classList.contains('task'))).map(sib=>({sib,r:sib.getBoundingClientRect()})); };
     const reorder=e=>{
-      const sibs=[...parent.children].filter(x=>x!==el && (x.classList.contains('plant-card')||x.classList.contains('task')));
-      for(const sib of sibs){
-        const r=sib.getBoundingClientRect();
+      if(!sibRects) cacheRects();
+      for(const {sib,r} of sibRects){
         if(e.clientY>r.top && e.clientY<r.bottom && e.clientX>r.left && e.clientX<r.right){
           const grid=parent.classList.contains('grid');
           const after=grid ? (e.clientX-r.left)>(r.width/2) : (e.clientY-r.top)>(r.height/2);
@@ -2170,7 +2202,7 @@ function bindDrag(app){
           parent.insertBefore(el, after? sib.nextSibling : sib);
           const now=el.getBoundingClientRect();
           offX+=now.left-before.left; offY+=now.top-before.top;
-          moveVisual(e);
+          sibRects=null; moveVisual(e);
           if(navigator.vibrate) navigator.vibrate(8);
           break;
         }
@@ -2181,7 +2213,7 @@ function bindDrag(app){
       startX=e.clientX; startY=e.clientY; offX=0; offY=0; pointerId=e.pointerId;
       clearTimeout(timer);
       timer=setTimeout(()=>{
-        dragging=true; el.classList.add('dragging');
+        dragging=true; el.classList.add('dragging'); document.body.classList.add('is-dragging'); sibRects=null;
         el.style.touchAction='none';
         if(navigator.vibrate) navigator.vibrate(30);
         try{el.setPointerCapture(pointerId);}catch(_){}
@@ -2190,14 +2222,15 @@ function bindDrag(app){
     el.addEventListener('pointermove',e=>{
       if(!dragging){ if(Math.abs(e.clientX-startX)>10||Math.abs(e.clientY-startY)>10) clearTimeout(timer); return; }
       e.preventDefault();
-      moveVisual(e); reorder(e);
+      lastEv=e;
+      if(!raf) raf=requestAnimationFrame(()=>{ raf=0; if(dragging&&lastEv){ moveVisual(lastEv); reorder(lastEv); } });
     });
     el.addEventListener('touchmove',e=>{ if(dragging) e.preventDefault(); },{passive:false});
     el.addEventListener('contextmenu',e=>{ if(dragging) e.preventDefault(); });
     const end=()=>{
       clearTimeout(timer);
       if(!dragging) return;
-      dragging=false; el.classList.remove('dragging');
+      dragging=false; el.classList.remove('dragging'); document.body.classList.remove('is-dragging'); if(raf) cancelAnimationFrame(raf); raf=0; sibRects=null;
       el.style.transform=''; el.style.touchAction='';
       el.dataset.justDragged='1'; setTimeout(()=>delete el.dataset.justDragged,400);
       const ids=[...parent.children].map(x=>x.dataset.open||x.dataset.task).filter(Boolean);

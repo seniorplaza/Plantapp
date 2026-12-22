@@ -723,3 +723,16 @@ img.zoomable{cursor:zoom-in}
 
 /* v1.5.4: hecho = cuadrado, redondeado arriba-izquierda y abajo-derecha, solo check sin círculo */
 .task .corner-btn.done-btn{width:48px;min-width:48px;height:48px;min-height:48px;border-radius:18px 0 22px 0}
+
+/* v1.5.6: foto diario mantener = oscurecida + papelera centro; fuera cancela */
+.diary figure{position:relative}
+.diary figure.photo-delete-mode img{filter:brightness(.45)}
+.photo-trash{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(20,26,16,.72);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:3;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.photo-trash .micon{width:30px;height:30px;margin:0}
+#toast.has-undo{pointer-events:auto;display:flex;align-items:center;gap:14px}
+.toast-undo{border:0;background:transparent;color:#cfe3a0;font:inherit;font-weight:850;cursor:pointer;padding:2px 0}
+
+/* v1.5.6: drag fluido GPU y hub fijo intocable */
+.dragging{will-change:transform;backface-visibility:hidden}
+.bottom-nav{position:fixed!important;transform:none!important;will-change:auto}
+body.is-dragging .bottom-nav{position:fixed!important;transform:none!important}
