@@ -92,7 +92,7 @@ function loadState() {
     if (raw) {
       const s = JSON.parse(raw);
       if (s && Array.isArray(s.plants)) {
-        s.plants = s.plants.map(migratePlant);
+        s.plants = s.plants.map(migratePlant); s.plants.forEach((p,i)=>{ if(p.sortOrder==null) p.sortOrder=i; });
         s.settings = Object.assign(defaultSettings(), s.settings || {});
         try {
           const own = L.cleanPlantnetKey(localStorage.getItem(PLANTNET_KEY_STORE) || '');
@@ -135,7 +135,7 @@ function goBack() {
   }
   return false;
 }
-const alive = () => state.plants.filter(p => !p.archived);
+const alive = () => state.plants.filter(p => !p.archived).slice().sort((a,b)=>(a.sortOrder??1e9)-(b.sortOrder??1e9));
 const byId = id => state.plants.find(p => p.id === id);
 function addEvent(p, type, text) {
   p.events = p.events || [];
@@ -1713,8 +1713,55 @@ function bindHold(btn, fire, holdingLabel) {
     holding = false;
   });
 }
+
+/* Arrastrar para reordenar: orden manual fijo, nunca se mueve solo */
+function bindDrag(app){
+  const items=[...app.querySelectorAll('.plant-card[data-open], .task[data-task]')];
+  items.forEach(el=>{
+    let timer=null,dragging=false,startY=0,startX=0,parent=el.parentElement;
+    el.addEventListener('pointerdown',e=>{
+      if(e.target.closest('button') && e.target.closest('button')!==el) return;
+      startX=e.clientX; startY=e.clientY;
+      timer=setTimeout(()=>{
+        dragging=true; el.classList.add('dragging');
+        if(navigator.vibrate) navigator.vibrate(30);
+        try{el.setPointerCapture(e.pointerId);}catch(_){}
+      },350);
+    });
+    el.addEventListener('pointermove',e=>{
+      if(!dragging){ if(Math.abs(e.clientX-startX)>10||Math.abs(e.clientY-startY)>10) clearTimeout(timer); return; }
+      e.preventDefault();
+      const sibs=[...parent.children].filter(x=>x!==el && (x.classList.contains('plant-card')||x.classList.contains('task')));
+      for(const sib of sibs){
+        const r=sib.getBoundingClientRect();
+        if(e.clientY>r.top && e.clientY<r.bottom && e.clientX>r.left && e.clientX<r.right){
+          const after=(e.clientY-r.top)>(r.height/2);
+          parent.insertBefore(el, after? sib.nextSibling : sib);
+          break;
+        }
+      }
+    });
+    const end=e=>{
+      clearTimeout(timer);
+      if(!dragging) return;
+      dragging=false; el.classList.remove('dragging');
+      el.dataset.justDragged='1'; setTimeout(()=>delete el.dataset.justDragged,400);
+      const ids=[...parent.children].map(x=>x.dataset.open||x.dataset.task).filter(Boolean);
+      const ordered=alive(); let idx=0;
+      const pos=new Map(ids.map((id,i)=>[id,i]));
+      ordered.forEach(p=>{ if(pos.has(p.id)) p.sortOrder=pos.get(p.id)*10; });
+      /* plantas no visibles conservan hueco tras las visibles */
+      let base=ids.length*10;
+      ordered.forEach(p=>{ if(!pos.has(p.id) && p.sortOrder<base) p.sortOrder=base++; });
+      saveState();
+    };
+    el.addEventListener('pointerup',end);
+    el.addEventListener('pointercancel',end);
+  });
+}
 function bind(app) {
-  $$('[data-open]', app).forEach(el => el.onclick = () => navigate(view, el.dataset.open));
+  $$('[data-open]', app).forEach(el => el.onclick = () => { if(el.dataset.justDragged) return; navigate(view, el.dataset.open); });
+  bindDrag(app);
   $$('[data-water]', app).forEach(el => bindHold(el, () => waterPlant(el.dataset.water, el)));
   $$('[data-dust]', app).forEach(el => bindHold(el, () => dustPlant(el.dataset.dust, el), 'Quitando el polvo…'));
   $$('[data-add]', app).forEach(el => el.onclick = () => openForm(null));
