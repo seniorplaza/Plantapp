@@ -775,7 +775,7 @@ function esquejesHTML() {
     }).join('') + '</div>';
   }
   if (archived.length) {
-    h += '<section class="card"><h2>' + icon('favorite') + ' Esquejes archivados</h2>' +
+    h += '<div class="section-head"><h2 class="section-title">Esquejes archivados</h2></div><section class="card">' +
       archived.map(c => '<article class="task"><div class="thumb">' + cuttingImg(c) + '</div>' +
         '<div class="task-info"><h3>' + esc(c.name) + '</h3><p>' + esc((L.speciesInfo(c.species) || {}).name || '') + '</p></div>' +
         '<button class="btn secondary" data-cutting-restore="' + c.id + '">Volver</button></article>').join('') + '</section>';
