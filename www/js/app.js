@@ -1437,9 +1437,9 @@ function openForm(plant, preset) {
     '</div><small class="muted" id="f-kind-hint"></small></div>' +
     '<div class="field"><label for="f-name">Nombre</label>' +
     '<input id="f-name" value="' + esc(draft.name) + '" placeholder="Ej.: Alocasia" autocomplete="off"></div>' +
-    '<div class="field"><label id="f-species-label">Especie</label>' +
+    (isNew ? '<div class="field"><label id="f-species-label">Especie</label>' +
     '<div id="f-species-picker">' +
-    speciesPickerHTML(draft.species, 'data-species-opt', 'f-species-search', draft.artificial) + '</div></div>' +
+    speciesPickerHTML(draft.species, 'data-species-opt', 'f-species-search', draft.artificial) + '</div></div>' : '') +
     (draft.photo ? '<div class="field" id="f-photo-field"><label>Foto real</label><img class="identify-preview" src="' + draft.photo + '" alt="Foto real"><button type="button" class="btn secondary" id="f-photo-remove" style="margin-top:10px">' + trashIcon() + ' Quitar foto</button></div>' : '') +
     '<div class="field"><label for="f-location">Ubicación</label>' +
     '<input id="f-location" value="' + esc(draft.location) + '" placeholder="Ej.: Terraza" autocomplete="off"></div>' +
@@ -1486,10 +1486,10 @@ function openForm(plant, preset) {
     $('#f-kind-hint').textContent = draft.artificial
       ? 'De plástico: Plantapp solo te avisará para quitarle el polvo.'
       : 'Viva: riego, abono y demás cuidados de siempre.';
-    $('#f-species-label').textContent = draft.artificial ? 'Especie artificial' : 'Especie';
+    const sl = $('#f-species-label'); if (sl) sl.textContent = draft.artificial ? 'Especie artificial' : 'Especie';
   };
   const renderSpeciesPicker = () => {
-    const box = $('#f-species-picker', root);
+    const box = $('#f-species-picker', root); if (!box) return;
     box.innerHTML = speciesPickerHTML(draft.species, 'data-species-opt', 'f-species-search', draft.artificial);
     $$('[data-species-opt]', root).forEach(b => b.onclick = () => {
       draft.species = b.dataset.speciesOpt;
