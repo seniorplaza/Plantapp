@@ -829,3 +829,7 @@ body{min-height:100dvh;background:var(--cream)}
 .bottom-nav{padding-top:10px;padding-bottom:10px}
 .bottom-nav button{min-height:58px}
 .card h2.memory-title{margin-bottom:18px}
+
+/* v1.5.17: ficha tags-titulo-riego mucho mas juntos */
+.card.detail-hero .detail-name{margin-top:8px;margin-bottom:2px;line-height:1}
+.card.detail-hero .next-care{margin-top:2px;margin-bottom:8px}
