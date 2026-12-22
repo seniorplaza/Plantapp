@@ -1045,7 +1045,7 @@ function detailHTML() {
     '<p class="next-care">' + icon(art ? 'cleaning_services' : 'water_drop') + ' ' + esc(dueText(p)) + '</p>' +
     thirstBar(p);
   if (!p.archived && art) {
-    h += '<button class="btn block hold-btn detail-action" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">' + icon('cleaning_services') + ' Polvo quitado</span></button>' +
+    h += '<button class="btn block hold-btn detail-action" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">' + icon('cleaning_services') + ' Quitar polvo</span></button>' +
       '<p class="muted small detail-hint">Mantén pulsado hasta completar para quitarle el polvo</p>';
   } else if (!p.archived) {
     h += '<button class="btn block hold-btn detail-action" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Regar · ' + L.recommendedWaterMl(p) + ' ml</span></button>' +
@@ -1935,7 +1935,7 @@ function showRondaStep() {
     '<h2>' + esc(p.name) + (art ? ' ' + artificialBadge(p) : '') + '</h2>' +
     '<p class="muted small">' + (art ? 'Quítale el polvo de las hojas con un paño suave.' : L.recommendedWaterMl(p) + ' ml recomendados') + '</p>' +
     '<button class="btn block hold-btn" data-ronda-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">' +
-      (art ? icon('cleaning_services') + ' Polvo quitado, siguiente' : 'Regada, siguiente') + '</span></button>' +
+      (art ? icon('cleaning_services') + ' Quitar polvo, siguiente' : 'Regada, siguiente') + '</span></button>' +
     '<div class="actions"><button class="btn secondary" data-ronda-skip>Saltar</button>' +
     '<button class="btn secondary" data-ronda-end>Terminar ronda</button></div>');
   const rondaBtn = $('[data-ronda-water]', root);
