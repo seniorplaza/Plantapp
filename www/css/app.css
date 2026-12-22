@@ -757,3 +757,7 @@ body.is-dragging .bottom-nav{position:fixed!important;transform:none!important}
 .task.task-corner.leaves-v3::before{background-position:85% 35%;background-size:140% auto;transform:scaleX(-1) rotate(5deg) scale(1.12);-webkit-mask-image:linear-gradient(to left,transparent 18%,rgba(0,0,0,.35) 52%,#000 88%);mask-image:linear-gradient(to left,transparent 18%,rgba(0,0,0,.35) 52%,#000 88%)}
 .task.task-corner.leaves-v4::before{background-position:100% 0%;background-size:120% auto;transform:rotate(14deg) scale(1.18)}
 .task.task-corner.leaves-v5::before{background-position:62% 55%;background-size:175% auto;transform:scaleX(-1) rotate(-11deg) scale(1.15);-webkit-mask-image:linear-gradient(to left,transparent 18%,rgba(0,0,0,.35) 52%,#000 88%);mask-image:linear-gradient(to left,transparent 18%,rgba(0,0,0,.35) 52%,#000 88%)}
+
+/* v1.5.8: simbolito información en tag ml */
+.pill.water{cursor:pointer}
+.pill.water .water-info-icon{width:.95em;height:.95em;vertical-align:-.1em;opacity:.75}
