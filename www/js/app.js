@@ -383,7 +383,15 @@ let fitCanvas = null;
 function fitOneLine(root) {
   $$('.one-line', root || document).forEach(el => {
     el.style.fontSize = '';
-    const avail = el.clientWidth;
+    /* Ancho real disponible: el del contenedor, no el del propio elemento
+       (si se mide en un instante estrecho, encogía el nombre y se quedaba) */
+    let avail = el.clientWidth;
+    const parent = el.parentElement;
+    if (parent) {
+      const pcs = getComputedStyle(parent);
+      const parentAvail = parent.clientWidth - (parseFloat(pcs.paddingLeft) || 0) - (parseFloat(pcs.paddingRight) || 0);
+      if (parentAvail > avail) avail = parentAvail;
+    }
     if (!avail) return;
     const cs = getComputedStyle(el);
     const base = parseFloat(cs.fontSize) || 17;
@@ -391,8 +399,12 @@ function fitOneLine(root) {
     fitCanvas.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + base + 'px ' + cs.fontFamily;
     const w = fitCanvas.measureText(el.textContent).width;
     if (w > avail) {
-      const size = Math.max(8, Math.floor(base * (avail / w) * 10) / 10);
-      el.style.fontSize = size + 'px';
+      let size = Math.floor(base * (avail / w) * 10) / 10;
+      const min = parseFloat(el.dataset.fitMin) || 8;
+      /* Suelo (p. ej. 34px en el nombre de la ficha): solo baja de ahí
+         si ni a ese tamaño cabe el nombre entero */
+      if (size < min && w * (min / base) <= avail) size = min;
+      el.style.fontSize = Math.max(8, size) + 'px';
     }
   });
 }
@@ -676,7 +688,7 @@ function detailHTML() {
   if (p.photo) h += '<div class="real-photo-box"><img src="' + p.photo + '" alt="Foto real de ' + esc(p.name) + '"><span>Foto real</span></div>';
   h += '<div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' +
     waterTag(p) + artificialBadge(p) + kiraBadge(p) + '</div>' +
-    '<h2 class="detail-name one-line">' + esc(p.name) + '</h2>' +
+    '<h2 class="detail-name one-line" data-fit-min="34">' + esc(p.name) + '</h2>' +
     '<p class="next-care">' + icon(art ? 'cleaning_services' : 'water_drop') + ' ' + esc(dueText(p)) + '</p>' +
     thirstBar(p);
   if (!p.archived && art) {

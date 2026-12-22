@@ -500,3 +500,6 @@ main{padding:24px 20px 16px}
 .fact{box-shadow:none}
 /* v1.3.5: aire entre jardín de recuerdos/Borrar y Simular días */
 .archive-actions{margin:24px 0;gap:16px}
+
+/* v1.3.6: nombre de la ficha grande de verdad */
+.card.detail-hero .detail-name{font-size:48px}
