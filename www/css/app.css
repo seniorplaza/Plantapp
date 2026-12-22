@@ -836,3 +836,10 @@ body{min-height:100dvh;background:var(--cream)}
 
 /* v1.5.19: nombre esqueje guarderia en DM Serif como titulos de planta */
 .nursery-card b{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:21px;line-height:1.15;letter-spacing:0}
+
+/* v1.5.19: hojas solo a la derecha en todas las variantes, izquierda invisible (mascara v3/v5 estaba invertida) */
+.task.task-corner.leaves-v0::before,.task.task-corner.leaves-v1::before,.task.task-corner.leaves-v2::before,.task.task-corner.leaves-v3::before,.task.task-corner.leaves-v4::before,.task.task-corner.leaves-v5::before{
+  background-size:cover!important;background-position:right center!important;transform:none!important;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,transparent 48%,rgba(0,0,0,.55) 74%,#000 94%)!important;
+  mask-image:linear-gradient(to right,transparent 0,transparent 48%,rgba(0,0,0,.55) 74%,#000 94%)!important;
+}
