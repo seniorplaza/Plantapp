@@ -175,7 +175,7 @@ assert.equal(L.thirst(art, '2027-01-04'), 100);
 assert.equal(L.phase({ ...art, simDays: 14 }, '2026-12-21'), 'decaida', 'simular polvo +14');
 assert.equal(L.careDueText(art, '2027-01-04'), 'Toca quitar el polvo hoy');
 assert.equal(L.careDueText(art, '2027-01-06'), 'Polvo con 2 días de retraso');
-assert.equal(L.careDueText(art, '2027-01-03'), 'Quitar el polvo mañana');
+assert.equal(L.careDueText(art, '2027-01-03'), 'Polvo mañana');
 assert.equal(L.careDueText({ freq: 7, lastWatered: '2026-12-21', seasonal: false }, '2026-12-28'), 'Toca regar hoy');
 /* Nada vivo aplica a la artificial */
 assert.deepEqual(L.dueTasks(art, '2026-12-21'), [], 'sin abono ni tareas vivas');

@@ -292,8 +292,8 @@
     if (isArtificial(plant)) {
       if (d < 0) return 'Polvo con ' + (-d) + (d === -1 ? ' día' : ' días') + ' de retraso';
       if (d === 0) return 'Toca quitar el polvo hoy';
-      if (d === 1) return 'Quitar el polvo mañana';
-      return 'Quitar el polvo en ' + d + ' días';
+      if (d === 1) return 'Polvo mañana';
+      return 'Polvo en ' + d + ' días';
     }
     if (d < 0) return 'Riego con ' + (-d) + (d === -1 ? ' día' : ' días') + ' de retraso';
     if (d === 0) return 'Toca regar hoy';
