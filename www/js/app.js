@@ -571,9 +571,9 @@ function hoyHTML() {
         '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + '</div>' +
         '<h3 class="one-line" style="margin-top:7px">' + esc(p.name) + '</h3>' +
         '<p>' + (done ? (art ? 'Polvo quitado hoy' : 'Regada hoy') : [esc(p.location || ''), dueText(p)].filter(Boolean).join(' · ')) + '</p>' + thirstBar(p) + '</div>' +
-        (done ? '<button class="btn corner-btn done-btn" data-undo-care="' + p.id + '" title="Ya hecho hoy. Pulsa para deshacer" aria-label="' + (art ? 'Polvo ya quitado hoy' : 'Riego ya hecho hoy') + '. Pulsa para deshacer">' + icon('check_circle') + '</button>'
+        (done ? '<button class="btn corner-btn done-btn" data-undo-care="' + p.id + '" title="Ya hecho hoy. Pulsa para deshacer" aria-label="' + (art ? 'Polvo ya quitado hoy' : 'Riego ya hecho hoy') + '. Pulsa para deshacer">' + icon('check') + '</button>'
           : art ? '<button class="btn hold-btn corner-btn" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Limpiar</span></button>'
-          : '<button class="btn hold-btn corner-btn" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Riego</span></button>') +
+          : '<button class="btn hold-btn corner-btn" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Regar</span></button>') +
         '</article>';
     }).join('');
   }
