@@ -507,10 +507,10 @@ function hoyHTML() {
         '<div class="thumb">' + plantImg(p, ph) + '</div>' +
         '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + kiraBadge(p) + '</div>' +
         '<h3 class="one-line" style="margin-top:7px">' + esc(p.name) + '</h3>' +
-        '<p>' + esc(p.location || '') + ' · ' + (done ? (art ? 'Polvo quitado hoy' : 'Regada hoy') : dueText(p)) + '</p>' + thirstBar(p) + '</div>' +
-        (done ? '<button class="btn" disabled>' + (art ? 'Polvo quitado' : 'Regada') + '</button>'
-          : art ? '<button class="btn hold-btn" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">' + icon('cleaning_services') + ' Polvo quitado</span></button>'
-          : '<button class="btn hold-btn" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Regada</span></button>') +
+        '<p>' + (done ? (art ? 'Polvo quitado hoy' : 'Regada hoy') : [esc(p.location || ''), dueText(p)].filter(Boolean).join(' · ')) + '</p>' + thirstBar(p) + '</div>' +
+        (done ? '<button class="btn corner-btn" disabled>' + (art ? 'Polvo quitado' : 'Regada') + '</button>'
+          : art ? '<button class="btn hold-btn corner-btn" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">' + icon('cleaning_services') + ' Polvo quitado</span></button>'
+          : '<button class="btn hold-btn corner-btn" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Regada</span></button>') +
         '</article>';
     }).join('');
   }

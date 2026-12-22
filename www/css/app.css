@@ -273,3 +273,8 @@ button,input,select,textarea{font-family:inherit}
 .plantas-head{gap:10px}
 
 .plant-card,.task{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
+/* v1.2.8: botón regar/polvo embebido en esquina inferior derecha de la tarjeta Hoy */
+.task{position:relative;overflow:hidden;padding-bottom:58px}
+.task .corner-btn{position:absolute;right:0;bottom:0;border-radius:18px 0 22px 0;padding:13px 22px;min-height:46px}
+.task .corner-btn:disabled{opacity:.75}
