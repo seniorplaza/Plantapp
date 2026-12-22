@@ -119,6 +119,8 @@ function navigate(nextView, nextDetail) {
   render();
 }
 function goBack() {
+  const dialog = $('#dialogRoot');
+  if (dialog && dialog.innerHTML) { closeAppDialog(); return true; }
   const modal = $('#modalRoot');
   if (modal && modal.innerHTML) { closeModal(); return true; }
   if (navHistory.length > 1) {
@@ -529,9 +531,9 @@ function plantasHTML() {
       '<button class="chip' + (filterKind === o[0] ? ' active' : '') + '" data-filter-kind="' + o[0] + '">' + o[1] + '</button>').join('') +
     '</div></div>' +
     '<div class="filters-group"><span>Estancia</span><div class="row wrap">' +
-    '<select id="f-loc" class="chip-select" aria-label="Estancia"><option value="todas">Todas las estancias</option>' +
-    locs.map(l => '<option' + (filterLoc === l ? ' selected' : '') + ' value="' + esc(l) + '">' + esc(l) + '</option>').join('') +
-    '</select></div></div>' +
+    [['todas', 'Todas las estancias']].concat(locs.map(l => [l, l])).map(o =>
+      '<button type="button" class="chip' + (filterLoc === o[0] ? ' active' : '') + '" data-filter-loc="' + esc(o[0]) + '">' + esc(o[1]) + '</button>').join('') +
+    '</div></div>' +
     '<div class="filters-group"><span>Vista</span><div class="row wrap">' +
     '<button class="chip' + (plantasMode === 'rejilla' ? ' active' : '') + '" data-mode="rejilla">' + icon('grid_view') + ' Rejilla</button>' +
     '<button class="chip' + (plantasMode === 'plano' ? ' active' : '') + '" data-mode="plano">' + icon('home') + ' Plano de casa</button>' +
@@ -913,6 +915,114 @@ function openModal(html) {
   return root;
 }
 function closeModal() { stopLiveIdentify(); $('#modalRoot').innerHTML = ''; }
+/* ---------- Diálogos propios (nada de menús nativos) ---------- */
+let dialogSettle = null;
+let dialogCancelValue = null;
+function closeAppDialog() {
+  const settle = dialogSettle;
+  dialogSettle = null;
+  const root = $('#dialogRoot');
+  if (root) root.innerHTML = '';
+  if (settle) settle(dialogCancelValue);
+}
+function finishAppDialog(value) {
+  const settle = dialogSettle;
+  dialogSettle = null;
+  const root = $('#dialogRoot');
+  if (root) root.innerHTML = '';
+  if (settle) settle(value);
+}
+function appDialog(opts) {
+  const o = opts || {};
+  dialogCancelValue = o.cancelValue === undefined ? false : o.cancelValue;
+  return new Promise(resolve => {
+    dialogSettle = resolve;
+    const root = $('#dialogRoot');
+    root.innerHTML =
+      '<div class="dialog-back"><section class="app-dialog" role="dialog" aria-modal="true" aria-label="' + esc(o.title || 'Plantapp') + '">' +
+      '<div class="dialog-icon">' + icon(o.icon || 'local_florist') + '</div>' +
+      '<h2>' + esc(o.title || 'Plantapp') + '</h2>' +
+      (o.message ? '<p class="dialog-message">' + esc(o.message) + '</p>' : '') +
+      (o.input ? '<label class="dialog-field"><span>' + esc(o.inputLabel || 'Texto') + '</span>' +
+        '<textarea id="dialog-input" rows="3" placeholder="' + esc(o.placeholder || '') + '">' + esc(o.initialValue || '') + '</textarea></label>' : '') +
+      '<div class="dialog-actions">' +
+      '<button type="button" class="btn secondary" data-dialog-cancel>' + esc(o.cancelText || 'Cancelar') + '</button>' +
+      '<button type="button" class="btn" data-dialog-confirm>' + esc(o.confirmText || 'Aceptar') + '</button>' +
+      '</div></section></div>';
+    $('.dialog-back', root).addEventListener('click', e => {
+      if (e.target.classList.contains('dialog-back')) closeAppDialog();
+    });
+    $('[data-dialog-cancel]', root).onclick = closeAppDialog;
+    $('[data-dialog-confirm]', root).onclick = () => {
+      const input = $('#dialog-input', root);
+      finishAppDialog(input ? input.value : true);
+    };
+  });
+}
+function appConfirm(title, message, confirmText, iconName) {
+  return appDialog({ title, message, confirmText: confirmText || 'Aceptar', icon: iconName || 'warning', cancelValue: false });
+}
+function formatLongDate(iso) {
+  const d = new Date(String(iso || todayISO()) + 'T12:00:00');
+  if (isNaN(d)) return String(iso || '');
+  return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+function appDateDialog(initialISO) {
+  dialogCancelValue = null;
+  const initial = new Date(String(initialISO || todayISO()) + 'T12:00:00');
+  let cursor = new Date(initial.getFullYear(), initial.getMonth(), 1, 12);
+  let selected = L.toISODate(initial);
+  return new Promise(resolve => {
+    dialogSettle = resolve;
+    const root = $('#dialogRoot');
+    const paint = () => {
+      const year = cursor.getFullYear(), month = cursor.getMonth();
+      const first = new Date(year, month, 1, 12);
+      const startOffset = (first.getDay() + 6) % 7;
+      const days = new Date(year, month + 1, 0).getDate();
+      const monthName = cursor.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+      let cells = '';
+      for (let i = 0; i < startOffset; i++) cells += '<span></span>';
+      for (let day = 1; day <= days; day++) {
+        const iso = L.toISODate(new Date(year, month, day, 12));
+        cells += '<button type="button" class="date-day' + (iso === selected ? ' selected' : '') +
+          (iso === todayISO() ? ' today' : '') + '" data-date-day="' + iso + '">' + day + '</button>';
+      }
+      root.innerHTML =
+        '<div class="dialog-back"><section class="app-dialog date-dialog" role="dialog" aria-modal="true" aria-label="Fecha de llegada">' +
+        '<div class="dialog-icon">' + icon('cake') + '</div><h2>Fecha de llegada</h2>' +
+        '<div class="date-head"><button type="button" class="date-nav" data-date-prev aria-label="Mes anterior">‹</button>' +
+        '<strong>' + esc(monthName.charAt(0).toUpperCase() + monthName.slice(1)) + '</strong>' +
+        '<button type="button" class="date-nav" data-date-next aria-label="Mes siguiente">›</button></div>' +
+        '<div class="date-week"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>' +
+        '<div class="date-grid">' + cells + '</div>' +
+        '<p class="dialog-message date-selected">' + esc(formatLongDate(selected)) + '</p>' +
+        '<div class="dialog-actions"><button type="button" class="btn secondary" data-dialog-cancel>Cancelar</button>' +
+        '<button type="button" class="btn" data-dialog-confirm>Elegir fecha</button></div></section></div>';
+      $('.dialog-back', root).addEventListener('click', e => {
+        if (e.target.classList.contains('dialog-back')) closeAppDialog();
+      });
+      $('[data-dialog-cancel]', root).onclick = closeAppDialog;
+      $('[data-dialog-confirm]', root).onclick = () => finishAppDialog(selected);
+      $('[data-date-prev]', root).onclick = () => { cursor = new Date(year, month - 1, 1, 12); paint(); };
+      $('[data-date-next]', root).onclick = () => { cursor = new Date(year, month + 1, 1, 12); paint(); };
+      $$('[data-date-day]', root).forEach(b => b.onclick = () => { selected = b.dataset.dateDay; paint(); });
+    };
+    paint();
+  });
+}
+function bindChoiceChips(root, onChange) {
+  $$('[data-choice-for]', root).forEach(btn => btn.onclick = () => {
+    const input = $('#' + btn.dataset.choiceFor, root);
+    if (input) input.value = btn.dataset.choiceValue;
+    $$('[data-choice-for="' + btn.dataset.choiceFor + '"]', root).forEach(x => {
+      const on = x === btn;
+      x.classList.toggle('active', on);
+      x.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    if (onChange) onChange();
+  });
+}
 function openForm(plant, preset) {
   const isNew = !plant;
   const draft = Object.assign({ name: '', species: 'monstera', location: '', freq: L.SPECIES.monstera.freq, water: '',
@@ -958,14 +1068,17 @@ function openForm(plant, preset) {
     '<div class="field" data-artificial-only><label for="f-dust-freq">' + icon('cleaning_services') + ' Quitar el polvo cada (días)</label>' +
     '<input id="f-dust-freq" type="number" min="1" max="90" inputmode="numeric" value="' + draft.dustFreq + '">' +
     '<small class="muted">Su único cuidado: un paño suave por las hojas de plástico. Sin riego ni abono.</small></div>' +
-    '<div class="field"><label for="f-pot">Tamaño de maceta</label><select id="f-pot">' +
+    '<div class="field"><label>Tamaño de maceta</label><input type="hidden" id="f-pot" value="' + esc(draft.potSize || 'mediana') + '">' +
+    '<div class="row wrap choice-chips" role="radiogroup" aria-label="Tamaño de maceta">' +
     [['pequena', 'Pequeña'], ['mediana', 'Mediana'], ['grande', 'Grande']].map(o =>
-      '<option value="' + o[0] + '"' + (draft.potSize === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
-    '</select><small class="muted" id="f-water-hint"></small></div>' +
+      '<button type="button" class="chip' + (draft.potSize === o[0] ? ' active' : '') + '" data-choice-for="f-pot" data-choice-value="' + o[0] + '" role="radio" aria-checked="' + (draft.potSize === o[0]) + '">' + o[1] + '</button>').join('') +
+    '</div><small class="muted" id="f-water-hint"></small></div>' +
     '<div class="field" data-real-only><label for="f-water">Cantidad de agua (opcional, si no, la recomendada)</label>' +
     '<input id="f-water" value="' + esc(draft.water) + '" placeholder="Ej.: 500 ml" autocomplete="off"></div>' +
-    '<div class="field"><label for="f-arrived">Fecha de llegada (su cumpleaños)</label>' +
-    '<input id="f-arrived" type="date" value="' + esc(draft.arrivedAt || todayISO()) + '"></div>' +
+    '<div class="field"><label>Fecha de llegada (su cumpleaños)</label>' +
+    '<input type="hidden" id="f-arrived" value="' + esc(draft.arrivedAt || todayISO()) + '">' +
+    '<button type="button" class="date-choice" id="f-arrived-btn">' + icon('cake') +
+    '<span id="f-arrived-label">' + esc(formatLongDate(draft.arrivedAt || todayISO())) + '</span>' + icon('expand_more', 'chev') + '</button></div>' +
     '<div class="field"><label for="f-origin">Origen (de dónde vino, quién la regaló…)</label>' +
     '<input id="f-origin" value="' + esc(draft.origin || '') + '" autocomplete="off"></div>' +
     '<div class="field"><label for="f-price">Precio (opcional)</label>' +
@@ -1031,7 +1144,13 @@ function openForm(plant, preset) {
   };
   $('#f-dust-freq').oninput = hint;
   applyKind();
-  $('#f-pot').onchange = hint;
+  bindChoiceChips(root, hint);
+  $('#f-arrived-btn', root).onclick = async () => {
+    const picked = await appDateDialog($('#f-arrived', root).value || todayISO());
+    if (!picked) return;
+    $('#f-arrived', root).value = picked;
+    $('#f-arrived-label', root).textContent = formatLongDate(picked);
+  };
   $('#f-cancel').onclick = closeModal;
   const idBtn = $('[data-identify]', root);
   if (idBtn) idBtn.onclick = () => {
@@ -1266,15 +1385,17 @@ function openIdentify(onPick) {
     '<button class="btn secondary" id="id-close">Cerrar</button></div>' +
     '<div id="id-results"></div>' +
     '<h3 class="id-subtitle">O con una foto</h3>' +
-    '<div class="field"><label for="id-organ">Parte de la planta</label><select id="id-organ">' +
-    '<option value="auto">Automático</option><option value="leaf">Hoja</option>' +
-    '<option value="flower">Flor</option><option value="fruit">Fruto</option>' +
-    '<option value="bark">Corteza / tronco</option></select></div>' +
+    '<div class="field"><label>Parte de la planta</label><input type="hidden" id="id-organ" value="auto">' +
+    '<div class="row wrap choice-chips" role="radiogroup" aria-label="Parte de la planta">' +
+    [['auto', 'Automático'], ['leaf', 'Hoja'], ['flower', 'Flor'], ['fruit', 'Fruto'], ['bark', 'Corteza / tronco']].map(o =>
+      '<button type="button" class="chip' + (o[0] === 'auto' ? ' active' : '') + '" data-choice-for="id-organ" data-choice-value="' + o[0] + '" role="radio" aria-checked="' + (o[0] === 'auto') + '">' + o[1] + '</button>').join('') +
+    '</div></div>' +
     '<div class="row wrap">' +
     '<label class="btn secondary file-label">' + icon('photo_camera') + ' Hacer foto<input type="file" accept="image/*" capture="environment" id="id-photo-cam" hidden></label>' +
     '<label class="btn secondary file-label">' + icon('photo_library') + ' De la galería<input type="file" accept="image/*" id="id-photo-gal" hidden></label></div>' +
     '<div id="id-preview" style="margin:12px 0"></div>' +
     comparatorHTML());
+  bindChoiceChips(root);
   bindComparator(root, onPick);
   const status = txt => { const el = $('#id-status', root); if (el) el.textContent = txt; };
   const showResults = (results, photo, heading) => {
@@ -1703,9 +1824,11 @@ function bind(app) {
   const edit = $('[data-edit]', app);
   if (edit) edit.onclick = () => openForm(byId(edit.dataset.edit));
   const del = $('[data-delete]', app);
-  if (del) del.onclick = () => {
+  if (del) del.onclick = async () => {
     const p = byId(del.dataset.delete);
-    if (p && confirm('¿Borrar ' + p.name + ' del todo? Si solo ya no está, mejor guárdala en el jardín de recuerdos.')) {
+    if (p && await appConfirm('Borrar ' + p.name,
+      'Se borrará del todo. Si solo ya no está, mejor guárdala en el jardín de recuerdos.',
+      'Borrar planta', 'warning')) {
       state.plants = state.plants.filter(x => x.id !== p.id);
       detailId = null; navHistory = [{ view, detailId: null }];
       saveState(); rescheduleNotifications(false); render();
@@ -1744,8 +1867,7 @@ function bind(app) {
   };
   $$('[data-filter-phase]', app).forEach(el => el.onclick = () => { filterPhase = el.dataset.filterPhase; render(true); });
   $$('[data-filter-kind]', app).forEach(el => el.onclick = () => { filterKind = el.dataset.filterKind; render(true); });
-  const locSel = $('#f-loc', app);
-  if (locSel) locSel.onchange = () => { filterLoc = locSel.value; render(true); };
+  $$('[data-filter-loc]', app).forEach(el => el.onclick = () => { filterLoc = el.dataset.filterLoc; render(true); });
   $$('[data-mode]', app).forEach(el => el.onclick = () => { plantasMode = el.dataset.mode; render(true); });
   const idBtn = $('[data-identify]', app);
   if (idBtn) idBtn.onclick = () => openIdentify(null);
@@ -1783,9 +1905,14 @@ function bind(app) {
     });
   });
   const archive = $('[data-archive]', app);
-  if (archive) archive.onclick = () => {
+  if (archive) archive.onclick = async () => {
     const p = byId(archive.dataset.archive);
-    const note = prompt('Un recuerdo para ' + p.name + ' (opcional):', p.memoryNote || '');
+    const note = await appDialog({
+      title: 'Jardín de recuerdos', icon: 'favorite',
+      message: 'Guarda un recuerdo de ' + p.name + ' (opcional).',
+      input: true, inputLabel: 'Recuerdo', placeholder: 'Ej.: La trajo la abuela en primavera…',
+      initialValue: p.memoryNote || '', confirmText: 'Guardar recuerdo', cancelValue: null
+    });
     if (note === null) return;
     p.archived = true; p.archivedAt = todayISO(); p.memoryNote = note;
     addEvent(p, 'nota', 'Guardada en el jardín de recuerdos');
@@ -1813,11 +1940,13 @@ function bind(app) {
   if (imp) imp.onchange = () => {
     const f = imp.files[0]; if (!f) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const data = JSON.parse(reader.result);
         if (!data || !Array.isArray(data.plants)) throw new Error('formato');
-        if (!confirm('Importar ' + data.plants.length + ' plantas? Sustituirá los datos actuales.')) return;
+        if (!await appConfirm('Importar copia',
+          'Se importarán ' + data.plants.length + ' plantas y sustituirán los datos actuales.',
+          'Importar copia', 'save')) { imp.value = ''; return; }
         const keepKey = state.settings.plantnetKey || '';
         state = data;
         state.plants = state.plants.map(migratePlant);
