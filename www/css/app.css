@@ -851,3 +851,10 @@ body{min-height:100dvh;background:var(--cream)}
 /* v1.5.22: textos no seleccionables (salvo campos de escritura) */
 body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+
+/* v1.5.23: campo Editar nombre cristal como Jardin de recuerdos, cajas mas bajas en ambos */
+.dialog-field input,.dialog-field textarea{box-sizing:border-box;width:100%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.45);border-radius:16px;color:#fff;font:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.35);outline:none}
+.dialog-field input{height:48px;padding:10px 14px}
+.dialog-field textarea{height:76px;min-height:76px;padding:11px 14px;resize:none}
+.dialog-field input::placeholder{color:rgba(255,255,255,.62)}
+.dialog-field input:focus{border-color:rgba(255,255,255,.85);box-shadow:0 0 0 3px rgba(255,255,255,.22)}
