@@ -823,3 +823,9 @@ body{min-height:100dvh;background:var(--cream)}
 .task.task-corner.leaves-v0::before,.task.task-corner.leaves-v1::before,.task.task-corner.leaves-v2::before,.task.task-corner.leaves-v3::before,.task.task-corner.leaves-v4::before,.task.task-corner.leaves-v5::before{background-position:right center!important;transform:none!important}
 /* v1.5.14: espacio tags-titulo ficha, punto medio */
 .card.detail-hero .detail-name{margin-top:22px}
+
+/* v1.5.15: boton ficha un pelin mas clarito; hub un pelin mas alto; titulo recuerdos con margen */
+:root{--olive-grad:linear-gradient(135deg,#68853a,#486026)}
+.bottom-nav{padding-top:10px;padding-bottom:10px}
+.bottom-nav button{min-height:58px}
+.memory-title{margin-bottom:18px}
