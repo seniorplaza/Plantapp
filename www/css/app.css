@@ -787,3 +787,11 @@ body.is-dragging .bottom-nav{position:fixed!important;transform:none!important}
 .task.task-corner.leaves-v5::before{background-position:84% 42%;background-size:185% auto;transform:scaleX(-1)}
 /* v1.5.11: tic/Regar-Limpiar flush esquina inferior derecha, sin flotar */
 .task.task-corner>.corner-btn{position:absolute!important;right:0!important;bottom:0!important;margin:0!important;z-index:2}
+/* v1.5.11: 6 variantes banner reales, sutiles, rotando sin repetir */
+.task.task-corner::before{opacity:.20;background-size:cover;background-position:right center;transform:none}
+.task.task-corner.leaves-v0::before{background-image:url('../img/banner-v0.webp')}
+.task.task-corner.leaves-v1::before{background-image:url('../img/banner-v1.webp')}
+.task.task-corner.leaves-v2::before{background-image:url('../img/banner-v2.webp')}
+.task.task-corner.leaves-v3::before{background-image:url('../img/banner-v3.webp')}
+.task.task-corner.leaves-v4::before{background-image:url('../img/banner-v4.webp')}
+.task.task-corner.leaves-v5::before{background-image:url('../img/banner-v5.webp')}
