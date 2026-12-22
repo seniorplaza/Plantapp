@@ -736,3 +736,15 @@ img.zoomable{cursor:zoom-in}
 .dragging{will-change:transform;backface-visibility:hidden}
 .bottom-nav{position:fixed!important;transform:none!important;will-change:auto}
 body.is-dragging .bottom-nav{position:fixed!important;transform:none!important}
+
+/* v1.5.6: tarjetas Hoy con hojas del banner, degradado derecha visible a izquierda invisible */
+.task.task-corner{position:relative;overflow:hidden;isolation:isolate}
+.task.task-corner::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:url('../img/header-leaves.webp') right center/cover no-repeat;
+  opacity:.38;
+  -webkit-mask-image:linear-gradient(to right,transparent 18%,rgba(0,0,0,.35) 52%,#000 88%);
+  mask-image:linear-gradient(to right,transparent 18%,rgba(0,0,0,.35) 52%,#000 88%);
+}
+.task.task-corner>*{position:relative;z-index:1}
+.task.task-corner .corner-btn{z-index:2}
