@@ -976,7 +976,6 @@ function detailHTML() {
   let h = '<button class="back" data-back>‹ Volver</button>' +
     '<section class="card detail-hero">' +
     '<div class="detail-img" data-detail-img>' + plantImg(p, ph, 'img-fade', true) + '</div>';
-  if (p.photo) h += '<div class="real-photo-box"><img class="zoomable" data-photo-kind="real" data-photo-owner="' + p.id + '" src="' + p.photo + '" alt="Foto real de ' + esc(p.name) + '"><span>Foto real</span></div>';
   h += '<div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' +
     waterTag(p) + artificialBadge(p) + '</div>' +
     '<h2 class="detail-name one-line" data-fit-min="34">' + esc(p.name) + '</h2>' +
@@ -2015,24 +2014,44 @@ function readPhoto(file, cb, maxSide) {
 
 /* Foto subida a pantalla completa: cierra tocando fuera, arrastrando
    hacia abajo o con el botón atrás (va en modalRoot, goBack lo cierra) */
-function openPhotoViewer(src) {
+function openPhotoViewer(src, gallery, index) {
+  const list = (gallery && gallery.length) ? gallery : [src];
+  let i = Math.max(0, Math.min(index || 0, list.length - 1));
   const root = $('#modalRoot');
-  root.innerHTML = '<div class="photo-viewer"><img src="' + src + '" alt="Foto a pantalla completa"></div>';
-  const box = $('.photo-viewer', root), img = $('img', box);
+  root.innerHTML = '<div class="photo-viewer"><img alt="Foto a pantalla completa">' +
+    (list.length > 1 ? '<span class="photo-count"></span>' : '') + '</div>';
+  const box = $('.photo-viewer', root), img = $('img', box), count = $('.photo-count', box);
+  const show = () => { img.src = list[i]; img.style.transform = ''; box.style.background = '';
+    if (count) count.textContent = (i + 1) + ' / ' + list.length; };
+  show();
   box.addEventListener('click', e => { if (e.target === box) closeModal(); });
-  let startY = null, dy = 0;
-  img.addEventListener('pointerdown', e => { startY = e.clientY; dy = 0; img.setPointerCapture(e.pointerId); });
+  let sx = null, sy = 0, dx = 0, dy = 0, axis = null;
+  img.addEventListener('pointerdown', e => {
+    sx = e.clientX; sy = e.clientY; dx = 0; dy = 0; axis = null;
+    img.setPointerCapture(e.pointerId);
+  });
   img.addEventListener('pointermove', e => {
-    if (startY === null) return;
-    dy = Math.max(0, e.clientY - startY);
-    img.style.transform = 'translateY(' + dy + 'px)';
-    box.style.background = 'rgba(10,14,8,' + Math.max(0.35, 0.96 - dy / 400) + ')';
+    if (sx === null) return;
+    dx = e.clientX - sx; dy = e.clientY - sy;
+    if (!axis && (Math.abs(dx) > 12 || Math.abs(dy) > 12))
+      axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; /* eje dominante: no se confunden */
+    if (axis === 'y') {
+      const down = Math.max(0, dy);
+      img.style.transform = 'translateY(' + down + 'px)';
+      box.style.background = 'rgba(10,14,8,' + Math.max(0.35, 0.96 - down / 400) + ')';
+    } else if (axis === 'x') {
+      img.style.transform = 'translateX(' + dx + 'px)';
+    }
   });
   const end = () => {
-    if (startY === null) return;
-    startY = null;
-    if (dy > 110) closeModal();
-    else { img.style.transform = ''; box.style.background = ''; }
+    if (sx === null) return;
+    const wasAxis = axis; sx = null; axis = null;
+    if (wasAxis === 'y' && dy > 110) { closeModal(); return; }
+    if (wasAxis === 'x' && Math.abs(dx) > 60) {
+      const next = dx < 0 ? i + 1 : i - 1;
+      if (next >= 0 && next < list.length) { i = next; show(); return; }
+    }
+    img.style.transform = ''; box.style.background = '';
   };
   img.addEventListener('pointerup', end);
   img.addEventListener('pointercancel', end);
@@ -2066,7 +2085,11 @@ function bindPhotoGestures(app) {
     el.onclick = e => {
       e.stopPropagation();
       if (longPressed) { longPressed = false; return; }
-      if (el.src) openPhotoViewer(el.src);
+      if (el.src) {
+        const diary = el.closest('.diary');
+        const imgs = diary ? [...diary.querySelectorAll('img.zoomable')] : [el];
+        openPhotoViewer(el.src, imgs.map(x => x.src), imgs.indexOf(el));
+      }
     };
   });
 }

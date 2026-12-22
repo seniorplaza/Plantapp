@@ -712,3 +712,4 @@ img.zoomable{cursor:zoom-in}
 .dialog-field{margin-bottom:14px}
 .dialog-actions{gap:10px}
 .dialog-actions .btn{min-height:54px;font-size:16px}
+.photo-count{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);color:#fff;font-weight:700;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px}
