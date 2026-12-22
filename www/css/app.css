@@ -843,3 +843,6 @@ body{min-height:100dvh;background:var(--cream)}
   -webkit-mask-image:linear-gradient(to right,transparent 0,transparent 48%,rgba(0,0,0,.55) 74%,#000 94%)!important;
   mask-image:linear-gradient(to right,transparent 0,transparent 48%,rgba(0,0,0,.55) 74%,#000 94%)!important;
 }
+
+/* v1.5.20: iconos hub un poco mas grandes (hub mas alto) */
+.bottom-nav button .nav-icon{width:36px;height:36px}
