@@ -177,17 +177,17 @@ const art = { artificial: true, species: 'orquidea-blanca', location: 'Salón', 
 assert.equal(L.isArtificial(art), true);
 assert.equal(L.effectiveFreq(art, '2026-12-21'), 14, 'sin ajuste estacional: polvo cada 14');
 assert.equal(L.phase(art, '2026-12-21'), 'sana');
-assert.equal(L.phaseLabel(art, L.phase(art, '2026-12-21')), 'Limpia');
+assert.equal(L.phaseLabel(art, L.phase(art, '2026-12-21')), 'LIMPIA');
 assert.equal(L.phase(art, '2027-01-03'), 'sana', 'día 13 aún limpia');
 assert.equal(L.phase(art, '2027-01-04'), 'decaida', 'día 14 toca polvo');
-assert.equal(L.phaseLabel(art, 'decaida'), 'Con polvo');
+assert.equal(L.phaseLabel(art, 'decaida'), 'CON POLVO');
 assert.equal(L.phase(art, '2027-01-17'), 'decaida', 'día 27 con polvo');
 /* DOS estados solo: ni al doble ni a diez veces hay tercer estado */
 assert.equal(L.phase(art, '2027-01-18'), 'decaida', 'día 28 = 2x, sigue con polvo');
 assert.equal(L.phase(art, '2027-05-11'), 'decaida', 'día 141 = 10x, sigue con polvo');
 assert.equal(L.phase({ ...art, simDays: 365 }, '2026-12-21'), 'decaida', 'simular +365 sin limpiar: con polvo');
-assert.equal(L.phaseLabel(art, 'muerta'), 'Con polvo', 'clave heredada se lee con polvo');
-assert.deepEqual(Object.values(L.DUST_PHASE_LABELS), ['Limpia', 'Con polvo'], 'dos etiquetas solo');
+assert.equal(L.phaseLabel(art, 'muerta'), 'CON POLVO', 'clave heredada se lee con polvo');
+assert.deepEqual(Object.values(L.DUST_PHASE_LABELS), ['LIMPIA', 'CON POLVO'], 'dos etiquetas solo');
 assert.equal(L.phaseLabel({ artificial: false }, 'muerta'), 'MUERTA', 'real conserva etiquetas');
 assert.equal(L.dueIn(art, '2026-12-21'), 14);
 assert.equal(L.dueDate(art, '2026-12-21'), '2027-01-04');
@@ -275,9 +275,9 @@ Object.keys(ART).forEach(slug => {
     const mig = L.migrateArtificialFields(
       { species: slug, artificial: flag, arrivedAt: '2026-12-21' }, '2026-12-21');
     assert.equal(mig.artificial, true, slug + ' obliga a artificial');
-    assert.equal(L.phaseLabel(mig, L.phase(mig, '2026-12-21')), 'Limpia');
+    assert.equal(L.phaseLabel(mig, L.phase(mig, '2026-12-21')), 'LIMPIA');
     assert.equal(L.phase(mig, '2027-06-21'), 'decaida', 'medio año sin limpiar: con polvo, no muerta');
-    assert.equal(L.phaseLabel(mig, 'decaida'), 'Con polvo');
+    assert.equal(L.phaseLabel(mig, 'decaida'), 'CON POLVO');
     assert.equal(L.recommendedWaterMl(mig), 0);
     assert.equal(L.flowerCountdown(mig, '2026-12-21'), null);
     assert.deepEqual(L.dueTasks(mig, '2027-06-21'), [], 'sin tareas vivas');

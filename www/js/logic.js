@@ -263,7 +263,7 @@
   const DEFAULT_DUST_FREQ = 14;
   const DUST_TASK = { name: 'Quitar el polvo', icon: 'cleaning_services', defaultFreq: DEFAULT_DUST_FREQ };
   const PHASE_LABELS = { sana: 'SANA', decaida: 'DECAÍDA', muerta: 'MUERTA' };
-  const DUST_PHASE_LABELS = { sana: 'Limpia', decaida: 'Con polvo' };
+  const DUST_PHASE_LABELS = { sana: 'LIMPIA', decaida: 'CON POLVO' };
   function isArtificial(plant) { return !!(plant && plant.artificial); }
   function clampFreq(v, fallback) {
     const n = parseInt(v, 10);
