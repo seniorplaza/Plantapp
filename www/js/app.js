@@ -1779,7 +1779,6 @@ function bind(app) {
     saveState(); render(true);
     toast(alive().some(x => !L.isArtificial(x)) ? 'Agua del acuario cambiada. A regar con ella.' : 'Agua del acuario cambiada.');
   };
-  if (wc) wc.onclick = openWeatherCity;
   /* Plantas: buscar/filtrar/plano/identificar */
   const filtersToggle = $('[data-filters-toggle]', app);
   if (filtersToggle) filtersToggle.onclick = () => {

@@ -268,7 +268,7 @@ button,input,select,textarea{font-family:inherit}
 .task{gap:10px}
 .task .thumb{flex-basis:72px;width:72px}
 .task .btn{flex:0 0 auto;padding:11px 14px}
-.add-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border:none;border-radius:50%;background:var(--blue);color:#fff;cursor:pointer;box-shadow:0 6px 16px rgba(20,80,160,.35);flex:0 0 auto}
+.add-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border:2px dashed #2e9e5b;border-radius:50%;background:#fffdf8;color:#2e9e5b;cursor:pointer;flex:0 0 auto}
 .add-icon-btn .micon{width:28px;height:28px}
 .plantas-head{gap:10px}
 
