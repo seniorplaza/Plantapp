@@ -2339,9 +2339,9 @@ function bind(app) {
     const p = byId(archive.dataset.archive);
     const note = await appDialog({
       title: 'Jardín de recuerdos', icon: 'favorite',
-      message: 'Guarda un recuerdo de ' + p.name + ' (opcional).',
+      message: 'Guarda un recuerdo de ' + p.name + '.',
       input: true, inputLabel: 'Recuerdo', placeholder: 'Ej.: La trajo la abuela en primavera…',
-      initialValue: p.memoryNote || '', confirmText: 'Guardar recuerdo', cancelValue: null
+      initialValue: p.memoryNote || '', confirmText: 'Guardar', cancelValue: null
     });
     if (note === null) return;
     p.archived = true; p.archivedAt = todayISO(); p.memoryNote = note;
