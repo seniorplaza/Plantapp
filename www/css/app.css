@@ -797,3 +797,6 @@ body.is-dragging .bottom-nav{position:fixed!important;transform:none!important}
 .task.task-corner.leaves-v5::before{background-image:url('../img/banner-v5.webp')}
 /* v1.5.11 prototipo aprobado: info gris alineado tags, dentro derecha */
 .task.task-corner .water-info-btn{color:#8a8f84;top:14px;right:14px}
+/* v1.5.11: fondo beige hasta abajo, sin corte azul tras hub */
+html{background:var(--cream)}
+body{min-height:100dvh;background:var(--cream)}
