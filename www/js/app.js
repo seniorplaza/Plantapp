@@ -877,7 +877,7 @@ function cuttingDetailHTML() {
   h += '<div class="actions archive-actions">' +
     (c.archived
       ? '<button class="btn secondary" data-cutting-restore="' + c.id + '">Volver a la guardería</button>'
-      : '<button class="btn secondary" data-cutting-archive="' + c.id + '">' + icon('favorite') + ' Marcar fallido</button>') +
+      : '<button class="btn secondary" data-cutting-archive="' + c.id + '">' + icon('favorite') + ' Fallido</button>') +
     '<button class="btn danger" data-cutting-delete="' + c.id + '">Borrar</button></div>';
   return h;
 }
