@@ -278,3 +278,20 @@ button,input,select,textarea{font-family:inherit}
 .task{position:relative;overflow:hidden;padding-bottom:58px}
 .task .corner-btn{position:absolute;right:0;bottom:0;border-radius:18px 0 22px 0;padding:13px 22px;min-height:46px}
 .task .corner-btn:disabled{opacity:.75}
+
+/* v1.2.9: hub flotante redondeado + tarjetas con menos margen blanco */
+body{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.bottom-nav{left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:34px 34px 30px 30px;padding:6px 8px;box-shadow:0 16px 38px rgba(13,43,82,.22),0 4px 12px rgba(90,70,40,.14);background:rgba(255,253,248,.98)}
+.bottom-nav button{min-height:54px;padding:7px 4px;border-radius:24px}
+#toast{bottom:calc(112px + env(safe-area-inset-bottom))}
+main{padding:14px 12px 6px}
+.card{padding:14px;margin-bottom:11px}
+.grid{gap:11px}
+.plant-img img{padding:2px}
+.plant-body{padding:9px 12px 12px}
+.plant-body h3{margin:6px 0 2px}
+.task{gap:9px;padding:9px;margin-bottom:9px}
+.task .thumb{flex-basis:82px;width:82px;height:92px;border-radius:14px}
+.task .thumb img{padding:2px}
+.task{padding-bottom:52px}
+.section-head{margin:16px 2px 9px}
