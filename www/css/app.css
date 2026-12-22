@@ -811,3 +811,9 @@ body{min-height:100dvh;background:var(--cream)}
 .task.task-corner::before{opacity:.36;background-size:cover;background-position:right center!important;transform:none!important;
  -webkit-mask-image:linear-gradient(to right,transparent 38%,rgba(0,0,0,.55) 68%,#000 90%);
  mask-image:linear-gradient(to right,transparent 38%,rgba(0,0,0,.55) 68%,#000 90%)}
+
+/* v1.5.13: ficha titulo un pelin mas abajo, aire tags-titulo-riego; rejilla titulo mayor */
+.card.detail-hero .detail-name{margin-top:26px;margin-bottom:16px}
+.card.detail-hero .next-care{margin-top:6px}
+.plant-body{padding-top:18px}
+.plant-body h3{font-size:23px;line-height:1.15;margin:10px 0 5px}
