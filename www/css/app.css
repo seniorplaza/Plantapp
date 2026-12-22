@@ -298,3 +298,18 @@ main{padding:14px 12px 6px}
 
 .hoy-resumen{font-size:15px;line-height:1.35;text-wrap:balance}
 .hoy-temporada{white-space:nowrap;font-size:12.5px}
+
+/* v1.3.0: márgenes equilibrados (captura marcada de David) */
+main{padding:18px 17px 8px}
+.card{padding:18px;margin-bottom:14px}
+.section-head{margin:20px 2px 12px}
+.grid{gap:13px}
+.plant-img img{padding:5px}
+.plant-body{padding:12px 14px 15px}
+.plant-body h3{margin:7px 0 3px}
+.task{gap:12px;padding:14px 15px;margin-bottom:12px}
+.task-corner{padding:15px 15px 16px}
+.task .thumb{flex-basis:80px;width:80px;height:90px}
+.task .thumb img{padding:4px}
+.task .thirst{margin-top:7px;max-width:150px}
+.task .corner-btn{padding:14px 24px;min-height:48px}

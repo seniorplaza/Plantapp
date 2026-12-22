@@ -503,7 +503,7 @@ function hoyHTML() {
       const done = !L.isDue(p, t);
       const ph = L.phase(p, t);
       const art = L.isArtificial(p);
-      return '<article class="task" data-task="' + p.id + '">' +
+      return '<article class="task task-corner" data-task="' + p.id + '">' +
         '<div class="thumb">' + plantImg(p, ph) + '</div>' +
         '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + kiraBadge(p) + '</div>' +
         '<h3 class="one-line" style="margin-top:7px">' + esc(p.name) + '</h3>' +
