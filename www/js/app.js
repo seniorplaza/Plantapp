@@ -1669,45 +1669,65 @@ function bindHold(btn, fire, holdingLabel) {
   });
 }
 
-/* Arrastrar para reordenar: orden manual fijo, nunca se mueve solo */
+/* Arrastrar para reordenar: orden manual fijo, nunca se mueve solo.
+   Clave en móvil: touchmove no pasivo + preventDefault tras el long-press,
+   si no el navegador se queda el gesto para hacer scroll (pointercancel)
+   y la tarjeta se eleva pero nunca intercambia. */
 function bindDrag(app){
   const items=[...app.querySelectorAll('.plant-card[data-open], .task[data-task]')];
   items.forEach(el=>{
-    let timer=null,dragging=false,startY=0,startX=0,parent=el.parentElement;
+    let timer=null,dragging=false,startX=0,startY=0,offX=0,offY=0,pointerId=null;
+    const parent=el.parentElement;
+    const moveVisual=e=>{
+      el.style.transform='translate('+(e.clientX-startX-offX)+'px,'+(e.clientY-startY-offY)+'px) scale(1.03)';
+    };
+    const reorder=e=>{
+      const sibs=[...parent.children].filter(x=>x!==el && (x.classList.contains('plant-card')||x.classList.contains('task')));
+      for(const sib of sibs){
+        const r=sib.getBoundingClientRect();
+        if(e.clientY>r.top && e.clientY<r.bottom && e.clientX>r.left && e.clientX<r.right){
+          const grid=parent.classList.contains('grid');
+          const after=grid ? (e.clientX-r.left)>(r.width/2) : (e.clientY-r.top)>(r.height/2);
+          const before=el.getBoundingClientRect();
+          parent.insertBefore(el, after? sib.nextSibling : sib);
+          const now=el.getBoundingClientRect();
+          offX+=now.left-before.left; offY+=now.top-before.top;
+          moveVisual(e);
+          if(navigator.vibrate) navigator.vibrate(8);
+          break;
+        }
+      }
+    };
     el.addEventListener('pointerdown',e=>{
       if(e.target.closest('button') && e.target.closest('button')!==el) return;
-      startX=e.clientX; startY=e.clientY;
+      startX=e.clientX; startY=e.clientY; offX=0; offY=0; pointerId=e.pointerId;
+      clearTimeout(timer);
       timer=setTimeout(()=>{
         dragging=true; el.classList.add('dragging');
+        el.style.touchAction='none';
         if(navigator.vibrate) navigator.vibrate(30);
-        try{el.setPointerCapture(e.pointerId);}catch(_){}
+        try{el.setPointerCapture(pointerId);}catch(_){}
       },350);
     });
     el.addEventListener('pointermove',e=>{
       if(!dragging){ if(Math.abs(e.clientX-startX)>10||Math.abs(e.clientY-startY)>10) clearTimeout(timer); return; }
       e.preventDefault();
-      const sibs=[...parent.children].filter(x=>x!==el && (x.classList.contains('plant-card')||x.classList.contains('task')));
-      for(const sib of sibs){
-        const r=sib.getBoundingClientRect();
-        if(e.clientY>r.top && e.clientY<r.bottom && e.clientX>r.left && e.clientX<r.right){
-          const after=(e.clientY-r.top)>(r.height/2);
-          parent.insertBefore(el, after? sib.nextSibling : sib);
-          break;
-        }
-      }
+      moveVisual(e); reorder(e);
     });
-    const end=e=>{
+    el.addEventListener('touchmove',e=>{ if(dragging) e.preventDefault(); },{passive:false});
+    el.addEventListener('contextmenu',e=>{ if(dragging) e.preventDefault(); });
+    const end=()=>{
       clearTimeout(timer);
       if(!dragging) return;
       dragging=false; el.classList.remove('dragging');
+      el.style.transform=''; el.style.touchAction='';
       el.dataset.justDragged='1'; setTimeout(()=>delete el.dataset.justDragged,400);
       const ids=[...parent.children].map(x=>x.dataset.open||x.dataset.task).filter(Boolean);
-      const ordered=alive(); let idx=0;
       const pos=new Map(ids.map((id,i)=>[id,i]));
-      ordered.forEach(p=>{ if(pos.has(p.id)) p.sortOrder=pos.get(p.id)*10; });
-      /* plantas no visibles conservan hueco tras las visibles */
+      const ordered=alive();
+      ordered.forEach(pl=>{ if(pos.has(pl.id)) pl.sortOrder=pos.get(pl.id)*10; });
       let base=ids.length*10;
-      ordered.forEach(p=>{ if(!pos.has(p.id) && p.sortOrder<base) p.sortOrder=base++; });
+      ordered.forEach(pl=>{ if(!pos.has(pl.id) && pl.sortOrder<base) pl.sortOrder=base++; });
       saveState();
     };
     el.addEventListener('pointerup',end);
