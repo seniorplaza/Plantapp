@@ -10,6 +10,10 @@ function icon(name, cls) {
   const d = MATERIAL_ICONS[name] || MATERIAL_ICONS.grass;
   return '<svg class="micon' + (cls ? ' ' + cls : '') + '" viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="' + d + '"/></svg>';
 }
+function turtleIcon() {
+  /* Tortuga de seniorplazapp (literal), trazo fino como los outline rounded, ojo en currentColor */
+  return '<svg class="micon turtle-icon" viewBox="0 0 360.1 239.55" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" d="M123.07,191.61l-5.39,20.86c-4.95,19.17-23.85,30.7-42.77,26.05-19.03-4.67-30.82-24.13-25.65-43.42,1.06-3.97,1.99-7.59,2.87-11.79-8.33-8.89-24.36.86-32.69,5.98-4.35,2.67-9.21,3.26-13.56.65S-.46,182.79.08,177.31c2.14-21.62,15.7-43.09,36.11-52.49,1.83-52.3,24.62-105.51,79.28-120.29,21.96-5.94,44.73-5.91,66.82-.67,44.21,11.38,69.27,45.14,78.24,89.57,14.09-14.7,32.34-21.71,52.24-21.56,16.42.12,30.4,8.17,38.35,22.54,5.73,10.36,8.14,21.62,8.88,33.59.91,14.85-4.72,28.3-16.32,37.69-20.98,17.64-55.39,23.29-83.09,25.45,7.27,19.57-2.78,40.4-21.96,46.65-19.65,6.41-40.3-5.36-45.37-25.61l-5.13-20.49-65.07-.09ZM173.87,59.74l17.72-26.79c-13-6.35-26.59-8.8-40.79-8.95-14.74-.04-28.89,2.43-42.32,8.9l18.08,27.03,47.31-.19ZM88.09,119.52l18.44-46.25-17.8-26.51c-9.59,9.45-15.87,20.42-20.42,32.61-4.67,13.09-7.1,26.35-7.81,40.46l27.58-.3ZM239.51,119.44c-.8-14.97-3.5-28.68-8.59-42.05-4.55-11.34-10.5-21.49-19.62-30.5l-17.74,26.4,18.62,46.5,27.32-.35ZM186.24,119.72l-14.34-35.86-43.81.11-14.27,35.84,72.42-.09ZM114.43,167.67l82.83.04c5.84,0,10.48,3.64,11.88,9.12l7.74,30.45c1.58,6.23,7.95,9.54,13.95,7.85,5.62-1.58,9.31-7.47,7.77-13.67l-4.77-19.23c-.94-3.79.26-7.52,2.58-10.32s5.6-4.11,9.66-4.21c23.23-.55,60.73-4.61,79.68-18.47,4.64-3.4,9.05-8.09,9.82-14.01,1.23-9.42-.58-19.22-4.6-27.54s-11.57-12.2-20.45-11.88c-20.51.75-33.24,11.34-42.7,28.54-6.15,11.17-17.45,19.28-30.84,19.29l-177.57.15c-10.41,0-19.55,4.44-25.76,12.84,15.08-3.23,28.44,1.93,38.48,12.49,3.41,3.59,6.44,7.46,5.12,12.8l-4.86,19.71c-1.56,6.32,2.49,12.32,8.46,13.66s11.85-2.11,13.39-8.22l7.54-29.91c1.47-5.83,6.08-9.5,12.65-9.49Z"/><ellipse cx="312.04" cy="119.79" rx="9" ry="9" fill="currentColor"/></svg>';
+}
 const phaseLabel = (p, ph) => L.phaseLabel(p, ph); /* artificial: dos estados solo, Limpia / Con polvo */
 function emptyState(iconName, title, text) {
   return '<div class="empty-state"><div class="empty-icon">' + icon(iconName) + '</div><h3>' + title + '</h3><p>' + text + '</p></div>';
@@ -493,7 +497,7 @@ function hoyHTML() {
   const aq = aquariumDue();
   if (aq) {
     const anyReal = alive().some(x => !L.isArtificial(x));
-    h += '<section class="card"><h2>' + icon('pool') + ' Agua del acuario</h2><p class="muted small">Toca cambiar el agua de Dyralia y Zayd.' +
+    h += '<section class="card"><h2>' + turtleIcon() + ' Agua del acuario</h2><p class="muted small">Toca cambiar el agua de Dyralia y Zayd.' +
       (anyReal ? ' Esa agua, sin cloro y con nutrientes, les encanta a monstera, poto y alocasia: úsala para regarlas hoy.' : '') + '</p>' +
       '<button class="btn secondary" data-aquarium>Cambio hecho</button></section>';
   }
@@ -619,7 +623,7 @@ function proximosCuidadosHTML() {
     });
     const aqLast = state.settings.aquariumLastChange;
     if (aqLast && L.addDays(aqLast, state.settings.aquariumFreq || 7) === day)
-      items.push(icon('pool') + ' Cambiar agua del acuario');
+      items.push(turtleIcon() + ' Cambiar agua del acuario');
     if (!items.length) continue;
     const d = L.parseISO(day);
     rows += '<div class="day"><div class="date-box"><div>' + d.getDate() + '<small>' +

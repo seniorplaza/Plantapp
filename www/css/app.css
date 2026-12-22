@@ -699,3 +699,4 @@ main{padding:24px 20px 16px}
 /* v1.5.2: hub como antes, 4 iconos repartidos a lo ancho sin hueco del quinto */
 .bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);width:auto}
 .bottom-nav button{width:100%}
+.turtle-icon{width:1.5em;height:1em;vertical-align:-0.12em}
