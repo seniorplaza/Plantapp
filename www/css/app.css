@@ -627,3 +627,63 @@ main{padding:24px 20px 16px}
 .pill.cutting-phase{background:linear-gradient(135deg,#7fc4e8,#2e7fb8);color:#fff;border:0;box-shadow:none}
 .nursery-detail-img{background:#fff}
 .nursery-species{max-height:34vh}
+
+/* Lote sin compilar: hub verde cristal un pelín más oscuro, mismo degradado liquid glass */
+.bottom-nav{
+  background:linear-gradient(135deg,rgba(140,168,84,.62),rgba(78,100,38,.70) 52%,rgba(50,66,25,.80));
+}
+
+/* Lote sin compilar: tag ml azul degradado más pastel, plano sin sombra como SANA */
+.pill.water{
+  background:linear-gradient(135deg,#bfe3f7,#8ec9e8);
+  color:#14507a;
+  border:0;
+  box-shadow:none;
+}
+.pill.water .micon{color:#14507a}
+
+/* Lote sin compilar: Filtros plano sin sombra; buscador Plantas más separado de la fila título/Filtros/+ */
+.filters-toggle{box-shadow:none}
+.plantas-head{margin-bottom:16px}
+
+/* Lote sin compilar: Cuidados de hoy en degradado verde oliva con contraste */
+.cuidados-card{
+  background:linear-gradient(135deg,#5d742e 0%,#42551f 58%,#31431a 100%);
+  border-color:rgba(255,255,255,.18);
+  color:#fffdf7;
+  box-shadow:0 14px 30px rgba(61,79,31,.28);
+}
+.cuidados-card h2{color:#fffdf7}
+.cuidados-card .muted,.cuidados-card p{color:rgba(255,253,247,.86)}
+.cuidados-card .badge{background:rgba(255,253,247,.18);color:#fffdf7;border:1px solid rgba(255,253,247,.35)}
+.cuidados-card .progress{background:rgba(255,253,247,.24)}
+.cuidados-card .progress i{background:linear-gradient(90deg,#d7e6a8,#f4f8df)}
+.cuidados-card .btn{background:#fffdf7;color:#31431a;box-shadow:none}
+.cuidados-card .btn .micon{color:#31431a}
+
+/* Foto de tarjeta pulsable hacia la ficha (Hoy; en rejilla ya abre toda la tarjeta) */
+.thumb-open{cursor:pointer}
+.thumb-open img,.plant-card .plant-img img{pointer-events:none}
+.thumb-open:focus-visible{outline:3px solid rgba(93,116,46,.45);outline-offset:2px}
+
+/* Riego/Polvo ya hecho hoy: se nota atenuado y pulsar deshace */
+.task .corner-btn.done-btn{
+  background:linear-gradient(135deg,#c9d4ae,#aebf8d);
+  color:#42551f;
+  opacity:.72;
+  box-shadow:none;
+  filter:saturate(.55);
+}
+.task .corner-btn.done-btn:active{opacity:.9}
+
+/* Lote sin compilar: apartados ficha opción 3, contorno degradado verde e icono un poquito más grande */
+.card.fold{
+  background:
+    linear-gradient(#ffffff,#ffffff) padding-box,
+    linear-gradient(135deg,#a9c46a 0%,#5d742e 48%,#31431a 100%) border-box;
+  border:2px solid transparent;
+  color:#31431a;
+}
+.fold summary{color:#31431a}
+.fold summary .micon:first-child{width:27px;height:27px;color:#42551f}
+.fold summary .micon:last-child{width:24px;height:24px;color:#42551f}

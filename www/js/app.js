@@ -119,10 +119,11 @@ let detailId = null;
 let plantasMode = 'rejilla'; /* rejilla | plano */
 let filterText = '', filterPhase = 'todas', filterLoc = 'todas', filterKind = 'todas';
 let filtersOpen = false;
-const TABS = ['hoy', 'plantas', 'esquejes', 'semana', 'jardin'];
+const TABS = ['hoy', 'plantas', 'esquejes', 'jardin'];
 let cuttingId = null;
 let navHistory = [{ view: 'hoy', detailId: null, cuttingId: null }];
 function navigate(nextView, nextDetail, nextCutting) {
+  if (nextView === 'semana') nextView = 'jardin'; /* Semana ya no es pestaña */
   view = nextView; detailId = nextDetail || null; cuttingId = nextCutting || null;
   const last = navHistory[navHistory.length - 1];
   if (!last || last.view !== view || last.detailId !== detailId || last.cuttingId !== cuttingId)
@@ -392,7 +393,6 @@ function render(preserveScroll) {
   else if (view === 'hoy') app.innerHTML = hoyHTML();
   else if (view === 'plantas') app.innerHTML = plantasHTML();
   else if (view === 'esquejes') app.innerHTML = esquejesHTML();
-  else if (view === 'semana') app.innerHTML = semanaHTML();
   else app.innerHTML = jardinHTML();
   hydrateImages(app);
   bind(app);
@@ -447,7 +447,7 @@ function hoyHTML() {
   const total = due.length + doneToday;
   const pct = total === 0 ? 100 : Math.round(doneToday / total * 100);
   const season = L.seasonOf(t);
-  let h = '<section class="card"><div class="spread"><div><h2>Cuidados de hoy</h2>' +
+  let h = '<section class="card cuidados-card"><div class="spread"><div><h2>Cuidados de hoy</h2>' +
     '<p class="muted hoy-resumen" style="margin:5px 0 0">' +
     (total === 0 ? 'Nada pendiente hoy. Tus plantas, felices.' :
       doneToday + ' de ' + total + (total === 1 ? ' cuidado hecho' : ' cuidados hechos') +
@@ -470,11 +470,11 @@ function hoyHTML() {
       const ph = L.phase(p, t);
       const art = L.isArtificial(p);
       return '<article class="task task-corner" data-task="' + p.id + '">' +
-        '<div class="thumb">' + plantImg(p, ph) + '</div>' +
+        '<div class="thumb thumb-open" data-open="' + p.id + '" role="button" tabindex="0" aria-label="Abrir ficha de ' + esc(p.name) + '">' + plantImg(p, ph) + '</div>' +
         '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + '</div>' +
         '<h3 class="one-line" style="margin-top:7px">' + esc(p.name) + '</h3>' +
         '<p>' + (done ? (art ? 'Polvo quitado hoy' : 'Regada hoy') : [esc(p.location || ''), dueText(p)].filter(Boolean).join(' · ')) + '</p>' + thirstBar(p) + '</div>' +
-        (done ? '<button class="btn corner-btn" disabled>' + (art ? 'Polvo' : 'Riego') + '</button>'
+        (done ? '<button class="btn corner-btn done-btn" data-undo-care="' + p.id + '" title="Ya hecho hoy. Pulsa para deshacer" aria-label="' + (art ? 'Polvo ya quitado hoy' : 'Riego ya hecho hoy') + '. Pulsa para deshacer">' + (art ? 'Polvo' : 'Riego') + '</button>'
           : art ? '<button class="btn hold-btn corner-btn" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Polvo</span></button>'
           : '<button class="btn hold-btn corner-btn" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Riego</span></button>') +
         '</article>';
@@ -497,6 +497,7 @@ function hoyHTML() {
       (anyReal ? ' Esa agua, sin cloro y con nutrientes, les encanta a monstera, poto y alocasia: úsala para regarlas hoy.' : '') + '</p>' +
       '<button class="btn secondary" data-aquarium>Cambio hecho</button></section>';
   }
+  h += proximosCuidadosHTML();
   return h;
 }
 function aquariumDue() {
@@ -581,40 +582,9 @@ function planoHTML() {
         '<span>' + esc(p.name) + (L.isArtificial(p) ? ' · artificial' : '') + '</span><small class="' + ph + '-text">' + phaseLabel(p, ph) + '</small></button>';
     }).join('') + '</div></section>').join('') + '</div>';
 }
-function semanaHTML() {
+/* Cumpleaños y floración viven ahora en Jardín */
+function cumpleanosFloresHTML() {
   const t = todayISO();
-  const season = L.seasonOf(t);
-  let rows = '';
-  for (let i = 0; i < 7; i++) {
-    const day = L.addDays(t, i);
-    const items = [];
-    alive().forEach(p => {
-      if (L.dueDate(p, t) === day || (i === 0 && L.dueDate(p, t) < day)) {
-        items.push(L.isArtificial(p)
-          ? icon('cleaning_services') + ' Quitar el polvo a ' + esc(p.name)
-          : icon('water_drop') + ' Regar ' + esc(p.name));
-      }
-      L.applicableTaskTypes(p).forEach(k => {
-        const d = L.taskDueIn(p.tasks[k], t);
-        if (d !== null && ((d === i) || (i === 0 && d < 0))) items.push(icon(L.TASK_TYPES[k].icon) + ' ' + L.TASK_TYPES[k].name + ' ' + esc(p.name));
-      });
-      const b = L.nextBirthday(p, t);
-      if (b && b.date === day) items.push('' + icon('cake') + ' Cumpleaños de ' + esc(p.name) + ' (' + b.years + (b.years === 1 ? ' año' : ' años') + ')');
-      const f = L.flowerCountdown(p, t);
-      if (f && !f.inSeason && f.date === day) items.push('' + icon('local_florist') + ' Empieza la época de flor de ' + esc(p.name));
-    });
-    if (i === 0 && aquariumDue()) items.push('' + icon('pool') + ' Cambiar agua del acuario');
-    const d = L.parseISO(day);
-    rows += '<div class="day' + (i === 0 ? ' today' : '') + '">' +
-      '<div class="date-box"><div>' + d.getDate() + '<small>' +
-      d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '') + '</small></div></div>' +
-      '<p>' + (items.length ? items.join('<br>') : '<span class="muted">Sin cuidados</span>') + '</p></div>';
-  }
-  const anyReal = alive().some(x => !L.isArtificial(x));
-  let h = '<section class="card"><h2>Esta semana</h2><p class="muted small" style="margin:5px 0 8px">' +
-    (anyReal ? season.name + ': ' + (season.factor > 1 ? 'en invierno las plantas beben menos, riegos más espaciados.' :
-      season.factor < 1 ? 'en verano piden agua más a menudo.' : 'ritmo normal de riego.')
-      : 'Las artificiales solo piden que les quites el polvo de las hojas.') + '</p>' + rows + '</section>';
   const upcoming = [];
   alive().forEach(p => {
     const b = L.nextBirthday(p, t);
@@ -624,12 +594,39 @@ function semanaHTML() {
       ? '' + icon('local_florist') + ' ' + esc(p.name) + ' está en época de floración'
       : '' + icon('local_florist') + ' Floración de ' + esc(p.name) + ' hacia el ' + fmtShort(f.date) + ' (en ' + f.inDays + ' días)' });
   });
-  if (upcoming.length) {
-    upcoming.sort((a, b) => a.inDays - b.inDays);
-    h += '<section class="card"><h2>' + icon('cake') + (alive().some(x => !L.isArtificial(x)) ? ' Cumpleaños y flores' : ' Cumpleaños') + '</h2>' +
-      upcoming.map(u => '<p class="alert-line">' + u.text + '</p>').join('') + '</section>';
+  if (!upcoming.length) return '';
+  upcoming.sort((a, b) => a.inDays - b.inDays);
+  return '<section class="card"><h2>' + icon('cake') + (alive().some(x => !L.isArtificial(x)) ? ' Cumpleaños y flores' : ' Cumpleaños') + '</h2>' +
+    upcoming.map(u => '<p class="alert-line">' + u.text + '</p>').join('') + '</section>';
+}
+/* Lo útil del antiguo calendario sin duplicar Hoy: próximos 6 días */
+function proximosCuidadosHTML() {
+  const t = todayISO();
+  let rows = '';
+  for (let i = 1; i < 7; i++) {
+    const day = L.addDays(t, i);
+    const items = [];
+    alive().forEach(p => {
+      if (L.dueDate(p, t) === day) items.push(L.isArtificial(p)
+        ? icon('cleaning_services') + ' Quitar el polvo a ' + esc(p.name)
+        : icon('water_drop') + ' Regar ' + esc(p.name));
+      L.applicableTaskTypes(p).forEach(k => {
+        if (L.taskDueIn(p.tasks[k], t) === i) items.push(icon(L.TASK_TYPES[k].icon) + ' ' + L.TASK_TYPES[k].name + ' ' + esc(p.name));
+      });
+    });
+    (state.cuttings || []).filter(c => !c.archived).forEach(c => {
+      if (L.cuttingWaterDueIn(c, t) === i) items.push(icon('water_drop') + ' Cambiar el agua a ' + esc(c.name));
+    });
+    const aqLast = state.settings.aquariumLastChange;
+    if (aqLast && L.addDays(aqLast, state.settings.aquariumFreq || 7) === day)
+      items.push(icon('pool') + ' Cambiar agua del acuario');
+    if (!items.length) continue;
+    const d = L.parseISO(day);
+    rows += '<div class="day"><div class="date-box"><div>' + d.getDate() + '<small>' +
+      d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '') + '</small></div></div>' +
+      '<p>' + items.join('<br>') + '</p></div>';
   }
-  return h;
+  return rows ? '<section class="card"><h2>Próximos días</h2>' + rows + '</section>' : '';
 }
 /* ---------- Guardería de esquejes (apartado propio) ---------- */
 function cuttingImg(c, cls) {
@@ -822,6 +819,7 @@ function jardinHTML() {
     medals.map(m => '<button type="button" class="logro' + (m.earned ? ' earned' : '') + '" data-logro="' + m.id + '" aria-label="Logro ' + esc(m.name) + '">' +
       '<img data-asset="logro-' + m.id + '" alt="" loading="lazy" decoding="async">' +
       '<b>' + m.name + '</b></button>').join('') + '</div></section>';
+  h += cumpleanosFloresHTML();
   h += '<section class="card"><h2>' + icon('favorite') + ' Jardín de recuerdos</h2>' +
     (memories.length ? memories.map(p =>
       '<article class="task"><div class="thumb">' + plantImg(p, 'sana') + '</div>' +
@@ -1037,7 +1035,7 @@ function waterPlant(id, btn, after) {
     : rondaImg ? rondaImg.querySelector('[data-ronda-img]')
     : $('[data-detail-img]');
   wateringAnimation(container, p, () => {
-    p.lastWatered = todayISO(); p.simDays = 0;
+    p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0;
     p.history = p.history || []; p.history.push({ date: todayISO() });
     saveState(); wateringBusy = false;
     rescheduleNotifications(true);
@@ -1082,13 +1080,38 @@ function dustPlant(id, btn, after) {
     : rondaImg ? rondaImg.querySelector('[data-ronda-img]')
     : $('[data-detail-img]');
   dustAnimation(container, p, () => {
-    p.lastDusted = todayISO(); p.simDays = 0;
+    p.prevLastDusted = p.lastDusted || null; p.lastDusted = todayISO(); p.simDays = 0;
     addEvent(p, 'polvo', 'Polvo quitado de las hojas');
     saveState(); wateringBusy = false;
     rescheduleNotifications(true);
     if (after) after();
     else { render(true); toast(p.name + ' limpia. Sin una gota de agua.'); }
   });
+}
+function undoCare(id) {
+  const p = byId(id); if (!p || wateringBusy) return;
+  const t = todayISO();
+  if (L.isArtificial(p)) {
+    if (p.lastDusted !== t) return;
+    p.lastDusted = p.prevLastDusted || L.addDays(t, -(p.dustFreq || 14));
+    p.prevLastDusted = null;
+    if (p.events) {
+      for (let i = p.events.length - 1; i >= 0; i--) {
+        if (p.events[i].date === t && p.events[i].type === 'polvo') { p.events.splice(i, 1); break; }
+      }
+    }
+  } else {
+    if (p.lastWatered !== t) return;
+    p.history = p.history || [];
+    for (let i = p.history.length - 1; i >= 0; i--) {
+      if (p.history[i].date === t) { p.history.splice(i, 1); break; }
+    }
+    const prev = p.history.length ? p.history[p.history.length - 1].date : null;
+    p.lastWatered = p.prevLastWatered || prev || L.addDays(t, -(p.freq || 7));
+    p.prevLastWatered = null;
+  }
+  saveState(); rescheduleNotifications(true); render(true);
+  toast('Deshecho: ' + p.name + ' vuelve a estar pendiente.');
 }
 function completeTask(plantId, type) {
   const p = byId(plantId); if (!p || L.isArtificial(p) || !p.tasks[type]) return;
@@ -1998,6 +2021,10 @@ function bindDrag(app){
 function bind(app) {
   $$('[data-open]', app).forEach(el => el.onclick = () => { if(el.dataset.justDragged) return; navigate(view, el.dataset.open); });
   bindDrag(app);
+  $$('[data-undo-care]', app).forEach(el => el.onclick = e => { e.stopPropagation(); undoCare(el.dataset.undoCare); });
+  $$('.thumb-open', app).forEach(el => el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(view, el.dataset.open); }
+  }));
   $$('[data-water]', app).forEach(el => bindHold(el, () => waterPlant(el.dataset.water, el)));
   $$('[data-dust]', app).forEach(el => bindHold(el, () => dustPlant(el.dataset.dust, el), 'Quitando el polvo…'));
   $$('[data-add]', app).forEach(el => el.onclick = () => openForm(null));
