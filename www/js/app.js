@@ -421,7 +421,6 @@ function kiraBadge(p) {
   const title = L.isArtificial(p) ? 'Que Kira no mordisque el plástico' : 'Peligrosa si Kira la mordisquea';
   return '<span class="pill kira" title="' + title + '">' + icon('pets') + ' Ojo Kira</span>';
 }
-function plantSpeech(p) { return L.speech(p, todayISO()); }
 
 /* ---------- Vistas ---------- */
 function render(preserveScroll) {
@@ -437,48 +436,6 @@ function render(preserveScroll) {
   hydrateImages(app);
   bind(app);
   window.scrollTo(0, y);
-}
-function weatherAlertsHTML() {
-  const outdoor = alive().filter(p => p.outdoor && !L.isArtificial(p)); /* el clima no afecta al plástico */
-  if (!outdoor.length) return '';
-  const w = weatherCache;
-  let body;
-  if (!w) body = '<p class="muted small">Consultando el cielo de ' + esc(state.settings.city) + '…</p>';
-  else if (w.error) body = '<p class="muted small">No pude consultar el clima ahora. <button class="link-btn" data-weather>Reintentar</button></p>';
-  else {
-    const alerts = [];
-    w.days.forEach(d => {
-      if (d.tmin <= 2) alerts.push('' + icon('ac_unit') + ' Helada (' + Math.round(d.tmin) + '°) el ' + fmtShort(d.date) + ': mete dentro a ' + outdoor.map(p => esc(p.name)).join(', ') + '.');
-      if (d.tmax >= 35) alerts.push('' + icon('thermostat') + ' Ola de calor (' + Math.round(d.tmax) + '°) el ' + fmtShort(d.date) + ': sombra y riego extra para la terraza.');
-      if (d.rain >= 15) alerts.push('' + icon('thunderstorm') + ' Lluvia fuerte (' + Math.round(d.rain) + ' mm) el ' + fmtShort(d.date) + ': revisa que no se encharquen.');
-    });
-    body = alerts.length ? alerts.map(a => '<p class="alert-line">' + a + '</p>').join('')
-      : '<p class="muted small">Sin alertas para la terraza en ' + esc(state.settings.city) + ' estos días. ' + icon('wb_cloudy') + '</p>';
-  }
-  return '<section class="card"><div class="spread"><h2>' + icon('wb_cloudy') + ' Clima y terraza</h2>' +
-    '<button class="link-btn" data-weather-city>' + esc(state.settings.city) + ' ' + icon('edit') + '</button></div>' + body + '</section>';
-}
-let weatherCache = null;
-async function loadWeather(force) {
-  const key = 'plantapp-weather';
-  try {
-    const cached = JSON.parse(localStorage.getItem(key) || 'null');
-    if (!force && cached && Date.now() - cached.at < 3 * 3600 * 1000 && cached.city === state.settings.city) {
-      weatherCache = cached; return;
-    }
-  } catch (e) { /* sin caché */ }
-  try {
-    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + state.settings.lat +
-      '&longitude=' + state.settings.lon + '&daily=temperature_2m_min,temperature_2m_max,precipitation_sum&forecast_days=4&timezone=auto';
-    const r = await fetch(url);
-    const j = await r.json();
-    const days = j.daily.time.map((date, i) => ({
-      date, tmin: j.daily.temperature_2m_min[i], tmax: j.daily.temperature_2m_max[i], rain: j.daily.precipitation_sum[i]
-    }));
-    weatherCache = { at: Date.now(), city: state.settings.city, days };
-    localStorage.setItem(key, JSON.stringify(weatherCache));
-  } catch (e) { weatherCache = { error: true }; }
-  if (view === 'hoy' && !detailId) render(true);
 }
 function hoyHTML() {
   const t = todayISO();
@@ -503,15 +460,7 @@ function hoyHTML() {
     '<div class="progress"><i style="width:' + pct + '%"></i></div>' +
     (due.length ? '<button class="btn block" data-ronda style="margin-top:14px">' + icon('play_arrow') + ' Ronda guiada por estancias (' + due.length + ')</button>' : '') +
     '</section>';
-  h += weatherAlertsHTML();
-  /* Planta habla + modo Kira */
-  const speaker = due[0] || plants.slice().sort((a, b) => L.thirst(b, t) - L.thirst(a, t))[0];
-  if (speaker) {
-    h += '<section class="card speech"><div class="thumb-sm">' + plantImg(speaker, L.phase(speaker, t)) + '</div>' +
-      '<div style="flex:1"><b>' + esc(speaker.name) + ' dice:</b><p class="speech-text">«' + esc(plantSpeech(speaker)) + '»</p>' +
-      (state.settings.kiraMode ? '<p class="muted small">' + icon('pets') + ' Kira supervisa la ronda. Ojo con las plantas marcadas «Ojo Kira».</p>' : '') +
-      '</div><button class="btn secondary" data-speak="' + speaker.id + '" aria-label="Escuchar">' + icon('volume_up') + '</button></section>';
-  }
+  if (state.settings.kiraMode) h += '<section class="card"><p class="muted small" style="margin:0">' + icon('pets') + ' Kira supervisa la ronda. Ojo con las plantas marcadas «Ojo Kira».</p></section>';
   h += '<div class="section-head"><h2 class="section-title">Para hoy</h2><span>mantén pulsado para confirmar</span></div>';
   const tasks = plants.filter(p => L.isDue(p, t) || caredToday(p));
   if (!tasks.length) {
@@ -753,8 +702,6 @@ function detailHTML() {
   h += '<div class="row wrap"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + artificialBadge(p) + kiraBadge(p) +
     '<span class="muted">' + dueText(p) + '</span></div>' +
     '<h2 style="font-size:34px;margin:10px 0 0">' + esc(p.name) + '</h2>' +
-    '<section class="card speech"><div style="flex:1"><p class="speech-text">«' + esc(plantSpeech(p)) + '»</p></div>' +
-    '<button class="btn secondary" data-speak="' + p.id + '" aria-label="Escuchar">' + icon('volume_up') + '</button></section>' +
     thirstBar(p) +
     '<div class="meta-grid">' +
     '<div><span>' + (art && !sp.artificialOnly ? 'Imita a' : 'Especie') + '</span><b>' + esc(sp.name || p.species) + (art && !sp.artificialOnly ? ' (artificial)' : '') + '</b></div>' +
@@ -1039,7 +986,7 @@ function openForm(plant, preset) {
     '<div class="field"><label for="f-notes">Notas</label>' +
     '<textarea id="f-notes" rows="2">' + esc(draft.notes || '') + '</textarea></div>' +
     '<label class="check-row" data-real-only><input type="checkbox" id="f-seasonal"' + (draft.seasonal !== false ? ' checked' : '') + '> Ajuste estacional de riego</label>' +
-    '<label class="check-row" data-real-only><input type="checkbox" id="f-outdoor"' + (draft.outdoor ? ' checked' : '') + '> Está en exterior (alertas de clima)</label>' +
+    '<label class="check-row" data-real-only><input type="checkbox" id="f-outdoor"' + (draft.outdoor ? ' checked' : '') + '> Está en exterior</label>' +
     '<button class="btn block" id="f-save" style="margin-top:12px">' + (isNew ? 'Añadir planta' : 'Guardar cambios') + '</button>' +
     '<button class="btn secondary block" id="f-cancel" style="margin-top:10px">Cancelar</button>');
   const hint = () => {
@@ -1500,7 +1447,7 @@ function showRondaStep() {
     ' · ' + icon('place') + ' ' + esc(p.location || 'Sin ubicación') + '</p>' +
     '<div class="progress"><i style="width:' + Math.round(ronda.i / ronda.queue.length * 100) + '%"></i></div>' +
     '<div class="detail-img" data-ronda-img style="margin-top:12px">' + plantImg(p, L.phase(p, todayISO()), '', true) + '</div>' +
-    '<h2>' + esc(p.name) + (art ? ' ' + artificialBadge(p) : '') + '</h2><p class="speech-text">«' + esc(plantSpeech(p)) + '»</p>' +
+    '<h2>' + esc(p.name) + (art ? ' ' + artificialBadge(p) : '') + '</h2>' +
     '<p class="muted small">' + (art ? 'Quítale el polvo de las hojas con un paño suave.' : L.recommendedWaterMl(p) + ' ml recomendados') + '</p>' +
     '<button class="btn block hold-btn" data-ronda-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">' +
       (art ? icon('cleaning_services') + ' Polvo quitado, siguiente' : 'Regada, siguiente') + '</span></button>' +
@@ -1629,23 +1576,6 @@ function openQR(id) {
     } else canvas.outerHTML = '<p class="muted">QR no disponible en esta versión.</p>';
   } catch (e) { canvas.outerHTML = '<p class="muted">No se pudo generar el QR.</p>'; }
 }
-/* Ciudad para el clima */
-function openWeatherCity() {
-  const root = openModal('<h2>' + icon('wb_cloudy') + ' Ciudad para el clima</h2>' +
-    '<div class="field"><label>Ciudad</label><input id="w-city" value="' + esc(state.settings.city) + '"></div>' +
-    '<div class="field"><label>Latitud</label><input id="w-lat" type="number" step="0.0001" value="' + state.settings.lat + '"></div>' +
-    '<div class="field"><label>Longitud</label><input id="w-lon" type="number" step="0.0001" value="' + state.settings.lon + '"></div>' +
-    '<p class="muted small">Por defecto Salamanca. Si cambias de ciudad, ajusta también las coordenadas.</p>' +
-    '<button class="btn block" id="w-save">Guardar</button>' +
-    '<button class="btn secondary block" id="w-cancel" style="margin-top:10px">Cancelar</button>');
-  $('#w-cancel', root).onclick = closeModal;
-  $('#w-save', root).onclick = () => {
-    state.settings.city = $('#w-city').value.trim() || 'Salamanca';
-    state.settings.lat = parseFloat($('#w-lat').value) || 40.9701;
-    state.settings.lon = parseFloat($('#w-lon').value) || -5.6635;
-    saveState(); closeModal(); loadWeather(true); render(true);
-  };
-}
 /* Fotos: reducir y guardar local */
 function readPhoto(file, cb, maxSide) {
   const reader = new FileReader();
@@ -1662,13 +1592,6 @@ function readPhoto(file, cb, maxSide) {
     img.src = reader.result;
   };
   reader.readAsDataURL(file);
-}
-function speak(p) {
-  try {
-    const u = new SpeechSynthesisUtterance(plantSpeech(p));
-    u.lang = 'es-ES'; u.rate = 1;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
-  } catch (e) { toast(plantSpeech(p)); }
 }
 
 /* ---------- Eventos ---------- */
@@ -1798,16 +1721,12 @@ function bind(app) {
   });
   const rondaBtn = $('[data-ronda]', app);
   if (rondaBtn) rondaBtn.onclick = openRonda;
-  $$('[data-speak]', app).forEach(el => el.onclick = () => speak(byId(el.dataset.speak)));
   const aq = $('[data-aquarium]', app);
   if (aq) aq.onclick = () => {
     state.settings.aquariumLastChange = todayISO();
     saveState(); render(true);
     toast(alive().some(x => !L.isArtificial(x)) ? 'Agua del acuario cambiada. A regar con ella.' : 'Agua del acuario cambiada.');
   };
-  const wBtn = $('[data-weather]', app);
-  if (wBtn) wBtn.onclick = () => loadWeather(true);
-  const wc = $('[data-weather-city]', app);
   if (wc) wc.onclick = openWeatherCity;
   /* Plantas: buscar/filtrar/plano/identificar */
   const filtersToggle = $('[data-filters-toggle]', app);
@@ -1991,4 +1910,3 @@ document.addEventListener('touchend', e => {
 render();
 rescheduleNotifications(false);
 updateWidget();
-loadWeather(false);
