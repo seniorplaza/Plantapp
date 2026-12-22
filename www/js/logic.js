@@ -93,13 +93,21 @@
     if (ARTIFICIAL_SPECIES[slug]) return ARTIFICIAL_SPECIES[slug].realEquivalent;
     return SPECIES[slug] ? slug : null;
   }
-  /* Especies ofrecidas según el tipo: real = las 50; artificial = las 50 que
-     puede imitar + las solo artificiales. */
+  /* Especies ofrecidas según el tipo, filtro estricto (David, v1.2.4):
+     Real = solo las 50 reales; Artificial = solo las artificiales.
+     El buscador del selector trabaja sobre esta lista ya filtrada. */
   function speciesSlugsForKind(artificial) {
-    /* Las tres artificiales propias SIEMPRE se ofrecen y van primero:
-       enterradas entre las 50 o escondidas en modo Real, David no
-       encontraba la lavanda artificial. Elegir una marca artificial. */
-    return Object.keys(ARTIFICIAL_SPECIES).concat(Object.keys(SPECIES));
+    return artificial ? Object.keys(ARTIFICIAL_SPECIES) : Object.keys(SPECIES);
+  }
+  /* Primera especie visible de la rejilla según el filtro: las artificiales
+     en su orden (tradescantia, monstera, lavanda) y las reales en orden
+     alfabético, igual que las pinta el selector. Es la preseleccionada al
+     abrir Añadir planta y al cambiar Real/Artificial. */
+  function firstSpeciesSlugForKind(artificial) {
+    const slugs = speciesSlugsForKind(artificial);
+    if (artificial) return slugs[0];
+    return slugs.slice().sort((a, b) =>
+      normalizeSearch(SPECIES[a].name).localeCompare(normalizeSearch(SPECIES[b].name)))[0];
   }
   /* Clave de archivo de imagen img/<clave>.webp: <especie>-<fase>, salvo las
      solo artificiales, que usan limpia/polvo. */
@@ -495,7 +503,7 @@
   }
   return {
     SPECIES, ARTIFICIAL_SPECIES, speciesInfo, isArtificialSpecies, realEquivalentSpecies,
-    speciesSlugsForKind, imageKey, POT_COLORS, DEFAULT_POT_COLOR, potColorById, normalizeSearch,
+    speciesSlugsForKind, firstSpeciesSlugForKind, imageKey, POT_COLORS, DEFAULT_POT_COLOR, potColorById, normalizeSearch,
     rgbToHsl, hslToRgb, recolorRgb, matchCatalog, parsePlantNetResults, cleanPlantnetKey, sanitizeExport, IDENTIFY_LIVE, identifyDecision, TASK_TYPES, MEDALS, toISODate, parseISO, addDays, diffDays,
     DEFAULT_DUST_FREQ, DUST_TASK, PHASE_LABELS, DUST_PHASE_LABELS,
     isArtificial, dustFreqOf, migrateArtificialFields, phaseLabel, lastCareDate,

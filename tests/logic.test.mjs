@@ -240,17 +240,23 @@ const ART = {
   'monstera-artificial': ['Monstera artificial', 'monstera', 'cesto'],
   'lavanda-artificial': ['Lavanda artificial', 'lavanda', 'tiesto']
 };
-assert.equal(L.speciesSlugsForKind(false).length, 53, 'las artificiales propias siempre se ofrecen');
-assert.deepEqual(L.speciesSlugsForKind(false).slice(0,3), Object.keys(ART), 'las tres artificiales van primero');
-assert.equal(L.speciesSlugsForKind(true).length, 53, 'en Artificial: 50 imitables + las 3 propias');
+/* Filtro estricto Real/Artificial (David, v1.2.4) */
+assert.equal(L.speciesSlugsForKind(false).length, 50, 'en Real: solo las 50 reales');
+assert.ok(L.speciesSlugsForKind(false).every(slug => !L.isArtificialSpecies(slug)), 'en Real ninguna artificial');
+assert.deepEqual(L.speciesSlugsForKind(true), Object.keys(ART), 'en Artificial: solo las artificiales, en su orden');
+/* Preselección: primera de arriba de la rejilla según filtro */
+assert.equal(L.firstSpeciesSlugForKind(true), 'tradescantia-artificial', 'primera artificial preseleccionada');
+assert.equal(L.speciesInfo(L.firstSpeciesSlugForKind(false)).name, 'Aglaonema', 'primera real alfabética preseleccionada');
+assert.ok(L.speciesSlugsForKind(false).includes(L.firstSpeciesSlugForKind(false)), 'preselección real dentro del filtro');
+assert.ok(L.speciesSlugsForKind(true).includes(L.firstSpeciesSlugForKind(true)), 'preselección artificial dentro del filtro');
 Object.keys(ART).forEach(slug => {
   const [name, real, potKind] = ART[slug];
-  assert.ok(L.speciesSlugsForKind(false).includes(slug), slug + ' visible también desde Real');
+  assert.ok(!L.speciesSlugsForKind(false).includes(slug), slug + ' NO sale en Real');
   assert.notEqual(slug, real, 'ID artificial único, sin choque con la real');
   assert.equal(L.imageKey(slug,'sana'), slug+'-limpia', slug+' foto limpia propia');
   assert.equal(L.imageKey(slug,'decaida'), slug+'-polvo', slug+' foto polvo propia');
   assert.ok(L.speciesSlugsForKind(true).includes(slug), slug + ' en Artificial');
-  assert.ok(L.speciesSlugsForKind(true).includes(real), 'imitar ' + real + ' sigue posible');
+  assert.ok(!L.speciesSlugsForKind(true).includes(real), real + ' real NO sale en Artificial');
   assert.equal(L.isArtificialSpecies(slug), true);
   assert.equal(L.isArtificialSpecies(real), false, real + ' real sigue real');
   const info = L.speciesInfo(slug);

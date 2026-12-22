@@ -240,3 +240,10 @@ button:focus-visible,a:focus-visible,.chip:focus-visible{outline:none;box-shadow
 
 .img-crossfade{position:absolute;object-fit:contain;opacity:0;transition:opacity .7s ease;pointer-events:none;z-index:2;background:#fff}
 @media (prefers-reduced-motion: reduce){.img-crossfade{transition:none}}
+
+/* Formulario Añadir planta: título + botón de cámara arriba (v1.2.4) */
+.form-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.form-head h2{margin:0}
+.camera-btn{width:48px;height:48px;border:0;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 16px rgba(47,128,237,.35);flex:0 0 auto}
+.camera-btn .micon{width:26px;height:26px}
+.camera-btn:active{transform:scale(.96)}

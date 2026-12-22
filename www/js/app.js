@@ -266,9 +266,9 @@ function speciesImg(slug) {
   return '<img data-species="' + slug + '" data-phase="sana" loading="lazy" decoding="async" alt="">';
 }
 /* Selector de especies con buscador (formulario e identificar) */
-/* artificial=true añade las tres especies solo artificiales (tradescantia
-   colgante, monstera y lavanda, con su ilustración limpia/polvo) además de
-   las 50 reales que una artificial puede imitar; en real nunca aparecen. */
+/* Filtro estricto: Real = solo las 50 reales en orden alfabético;
+   Artificial = solo las artificiales en su orden. El buscador filtra
+   dentro de la lista ya filtrada por tipo. */
 function speciesKeysSorted(artificial) {
   const all = L.speciesSlugsForKind(artificial);
   const own = all.filter(k => L.isArtificialSpecies(k));
@@ -984,6 +984,12 @@ function openForm(plant, preset) {
         artificial: false, dustFreq: L.DEFAULT_DUST_FREQ,
         arrivedAt: todayISO(), origin: '', price: '', notes: '', motherId: null }, plant || {}, preset || {});
   draft.artificial = draft.artificial === true || L.isArtificialSpecies(draft.species);
+  /* Al abrir Añadir planta sin especie preset, preseleccionada la primera
+     de arriba de la rejilla según el filtro (no Monstera por defecto). */
+  if (isNew && !(preset && preset.species)) {
+    draft.species = L.firstSpeciesSlugForKind(draft.artificial);
+    if (!draft.artificial && !(preset && preset.freq)) draft.freq = L.speciesInfo(draft.species).freq;
+  }
   draft.dustFreq = L.dustFreqOf(draft);
   /* Nombre por defecto: el de la especie. Solo es personalizado si David
      escribió otro distinto; al cambiar de especie se actualiza solo. */
@@ -996,7 +1002,9 @@ function openForm(plant, preset) {
     const el = $('#f-name'); if (el) el.value = draft.name;
   };
   const root = openModal(
-    '<h2>' + (isNew ? 'Añadir una planta' : 'Editar planta') + '</h2>' +
+    '<div class="form-head"><h2>' + (isNew ? 'Añadir una planta' : 'Editar planta') + '</h2>' +
+    '<span data-real-only><button type="button" class="camera-btn" data-identify aria-label="Identificar con la cámara" title="Identificar con la cámara">' +
+    icon('photo_camera') + '</button></span></div>' +
     '<div class="field"><label>Tipo de planta</label><div class="row wrap" role="radiogroup" aria-label="Tipo de planta">' +
     '<button type="button" class="chip' + (!draft.artificial ? ' active' : '') + '" data-kind-opt="real" role="radio" aria-checked="' + (!draft.artificial) + '">' + icon('grass') + ' Real</button>' +
     '<button type="button" class="chip' + (draft.artificial ? ' active' : '') + '" data-kind-opt="artificial" role="radio" aria-checked="' + draft.artificial + '">' + icon('cleaning_services') + ' Artificial</button>' +
@@ -1005,8 +1013,7 @@ function openForm(plant, preset) {
     '<input id="f-name" value="' + esc(draft.name) + '" placeholder="Ej.: Alocasia" autocomplete="off"></div>' +
     '<div class="field"><label id="f-species-label">Especie</label>' +
     '<div id="f-species-picker">' +
-    speciesPickerHTML(draft.species, 'data-species-opt', 'f-species-search', draft.artificial) + '</div>' +
-    '<span data-real-only><button type="button" class="link-btn" data-identify>' + icon('photo_camera') + ' ¿No sabes la especie? Identificar con la cámara</button></span></div>' +
+    speciesPickerHTML(draft.species, 'data-species-opt', 'f-species-search', draft.artificial) + '</div></div>' +
     (draft.photo ? '<div class="field"><label>Foto real</label><img class="identify-preview" src="' + draft.photo + '" alt="Foto real"></div>' : '') +
     '<div class="field"><label for="f-location">Ubicación</label>' +
     '<input id="f-location" value="' + esc(draft.location) + '" placeholder="Ej.: Terraza" autocomplete="off"></div>' +
@@ -1048,8 +1055,7 @@ function openForm(plant, preset) {
     $('#f-kind-hint').textContent = draft.artificial
       ? 'De plástico: Plantapp solo te avisará para quitarle el polvo.'
       : 'Viva: riego, abono y demás cuidados de siempre.';
-    $('#f-species-label').textContent = sp.artificialOnly ? 'Especie artificial'
-      : draft.artificial ? 'Especie que imita (para su ilustración)' : 'Especie';
+    $('#f-species-label').textContent = draft.artificial ? 'Especie artificial' : 'Especie';
     $('#f-pot-color-label').textContent = sp.potKind === 'cesto' ? 'Color del cesto' : 'Color del tiesto';
   };
   const renderSpeciesPicker = () => {
@@ -1074,17 +1080,16 @@ function openForm(plant, preset) {
     });
     $$('[data-real-only]', root).forEach(el => { el.hidden = draft.artificial; });
     $$('[data-artificial-only]', root).forEach(el => { el.hidden = !draft.artificial; });
-    renderSpeciesPicker(); /* en Artificial aparecen también las tres artificiales propias */
+    renderSpeciesPicker(); /* rejilla filtrada por tipo: solo reales o solo artificiales */
     hint();
   };
   $$('[data-kind-opt]', root).forEach(b => b.onclick = () => {
     draft.artificial = b.dataset.kindOpt === 'artificial';
-    if (!draft.artificial && L.isArtificialSpecies(draft.species)) {
-      /* Su equivalente real del catálogo (tradescantia/monstera/lavanda) */
-      draft.species = L.realEquivalentSpecies(draft.species);
-      syncDefaultName();
-      $('#f-freq').value = L.SPECIES[draft.species].freq;
-    }
+    /* Al cambiar de tipo, preseleccionada la primera de arriba de la nueva
+       lista y nombre por defecto el suyo (si no hay nombre personalizado). */
+    draft.species = L.firstSpeciesSlugForKind(draft.artificial);
+    syncDefaultName();
+    if (!draft.artificial) $('#f-freq').value = L.speciesInfo(draft.species).freq;
     applyKind();
   });
   $('#f-name').oninput = () => {
