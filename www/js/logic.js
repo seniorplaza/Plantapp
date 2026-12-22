@@ -413,7 +413,8 @@
     { id: 'esqueje', name: 'Familia crece', icon: 'nature', desc: 'Primer esqueje enlazado', test: s => s.cuttings >= 1 },
     { id: 'flor', name: '¡Ha florecido!', icon: 'local_florist', desc: 'Registrar una floración', test: s => s.flowers >= 1 },
     { id: 'primer-polvo', name: 'Brillo de plástico', icon: 'cleaning_services', desc: 'Quitar el polvo a una planta artificial por primera vez', test: s => s.dustings >= 1 },
-    { id: 'diez-polvos', name: 'Paño fiel', icon: 'cleaning_services', desc: '10 limpiezas de polvo registradas', test: s => s.dustings >= 10 }
+    { id: 'diez-polvos', name: 'Paño fiel', icon: 'cleaning_services', desc: '10 limpiezas de polvo registradas', test: s => s.dustings >= 10 },
+    { id: 'recuerdo-verde', name: 'Recuerdo verde', icon: 'favorite', desc: 'Tu primera planta en el jardín de recuerdos', test: s => s.archived >= 1 }
   ];
   function stats(plants, todayISO) {
     const alive = (plants || []).filter(p => !p.archived);
@@ -430,6 +431,7 @@
     const st = streak(plants, todayISO);
     return {
       plants: alive.length, waterings, feedings, rescues, flowers, dustings,
+      archived: (plants || []).filter(p => p.archived || p.archivedAt).length,
       artificial: alive.filter(p => isArtificial(p)).length,
       cuttings: alive.filter(p => p.motherId).length,
       careDays: st.total, streak: st
