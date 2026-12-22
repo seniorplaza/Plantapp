@@ -1426,7 +1426,8 @@ function openForm(plant, preset) {
     draft.name.trim() !== L.speciesInfo(draft.species).name);
   if (!nameCustom) draft.name = L.speciesInfo(draft.species).name;
   const syncDefaultName = () => {
-    if (nameCustom) return;
+    /* Al editar, cambiar la especie conserva el nombre que ya tenía. */
+    if (nameCustom || !isNew) return;
     draft.name = L.speciesInfo(draft.species).name;
     const el = $('#f-name'); if (el) el.value = draft.name;
   };
@@ -1440,9 +1441,9 @@ function openForm(plant, preset) {
     '</div><small class="muted" id="f-kind-hint"></small></div>' +
     '<div class="field"><label for="f-name">Nombre</label>' +
     '<input id="f-name" value="' + esc(draft.name) + '" placeholder="Ej.: Alocasia" autocomplete="off"></div>' +
-    (isNew ? '<div class="field"><label id="f-species-label">Especie</label>' +
+    '<div class="field"><label id="f-species-label">Especie</label>' +
     '<div id="f-species-picker">' +
-    speciesPickerHTML(draft.species, 'data-species-opt', 'f-species-search', draft.artificial) + '</div></div>' : '') +
+    speciesPickerHTML(draft.species, 'data-species-opt', 'f-species-search', draft.artificial) + '</div></div>' +
     (draft.photo ? '<div class="field" id="f-photo-field"><label>Foto real</label><img class="identify-preview" src="' + draft.photo + '" alt="Foto real"><button type="button" class="btn secondary" id="f-photo-remove" style="margin-top:10px">' + trashIcon() + ' Quitar foto</button></div>' : '') +
     '<div class="field"><label for="f-location">Ubicación</label>' +
     '<input id="f-location" value="' + esc(draft.location) + '" placeholder="Ej.: Terraza" autocomplete="off"></div>' +
@@ -1550,7 +1551,7 @@ function openForm(plant, preset) {
     draft.seasonal = $('#f-seasonal').checked; draft.outdoor = $('#f-outdoor').checked;
     draft.dustFreq = parseInt($('#f-dust-freq').value, 10) || draft.dustFreq;
     openIdentify((species, photo) => {
-      if (species && species !== draft.species && !nameCustom) draft.name = '';
+      if (isNew && species && species !== draft.species && !nameCustom) draft.name = '';
       if (species) draft.species = species;
       if (photo) draft.photo = photo;
       openForm(plant, draft);
