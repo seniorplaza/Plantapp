@@ -817,3 +817,7 @@ body{min-height:100dvh;background:var(--cream)}
 .card.detail-hero .next-care{margin-top:6px}
 .plant-body{padding-top:18px}
 .plant-body h3{font-size:23px;line-height:1.15;margin:10px 0 5px}
+
+/* v1.5.14: hojas un pelin mas suaves, todas a la derecha sin espejo */
+.task.task-corner::before{opacity:.28}
+.task.task-corner.leaves-v0::before,.task.task-corner.leaves-v1::before,.task.task-corner.leaves-v2::before,.task.task-corner.leaves-v3::before,.task.task-corner.leaves-v4::before,.task.task-corner.leaves-v5::before{background-position:right center!important;transform:none!important}
