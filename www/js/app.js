@@ -337,8 +337,7 @@ function plantImg(plant, phase, cls, eager) {
 function waterTag(p) {
   if (L.isArtificial(p)) return '';
   const ml = L.recommendedWaterMl(p);
-  return ' <span class="pill water" role="button" tabindex="0" data-water-info="' + ml + '" aria-label="Qué son ' + ml + ' mililitros">' +
-    icon('water_drop') + ' ' + ml + ' ml ' + icon('info', 'water-info-icon') + '</span>';
+  return ' <span class="pill water">' + icon('water_drop') + ' ' + ml + ' ml</span>';
 }
 function waterEquivalence(ml) {
   const cups = ml / 200;
@@ -353,11 +352,33 @@ function waterEquivalence(ml) {
   else vaso = 'algo más de medio litro';
   return ml + ' ml ≈ ' + vaso + ' · ' + cupsText + (cups === 1 ? ' taza' : ' tazas') + ' (taza de 200 ml).';
 }
-function openWaterInfo(ml) {
-  appDialog({
-    title: ml + ' ml de agua', icon: 'water_drop', hideCancel: true, confirmText: 'Entendido',
-    message: waterEquivalence(ml) + ' Es una orientación para su maceta: riega despacio hasta humedecer la tierra y que drene un poco por abajo, y vacía el plato. Si la tierra sigue húmeda, espera.'
-  });
+let waterBubbleEl = null;
+function closeWaterBubble() {
+  if (!waterBubbleEl) return;
+  waterBubbleEl.remove(); waterBubbleEl = null;
+  document.removeEventListener('pointerdown', waterBubbleOutside, true);
+  window.removeEventListener('scroll', closeWaterBubble, true);
+  window.removeEventListener('resize', closeWaterBubble);
+}
+function waterBubbleOutside(e) {
+  if (waterBubbleEl && !waterBubbleEl.contains(e.target) && !e.target.closest('[data-water-info]')) closeWaterBubble();
+}
+function openWaterInfo(ml, anchor) {
+  if (waterBubbleEl && waterBubbleEl.dataset.ml === String(ml)) { closeWaterBubble(); return; }
+  closeWaterBubble();
+  const b = document.createElement('div');
+  b.className = 'water-bubble'; b.dataset.ml = ml; b.setAttribute('role', 'tooltip');
+  b.innerHTML = '<strong>' + ml + ' ml de agua</strong><span>' + esc(waterEquivalence(ml)) + '</span><small>Riega despacio hasta que drene un poco por abajo y vacía el plato.</small>';
+  document.body.appendChild(b); waterBubbleEl = b;
+  const r = anchor.getBoundingClientRect();
+  const bw = Math.min(280, window.innerWidth - 24);
+  b.style.width = bw + 'px';
+  b.style.left = Math.max(12, Math.min(r.right - bw, window.innerWidth - bw - 12)) + 'px';
+  b.style.top = (r.bottom + 10) + 'px';
+  b.style.setProperty('--arrow-x', Math.max(18, Math.min(bw - 28, r.left + r.width / 2 - parseFloat(b.style.left) - 7)) + 'px');
+  setTimeout(() => document.addEventListener('pointerdown', waterBubbleOutside, true), 0);
+  window.addEventListener('scroll', closeWaterBubble, true);
+  window.addEventListener('resize', closeWaterBubble);
 }
 function speciesImg(slug) {
   return '<img data-species="' + slug + '" data-phase="sana" loading="lazy" decoding="async" alt="">';
@@ -609,6 +630,7 @@ function hoyHTML() {
       return '<article class="task task-corner leaves-v' + leafV + '" data-task="' + p.id + '">' +
         '<div class="thumb thumb-open" data-open="' + p.id + '" role="button" tabindex="0" aria-label="Abrir ficha de ' + esc(p.name) + '">' + plantImg(p, ph) + '</div>' +
         '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + '</div>' +
+        (art ? '' : '<button type="button" class="water-info-btn" data-water-info="' + L.recommendedWaterMl(p) + '" aria-label="Qué son ' + L.recommendedWaterMl(p) + ' mililitros">' + icon('info') + '</button>') +
         '<h3 class="one-line" style="margin-top:7px">' + esc(p.name) + '</h3>' +
         '<p>' + (done ? (art ? 'Polvo quitado hoy' : 'Regada hoy') : [esc(p.location || ''), dueText(p)].filter(Boolean).join(' · ')) + '</p>' + thirstBar(p) + '</div>' +
         (done ? '<button class="btn corner-btn done-btn" data-undo-care="' + p.id + '" title="Ya hecho hoy. Pulsa para deshacer" aria-label="' + (art ? 'Polvo ya quitado hoy' : 'Riego ya hecho hoy') + '. Pulsa para deshacer">' + icon('task_alt') + '</button>'
@@ -2279,8 +2301,8 @@ function bindDrag(app){
 function bind(app) {
   $$('[data-water-info]', app).forEach(el => {
     el.addEventListener('pointerdown', e => e.stopPropagation());
-    el.onclick = e => { e.stopPropagation(); e.preventDefault(); openWaterInfo(Number(el.dataset.waterInfo)); };
-    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openWaterInfo(Number(el.dataset.waterInfo)); } });
+    el.onclick = e => { e.stopPropagation(); e.preventDefault(); openWaterInfo(Number(el.dataset.waterInfo), el); };
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openWaterInfo(Number(el.dataset.waterInfo), el); } });
   });
   $$('[data-open]', app).forEach(el => el.onclick = () => { if(el.dataset.justDragged) return; navigate(view, el.dataset.open); });
   bindDrag(app);

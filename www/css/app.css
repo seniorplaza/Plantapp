@@ -761,3 +761,13 @@ body.is-dragging .bottom-nav{position:fixed!important;transform:none!important}
 /* v1.5.8: simbolito información en tag ml */
 .pill.water{cursor:pointer}
 .pill.water .water-info-icon{width:.95em;height:.95em;vertical-align:-.1em;opacity:.75}
+
+/* v1.5.9: info ml arriba derecha alineada con tags + bocadillo degradado verde */
+.task.task-corner .water-info-btn{position:absolute;top:13px;right:14px;z-index:3;width:32px;height:32px;padding:0;border:0;background:transparent;color:#5b8ab5;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.task.task-corner .water-info-btn .micon{width:23px;height:23px}
+.water-bubble{position:fixed;z-index:999;box-sizing:border-box;padding:14px 16px;border-radius:18px;color:#fff;background:linear-gradient(135deg,#7ba23f 0%,#4a5d23 55%,#31431a 100%);box-shadow:0 14px 34px rgba(49,67,26,.38);font-family:inherit}
+.water-bubble::before{content:"";position:absolute;top:-7px;left:var(--arrow-x,80%);width:14px;height:14px;background:#6d9138;transform:rotate(45deg);border-radius:3px}
+.water-bubble strong{display:block;font-size:16px;margin-bottom:4px}
+.water-bubble span{display:block;font-size:14.5px;line-height:1.35}
+.water-bubble small{display:block;margin-top:6px;font-size:12.5px;line-height:1.35;color:#e3efc8}
+.pill.water{cursor:default}
