@@ -1440,7 +1440,7 @@ function openForm(plant, preset) {
     '<div class="field"><label id="f-species-label">Especie</label>' +
     '<div id="f-species-picker">' +
     speciesPickerHTML(draft.species, 'data-species-opt', 'f-species-search', draft.artificial) + '</div></div>' +
-    (draft.photo ? '<div class="field"><label>Foto real</label><img class="identify-preview" src="' + draft.photo + '" alt="Foto real"></div>' : '') +
+    (draft.photo ? '<div class="field" id="f-photo-field"><label>Foto real</label><img class="identify-preview" src="' + draft.photo + '" alt="Foto real"><button type="button" class="btn secondary" id="f-photo-remove" style="margin-top:10px">' + trashIcon() + ' Quitar foto</button></div>' : '') +
     '<div class="field"><label for="f-location">Ubicación</label>' +
     '<input id="f-location" value="' + esc(draft.location) + '" placeholder="Ej.: Terraza" autocomplete="off"></div>' +
     '<div class="field" data-real-only><label for="f-freq">Regar cada (días, base)</label>' +
@@ -1469,6 +1469,12 @@ function openForm(plant, preset) {
     '<label class="check-row" data-real-only><input type="checkbox" id="f-outdoor"' + (draft.outdoor ? ' checked' : '') + '> Está en exterior</label>' +
     '<button class="btn block" id="f-save" style="margin-top:12px">' + (isNew ? 'Añadir planta' : 'Guardar cambios') + '</button>' +
     '<button class="btn secondary block" id="f-cancel" style="margin-top:10px">Cancelar</button>');
+  const photoRemove = $('#f-photo-remove', root);
+  if (photoRemove) photoRemove.onclick = () => {
+    const src = draft.photo; draft.photo = null;
+    const f = $('#f-photo-field', root); if (f) f.remove();
+    if (plant && src) { const pl = byId(plant.id); if (pl && pl.photo === src) { pl.photo = null; pl.photos = pl.photos.filter(x => x.src !== src); saveState(); } }
+  };
   const hint = () => {
     const sp = L.speciesInfo(draft.species);
     $('#f-water-hint').innerHTML = draft.artificial
@@ -2142,8 +2148,8 @@ function bindPhotoGestures(app) {
         const kind = el.dataset.photoKind, owner = el.dataset.photoOwner;
         const idx = parseInt(el.dataset.photoIndex || '-1', 10);
         let removed = null, restore = null;
-        if (kind === 'real') { const pl = byId(owner); if (pl) { removed = pl.photo; pl.photo = null; restore = () => { pl.photo = removed; }; } }
-        else if (kind === 'diary') { const pl = byId(owner); if (pl && pl.photos[idx]) { removed = pl.photos.splice(idx, 1)[0]; restore = () => pl.photos.splice(idx, 0, removed); } }
+        if (kind === 'real') { const pl = byId(owner); if (pl) { removed = pl.photo; const di = pl.photos.findIndex(x => x.src === removed); const dRemoved = di >= 0 ? pl.photos.splice(di, 1)[0] : null; pl.photo = null; restore = () => { pl.photo = removed; if (dRemoved) pl.photos.splice(di, 0, dRemoved); }; } }
+        else if (kind === 'diary') { const pl = byId(owner); if (pl && pl.photos[idx]) { removed = pl.photos.splice(idx, 1)[0]; const wasReal = pl.photo && pl.photo === removed.src; if (wasReal) pl.photo = null; restore = () => { pl.photos.splice(idx, 0, removed); if (wasReal) pl.photo = removed.src; }; } }
         else if (kind === 'cutting') { const c = cuttingById(owner); if (c && c.photos[idx]) { removed = c.photos.splice(idx, 1)[0]; restore = () => c.photos.splice(idx, 0, removed); } }
         clearMode(); saveState(); render(true);
         toast('Foto borrada.', restore ? () => { restore(); saveState(); render(true); } : null);
