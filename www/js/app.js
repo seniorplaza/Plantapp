@@ -325,7 +325,9 @@ function dueText(p) { return L.careDueText(p, todayISO()); }
 const caredToday = p => (L.isArtificial(p) ? p.lastDusted : p.lastWatered) === todayISO();
 function toast(msg) {
   const t = $('#toast'); if (!t) return;
-  t.textContent = msg; t.classList.add('show');
+  t.textContent = msg;
+  t.style.fontSize = msg.length > 52 ? '12px' : msg.length > 42 ? '13px' : msg.length > 34 ? '14px' : '15px';
+  t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), 2800);
 }
 function header() {

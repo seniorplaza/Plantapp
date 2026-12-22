@@ -503,3 +503,6 @@ main{padding:24px 20px 16px}
 
 /* v1.3.6: nombre de la ficha grande de verdad */
 .card.detail-hero .detail-name{font-size:48px}
+
+/* v1.3.6: toast como máximo el ancho del hub, adaptado al texto, una fila */
+#toast{width:max-content;max-width:calc(100vw - 28px);white-space:nowrap;box-sizing:border-box;font-size:15px;padding:12px 18px}
