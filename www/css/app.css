@@ -748,3 +748,12 @@ body.is-dragging .bottom-nav{position:fixed!important;transform:none!important}
 }
 .task.task-corner>*{position:relative;z-index:1}
 .task.task-corner .corner-btn{z-index:2}
+
+/* v1.5.7: hojas con encuadre/giro distinto por tarjeta, estable por planta */
+.task.task-corner::before{inset:-22% -12%}
+.task.task-corner.leaves-v0::before{background-position:right center;background-size:cover;transform:rotate(0deg) scale(1.05)}
+.task.task-corner.leaves-v1::before{background-position:88% 18%;background-size:135% auto;transform:rotate(7deg) scale(1.12)}
+.task.task-corner.leaves-v2::before{background-position:72% 85%;background-size:155% auto;transform:rotate(-9deg) scale(1.15)}
+.task.task-corner.leaves-v3::before{background-position:85% 35%;background-size:140% auto;transform:scaleX(-1) rotate(5deg) scale(1.12);-webkit-mask-image:linear-gradient(to left,transparent 18%,rgba(0,0,0,.35) 52%,#000 88%);mask-image:linear-gradient(to left,transparent 18%,rgba(0,0,0,.35) 52%,#000 88%)}
+.task.task-corner.leaves-v4::before{background-position:100% 0%;background-size:120% auto;transform:rotate(14deg) scale(1.18)}
+.task.task-corner.leaves-v5::before{background-position:62% 55%;background-size:175% auto;transform:scaleX(-1) rotate(-11deg) scale(1.15);-webkit-mask-image:linear-gradient(to left,transparent 18%,rgba(0,0,0,.35) 52%,#000 88%);mask-image:linear-gradient(to left,transparent 18%,rgba(0,0,0,.35) 52%,#000 88%)}

@@ -571,11 +571,12 @@ function hoyHTML() {
   if (!tasks.length) {
     h += '<div class="card">' + emptyState('check_circle','Todo hecho por hoy','Ninguna planta necesita cuidados hoy.') + '</div>';
   } else {
-    h += tasks.map(p => {
+    h += tasks.map((p, taskIdx) => {
       const done = caredToday(p) && !L.isDue(p, t);
       const ph = L.phase(p, t);
       const art = L.isArtificial(p);
-      return '<article class="task task-corner" data-task="' + p.id + '">' +
+      const leafV = Math.abs(String(p.id||taskIdx).split('').reduce((a,c)=>a*31+c.charCodeAt(0),7)) % 6;
+      return '<article class="task task-corner leaves-v' + leafV + '" data-task="' + p.id + '">' +
         '<div class="thumb thumb-open" data-open="' + p.id + '" role="button" tabindex="0" aria-label="Abrir ficha de ' + esc(p.name) + '">' + plantImg(p, ph) + '</div>' +
         '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + '</div>' +
         '<h3 class="one-line" style="margin-top:7px">' + esc(p.name) + '</h3>' +
