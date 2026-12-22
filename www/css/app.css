@@ -805,3 +805,9 @@ body{min-height:100dvh;background:var(--cream)}
 .task.task-corner::before{opacity:.32;background-position:right center!important;transform:none!important}
 .task.task-corner .tags-row{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
 .task.task-corner .water-info-btn{position:static;width:28px;height:28px;color:#8a8f84;flex:0 0 auto}
+
+/* v1.5.13: nombre planta en DM Serif; hojas derecha parejas visibles suaves */
+.task.task-corner .task-info h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:21px;letter-spacing:0}
+.task.task-corner::before{opacity:.36;background-size:cover;background-position:right center!important;transform:none!important;
+ -webkit-mask-image:linear-gradient(to right,transparent 38%,rgba(0,0,0,.55) 68%,#000 90%);
+ mask-image:linear-gradient(to right,transparent 38%,rgba(0,0,0,.55) 68%,#000 90%)}
