@@ -481,13 +481,13 @@ function hoyHTML() {
   const pct = total === 0 ? 100 : Math.round(doneToday / total * 100);
   const season = L.seasonOf(t);
   let h = '<section class="card"><div class="spread"><div><h2>Cuidados de hoy</h2>' +
-    '<p class="muted" style="margin:5px 0 0">' +
+    '<p class="muted hoy-resumen" style="margin:5px 0 0">' +
     (total === 0 ? 'Nada pendiente hoy. Tus plantas, felices.' :
       doneToday + ' de ' + total + (total === 1 ? ' cuidado hecho' : ' cuidados hechos') +
       (due.length ? '. Te queda poquito.' : '. Todo hecho por hoy.')) +
     '</p>' + (plants.some(x => !L.isArtificial(x))
-      ? '<p class="muted small" style="margin:4px 0 0">' + season.name + ': ' +
-        (season.factor > 1 ? 'riego más espaciado (beben menos).' : season.factor < 1 ? 'riego más frecuente (hace calor).' : 'ritmo normal de riego.') + '</p>'
+      ? '<p class="muted small hoy-temporada" style="margin:4px 0 0">' + season.name + ': ' +
+        (season.factor > 1 ? 'riego espaciado (beben&nbsp;menos).' : season.factor < 1 ? 'riego frecuente (hace&nbsp;calor).' : 'ritmo normal de riego.') + '</p>'
       : '<p class="muted small" style="margin:4px 0 0">Las artificiales solo piden que les quites el polvo de las hojas.</p>') +
     '</div><span class="badge">' + pct + '%</span></div>' +
     '<div class="progress"><i style="width:' + pct + '%"></i></div>' +

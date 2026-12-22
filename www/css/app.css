@@ -295,3 +295,6 @@ main{padding:14px 12px 6px}
 .task .thumb img{padding:2px}
 .task{padding-bottom:52px}
 .section-head{margin:16px 2px 9px}
+
+.hoy-resumen{font-size:15px;line-height:1.35;text-wrap:balance}
+.hoy-temporada{white-space:nowrap;font-size:12.5px}
