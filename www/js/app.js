@@ -384,6 +384,14 @@ function openWaterInfo(ml, anchor) {
 function speciesImg(slug) {
   return '<img data-species="' + slug + '" data-phase="sana" loading="lazy" decoding="async" alt="">';
 }
+/* Especie visible: texto libre de David (speciesLabel) si lo escribió;
+   la ilustración y los cuidados siguen siendo los de la especie base. */
+function speciesLabelOf(plant) {
+  const custom = ((plant && plant.speciesLabel) || '').trim();
+  if (custom) return custom;
+  const info = L.speciesInfo(plant && plant.species);
+  return info ? info.name : ((plant && plant.species) || '');
+}
 /* Selector de especies con buscador (formulario e identificar) */
 /* Filtro estricto: Real = solo las 50 reales en orden alfabético;
    Artificial = solo las artificiales en su orden. El buscador filtra
@@ -684,7 +692,7 @@ function filteredPlants() {
     if (filterKind === 'real' && L.isArtificial(p)) return false;
     if (filterLoc !== 'todas' && (p.location || 'Sin ubicación') !== filterLoc) return false;
     if (filterText) {
-      const hay = (p.name + ' ' + (L.speciesInfo(p.species) ? L.speciesInfo(p.species).name : '') + ' ' + (p.location || '') +
+      const hay = (p.name + ' ' + speciesLabelOf(p) + ' ' + (L.speciesInfo(p.species) ? L.speciesInfo(p.species).name : '') + ' ' + (p.location || '') +
         (L.isArtificial(p) ? ' artificial falsa plastico polvo' : ' real')).toLowerCase();
       if (hay.indexOf(filterText.toLowerCase()) < 0) return false;
     }
@@ -1060,7 +1068,7 @@ function detailHTML() {
   /* 2. Datos clave: una línea por dato, sin partir valores */
   h += '<section class="card"><h2 class="fold-title">' + icon('potted_plant') + ' Datos clave</h2><div class="facts">' +
     fact(art && !sp.artificialOnly ? 'Imita a' : 'Especie',
-      esc(sp.name || p.species) + (art && !sp.artificialOnly ? ' artificial' : '')) +
+      esc(speciesLabelOf(p)) + (!((p.speciesLabel || '').trim()) && art && !sp.artificialOnly ? ' artificial' : '')) +
     fact('Ubicación', esc(p.location || 'Sin ubicación'), (!art && p.outdoor) ? 'En exterior' : '') +
     (art
       ? fact('Quitar el polvo', 'Cada ' + L.dustFreqOf(p) + ' días') +
@@ -1410,7 +1418,7 @@ function openForm(plant, preset) {
   const isNew = !plant;
   const draft = Object.assign({ name: '', species: 'monstera', location: '', freq: L.SPECIES.monstera.freq, water: '',
         potSize: 'mediana', photo: null, seasonal: true, outdoor: false,
-        artificial: false, dustFreq: L.DEFAULT_DUST_FREQ,
+        artificial: false, dustFreq: L.DEFAULT_DUST_FREQ, speciesLabel: '',
         arrivedAt: todayISO(), origin: '', price: '', notes: '', motherId: null }, plant || {}, preset || {});
   draft.artificial = draft.artificial === true || L.isArtificialSpecies(draft.species);
   /* Al abrir Añadir planta sin especie preset, preseleccionada la primera
@@ -1433,17 +1441,21 @@ function openForm(plant, preset) {
   };
   const root = openModal(
     '<div class="form-head"><h2>' + (isNew ? 'Añadir una planta' : 'Editar planta') + '</h2>' +
-    '<span data-real-only><button type="button" class="camera-btn" data-identify aria-label="Identificar con la cámara" title="Identificar con la cámara">' +
-    icon('photo_camera') + '</button></span></div>' +
+    (isNew ? '<span data-real-only><button type="button" class="camera-btn" data-identify aria-label="Identificar con la cámara" title="Identificar con la cámara">' +
+    icon('photo_camera') + '</button></span>' : '') + '</div>' +
     '<div class="field"><label>Tipo de planta</label><div class="row wrap" role="radiogroup" aria-label="Tipo de planta">' +
     '<button type="button" class="chip' + (!draft.artificial ? ' active' : '') + '" data-kind-opt="real" role="radio" aria-checked="' + (!draft.artificial) + '">' + icon('grass') + ' Real</button>' +
     '<button type="button" class="chip' + (draft.artificial ? ' active' : '') + '" data-kind-opt="artificial" role="radio" aria-checked="' + draft.artificial + '">' + icon('cleaning_services') + ' Artificial</button>' +
     '</div><small class="muted" id="f-kind-hint"></small></div>' +
     '<div class="field"><label for="f-name">Nombre</label>' +
     '<input id="f-name" value="' + esc(draft.name) + '" placeholder="Ej.: Alocasia" autocomplete="off"></div>' +
-    '<div class="field"><label id="f-species-label">Especie</label>' +
-    '<div id="f-species-picker">' +
-    speciesPickerHTML(draft.species, 'data-species-opt', 'f-species-search', draft.artificial) + '</div></div>' +
+    (isNew
+      ? '<div class="field"><label id="f-species-label">Especie</label>' +
+        '<div id="f-species-picker">' +
+        speciesPickerHTML(draft.species, 'data-species-opt', 'f-species-search', draft.artificial) + '</div></div>'
+      : '<div class="field"><label for="f-species-label-input">Especie</label>' +
+        '<input id="f-species-label-input" value="' + esc(speciesLabelOf(draft)) + '" placeholder="Escribe la especie que quieras" autocomplete="off">' +
+        '<small class="muted">Texto libre: la ilustración se queda como está.</small></div>') +
     (draft.photo ? '<div class="field" id="f-photo-field"><label>Foto real</label><img class="identify-preview" src="' + draft.photo + '" alt="Foto real"><button type="button" class="btn secondary" id="f-photo-remove" style="margin-top:10px">' + trashIcon() + ' Quitar foto</button></div>' : '') +
     '<div class="field"><label for="f-location">Ubicación</label>' +
     '<input id="f-location" value="' + esc(draft.location) + '" placeholder="Ej.: Terraza" autocomplete="off"></div>' +
@@ -1493,6 +1505,7 @@ function openForm(plant, preset) {
     const sl = $('#f-species-label'); if (sl) sl.textContent = draft.artificial ? 'Especie artificial' : 'Especie';
   };
   const renderSpeciesPicker = () => {
+    if (!isNew) return; /* editar: especie texto libre, sin selector */
     const box = $('#f-species-picker', root); if (!box) return;
     box.innerHTML = speciesPickerHTML(draft.species, 'data-species-opt', 'f-species-search', draft.artificial);
     $$('[data-species-opt]', root).forEach(b => b.onclick = () => {
@@ -1519,11 +1532,13 @@ function openForm(plant, preset) {
   };
   $$('[data-kind-opt]', root).forEach(b => b.onclick = () => {
     draft.artificial = b.dataset.kindOpt === 'artificial';
-    /* Al cambiar de tipo, preseleccionada la primera de arriba de la nueva
-       lista y nombre por defecto el suyo (si no hay nombre personalizado). */
-    draft.species = L.firstSpeciesSlugForKind(draft.artificial);
-    syncDefaultName();
-    if (!draft.artificial) $('#f-freq').value = L.speciesInfo(draft.species).freq;
+    if (isNew) {
+      /* Al cambiar de tipo, preseleccionada la primera de arriba de la nueva
+         lista y nombre por defecto el suyo (si no hay nombre personalizado). */
+      draft.species = L.firstSpeciesSlugForKind(draft.artificial);
+      syncDefaultName();
+      if (!draft.artificial) $('#f-freq').value = L.speciesInfo(draft.species).freq;
+    } /* editar: no tocar especie base ni ilustración */
     applyKind();
   });
   $('#f-name').oninput = () => {
@@ -1561,7 +1576,9 @@ function openForm(plant, preset) {
     const name = $('#f-name').value.trim() || L.speciesInfo(draft.species).name;
     const freq = Math.min(90, Math.max(1, parseInt($('#f-freq').value, 10) || L.speciesInfo(draft.species).freq));
     const fields = {
-      name, species: draft.species, location: $('#f-location').value.trim(), freq,
+      name, species: draft.species,
+      speciesLabel: isNew ? '' : ($('#f-species-label-input').value.trim() || L.speciesInfo(draft.species).name),
+      location: $('#f-location').value.trim(), freq,
       water: $('#f-water').value.trim(), potSize: $('#f-pot').value,
       photo: draft.photo || null,
       arrivedAt: $('#f-arrived').value || todayISO(), origin: $('#f-origin').value.trim(),
@@ -2050,7 +2067,7 @@ function openQR(id) {
   const root = openModal('<h2>' + icon('qr_code_2') + ' Etiqueta · ' + esc(p.name) + '</h2>' +
     '<div class="qr-label"><div class="qr-plant">' + plantImg(p, 'sana') + '</div>' +
     '<canvas id="qr-canvas" width="220" height="220"></canvas>' +
-    '<b>' + esc(p.name) + '</b><small>' + esc((L.speciesInfo(p.species) || {}).name || '') + (L.isArtificial(p) && !L.isArtificialSpecies(p.species) ? ' · artificial' : '') + ' · ' + esc(p.location || '') + '</small>' +
+    '<b>' + esc(p.name) + '</b><small>' + esc(speciesLabelOf(p)) + (!((p.speciesLabel || '').trim()) && L.isArtificial(p) && !L.isArtificialSpecies(p.species) ? ' · artificial' : '') + ' · ' + esc(p.location || '') + '</small>' +
     '<small>plantapp://planta/' + esc(p.id) + '</small></div>' +
     '<p class="muted small">Haz captura o imprime esta etiqueta y pégala en la maceta. Al escanear el QR, Plantapp abre esta ficha.</p>' +
     '<button class="btn secondary block" id="qr-close">Cerrar</button>');
