@@ -626,7 +626,7 @@ function hoyHTML() {
       const done = caredToday(p) && !L.isDue(p, t);
       const ph = L.phase(p, t);
       const art = L.isArtificial(p);
-      const leafV = Math.abs(String(p.id||taskIdx).split('').reduce((a,c)=>a*31+c.charCodeAt(0),7)) % 6;
+      const leafV = taskIdx % 6; /* distintas en la lista visible, sin repetir 1ª/3ª */
       return '<article class="task task-corner leaves-v' + leafV + '" data-task="' + p.id + '">' +
         '<div class="thumb thumb-open" data-open="' + p.id + '" role="button" tabindex="0" aria-label="Abrir ficha de ' + esc(p.name) + '">' + plantImg(p, ph) + '</div>' +
         '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) + '</div>' +
@@ -2150,12 +2150,15 @@ function bindPhotoGestures(app) {
       };
       fig.appendChild(btn);
     };
+    el.draggable = false;
+    el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
     el.addEventListener('pointerdown', e => {
       longPressed = false; sx = e.clientX; sy = e.clientY;
-      clearTimeout(timer); timer = setTimeout(enterMode, 450);
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      clearTimeout(timer); timer = setTimeout(enterMode, 380);
     });
     el.addEventListener('pointermove', e => {
-      if (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12) clearTimeout(timer);
+      if (Math.abs(e.clientX - sx) > 28 || Math.abs(e.clientY - sy) > 28) clearTimeout(timer);
     });
     const cancel = () => clearTimeout(timer);
     el.addEventListener('pointerup', cancel);

@@ -771,3 +771,19 @@ body.is-dragging .bottom-nav{position:fixed!important;transform:none!important}
 .water-bubble span{display:block;font-size:14.5px;line-height:1.35}
 .water-bubble small{display:block;margin-top:6px;font-size:12.5px;line-height:1.35;color:#e3efc8}
 .pill.water{cursor:default}
+
+/* v1.5.11: foto diario long-press fiable en Android + hojas sin corte brusco */
+.diary img.zoomable,img.zoomable{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.task.task-corner::before{inset:0;opacity:.32;background-size:190% auto;
+ -webkit-mask-image:linear-gradient(to right,transparent 30%,rgba(0,0,0,.45) 62%,#000 92%),radial-gradient(115% 150% at 102% 50%,#000 42%,transparent 78%);
+ -webkit-mask-composite:source-in;
+ mask-image:linear-gradient(to right,transparent 30%,rgba(0,0,0,.45) 62%,#000 92%),radial-gradient(115% 150% at 102% 50%,#000 42%,transparent 78%);
+ mask-composite:intersect}
+.task.task-corner.leaves-v0::before{background-position:96% 30%;transform:none}
+.task.task-corner.leaves-v1::before{background-position:88% 72%;background-size:215% auto;transform:scaleX(-1)}
+.task.task-corner.leaves-v2::before{background-position:102% 88%;background-size:170% auto;transform:none}
+.task.task-corner.leaves-v3::before{background-position:92% 8%;background-size:230% auto;transform:scaleX(-1)}
+.task.task-corner.leaves-v4::before{background-position:100% 55%;background-size:200% auto;transform:none}
+.task.task-corner.leaves-v5::before{background-position:84% 42%;background-size:185% auto;transform:scaleX(-1)}
+/* v1.5.11: tic/Regar-Limpiar flush esquina inferior derecha, sin flotar */
+.task.task-corner>.corner-btn{position:absolute!important;right:0!important;bottom:0!important;margin:0!important;z-index:2}
