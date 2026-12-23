@@ -288,3 +288,17 @@ assert.equal(L.cuttingProgress({cutDate:'2026-11-20'},'2026-12-22'),100);
 assert.equal(L.cuttingWaterDueIn({cutDate:'2026-12-22',lastWaterChange:'2026-12-22'},'2026-12-22'),3);
 assert.equal(L.cuttingWaterDueIn({cutDate:'2026-12-18',lastWaterChange:'2026-12-18'},'2026-12-22'),-1);
 assert.equal(L.cuttingImageKey('poto','raiz'),'esqueje-poto-raiz');
+
+/* Hoy: solo pendientes; cuidar por adelantado no aparece como hecho (v1.5.32) */
+const hoy = '2026-12-23';
+const pendiente = { id:'pendiente', freq:7, seasonal:false, lastWatered:'2026-12-16', simDays:0 };
+const adelantada = { id:'adelantada', freq:7, seasonal:false, lastWatered:hoy, prevLastWatered:'2026-12-20', simDays:0 };
+const tocabaYHecha = { id:'hecha', freq:7, seasonal:false, lastWatered:hoy, prevLastWatered:'2026-12-15', simDays:0 };
+const artificialAdelantada = { id:'art-adelantada', artificial:true, dustFreq:14, lastDusted:hoy, prevLastDusted:'2026-12-20', simDays:0 };
+const artificialTocaba = { id:'art-hecha', artificial:true, dustFreq:14, lastDusted:hoy, prevLastDusted:'2026-12-09', simDays:0 };
+const marcadaAdelantada = { id:'marcada', freq:7, seasonal:false, lastWatered:hoy, lastCareDate:hoy, lastCareWasDue:false, simDays:0 };
+const resumenHoy = L.todayCare([pendiente, adelantada, tocabaYHecha, artificialAdelantada, artificialTocaba, marcadaAdelantada], hoy);
+assert.deepEqual(resumenHoy.pending.map(x => x.id), ['pendiente'], 'en Hoy solo sale la pendiente');
+assert.deepEqual(resumenHoy.doneDue.map(x => x.id), ['hecha', 'art-hecha'], 'solo cuentan las que tocaban hoy');
+assert.equal(resumenHoy.total, 3, 'las adelantadas no inflan Cuidados de hoy');
+assert.equal(L.todayCare([adelantada, artificialAdelantada], hoy).total, 0, 'todo adelantado = nada pendiente hoy');

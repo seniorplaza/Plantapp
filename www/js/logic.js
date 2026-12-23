@@ -323,6 +323,29 @@
     return addDays(base, effectiveFreq(plant, todayISO || base) - (plant.simDays || 0));
   }
   function isDue(plant, todayISO) { return dueIn(plant, todayISO) <= 0; }
+  function caredToday(plant, todayISO) {
+    return (isArtificial(plant) ? plant.lastDusted : plant.lastWatered) === todayISO;
+  }
+  /* Solo cuenta como cuidado de hoy si ya tocaba antes de hacerlo.
+     Regar/limpiar por adelantado desde Plantas no crea una tarea hecha en Hoy.
+     Para datos anteriores a lastCareWasDue se reconstruye con la fecha previa. */
+  function wasDueBeforeCareToday(plant, todayISO) {
+    if (!caredToday(plant, todayISO) || isDue(plant, todayISO)) return false;
+    if (plant.lastCareDate === todayISO && typeof plant.lastCareWasDue === 'boolean') {
+      return plant.lastCareWasDue;
+    }
+    const prev = isArtificial(plant) ? plant.prevLastDusted : plant.prevLastWatered;
+    if (!prev) return false;
+    const before = Object.assign({}, plant, { simDays: 0 });
+    if (isArtificial(plant)) before.lastDusted = prev;
+    else before.lastWatered = prev;
+    return isDue(before, todayISO);
+  }
+  function todayCare(plants, todayISO) {
+    const pending = (plants || []).filter(plant => isDue(plant, todayISO));
+    const doneDue = (plants || []).filter(plant => wasDueBeforeCareToday(plant, todayISO));
+    return { pending, doneDue, total: pending.length + doneDue.length };
+  }
   function thirst(plant, todayISO) {
     const f = effectiveFreq(plant, todayISO);
     return Math.min(100, Math.round(elapsed(plant, todayISO) / f * 100));
@@ -495,7 +518,7 @@
     DEFAULT_DUST_FREQ, DUST_TASK, PHASE_LABELS, DUST_PHASE_LABELS,
     isArtificial, dustFreqOf, migrateArtificialFields, phaseLabel, lastCareDate,
     dustElapsed, dustDueIn, isDustDue, dustPercent, careDueText, speech,
-    seasonOf, effectiveFreq, elapsed, phase, dueIn, dueDate, isDue, thirst,
+    seasonOf, effectiveFreq, elapsed, phase, dueIn, dueDate, isDue, caredToday, wasDueBeforeCareToday, todayCare, thirst,
     taskDueIn, dueTasks, applicableTaskTypes, recommendedWaterMl, nextBirthday, flowerCountdown,
     careDays, streak, stats, medals,
     CUTTING_SPECIES, CUTTING_PHASES, CUTTING_WATER_FREQ, isWaterCuttingSpecies,

@@ -606,11 +606,12 @@ window.addEventListener('resize', () => {
 function hoyHTML() {
   const t = todayISO();
   const plants = alive();
-  const due = plants.filter(p => L.isDue(p, t));
-  const doneToday = plants.filter(p => caredToday(p) && !L.isDue(p, t)).length;
+  const todayCare = L.todayCare(plants, t);
+  const due = todayCare.pending;
+  const doneToday = todayCare.doneDue.length;
   const taskList = [];
   plants.forEach(p => L.dueTasks(p, t).forEach(dt => taskList.push({ plant: p, type: dt.type })));
-  const total = due.length + doneToday;
+  const total = todayCare.total;
   const pct = total === 0 ? 100 : Math.round(doneToday / total * 100);
   const season = L.seasonOf(t);
   let h = '<section class="card cuidados-card"><div class="spread"><div><h2>Cuidados de hoy</h2>' +
@@ -627,12 +628,13 @@ function hoyHTML() {
     (due.length ? '<button class="btn block" data-ronda style="margin-top:14px">' + icon('play_arrow') + ' Ronda guiada por estancias (' + due.length + ')</button>' : '') +
     '</section>';
   h += '<div class="section-head"><h2 class="section-title">Para hoy</h2><span>mantén pulsado para confirmar</span></div>';
-  const tasks = plants.filter(p => L.isDue(p, t) || caredToday(p));
+  /* Para hoy: solo pendientes. Lo ya regado/limpiado no aparece como hecho,
+     aunque se hiciera desde Plantas o desde la ficha. */
+  const tasks = due;
   if (!tasks.length) {
     h += '<div class="card done-today-card">' + emptyState('check_circle','Todo hecho por hoy','Ninguna planta necesita cuidados hoy.') + '</div>';
   } else {
     h += tasks.map((p, taskIdx) => {
-      const done = caredToday(p) && !L.isDue(p, t);
       const ph = L.phase(p, t);
       const art = L.isArtificial(p);
       const leafV = taskIdx % 6; /* distintas en la lista visible, sin repetir 1ª/3ª */
@@ -641,9 +643,8 @@ function hoyHTML() {
         '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) +
         (art ? '' : '<button type="button" class="water-info-btn" data-water-info="' + L.recommendedWaterMl(p) + '" aria-label="Qué son ' + L.recommendedWaterMl(p) + ' mililitros">' + icon('info') + '</button>') + '</div>' +
         '<h3 class="one-line" style="margin-top:7px">' + esc(p.name) + '</h3>' +
-        '<p>' + (done ? (art ? 'Polvo quitado hoy' : 'Regada hoy') : [esc(p.location || ''), dueText(p)].filter(Boolean).join(' · ')) + '</p>' + thirstBar(p) + '</div>' +
-        (done ? '<button class="btn corner-btn done-btn" data-undo-care="' + p.id + '" title="Ya hecho hoy. Pulsa para deshacer" aria-label="' + (art ? 'Polvo ya quitado hoy' : 'Riego ya hecho hoy') + '. Pulsa para deshacer">' + icon('task_alt') + '</button>'
-          : art ? '<button class="btn hold-btn corner-btn" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Limpiar</span></button>'
+        '<p>' + [esc(p.location || ''), dueText(p)].filter(Boolean).join(' · ') + '</p>' + thirstBar(p) + '</div>' +
+        (art ? '<button class="btn hold-btn corner-btn" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Limpiar</span></button>'
           : '<button class="btn hold-btn corner-btn" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Regar</span></button>') +
         '</article>';
     }).join('');
@@ -1205,13 +1206,15 @@ function waterPlant(id, btn, after) {
   const container = task ? task.querySelector('.thumb')
     : rondaImg ? rondaImg.querySelector('[data-ronda-img]')
     : $('[data-detail-img]');
+  const wasDue = L.isDue(p, todayISO());
   wateringAnimation(container, p, () => {
     p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0;
+    p.lastCareDate = todayISO(); p.lastCareWasDue = wasDue;
     p.history = p.history || []; p.history.push({ date: todayISO() });
     saveState(); wateringBusy = false;
     rescheduleNotifications(true);
     if (after) after();
-    else { render(true); toast(p.name + ' regada. Vuelve a estar sana.'); }
+    else { render(true); toast(p.name + ' regada. Vuelve a estar sana.', () => undoCare(p.id)); }
   });
 }
 /* Animación de quitar el polvo: brillos suaves, la planta no se mueve */
@@ -1251,13 +1254,15 @@ function dustPlant(id, btn, after) {
   const container = task ? task.querySelector('.thumb')
     : rondaImg ? rondaImg.querySelector('[data-ronda-img]')
     : $('[data-detail-img]');
+  const wasDue = L.isDue(p, todayISO());
   dustAnimation(container, p, () => {
     p.prevLastDusted = p.lastDusted || null; p.lastDusted = todayISO(); p.simDays = 0;
+    p.lastCareDate = todayISO(); p.lastCareWasDue = wasDue;
     addEvent(p, 'polvo', 'Polvo quitado de las hojas');
     saveState(); wateringBusy = false;
     rescheduleNotifications(true);
     if (after) after();
-    else { render(true); toast(p.name + ' limpia. Sin una gota de agua.'); }
+    else { render(true); toast(p.name + ' limpia. Sin una gota de agua.', () => undoCare(p.id)); }
   });
 }
 function undoCare(id) {
@@ -1267,7 +1272,7 @@ function undoCare(id) {
     if (p.lastDusted !== t) return;
     p.lastDusted = p.prevLastDusted || L.addDays(t, -(p.dustFreq || 14));
     if (!L.isDue(p, t)) p.lastDusted = L.addDays(t, -L.effectiveFreq(p, t));
-    p.prevLastDusted = null;
+    p.prevLastDusted = null; p.lastCareDate = null; p.lastCareWasDue = false;
     if (p.events) {
       for (let i = p.events.length - 1; i >= 0; i--) {
         if (p.events[i].date === t && p.events[i].type === 'polvo') { p.events.splice(i, 1); break; }
@@ -1282,7 +1287,7 @@ function undoCare(id) {
     const prev = p.history.length ? p.history[p.history.length - 1].date : null;
     p.lastWatered = p.prevLastWatered || prev || L.addDays(t, -(p.freq || 7));
     if (!L.isDue(p, t)) p.lastWatered = L.addDays(t, -L.effectiveFreq(p, t));
-    p.prevLastWatered = null;
+    p.prevLastWatered = null; p.lastCareDate = null; p.lastCareWasDue = false;
   }
   saveState(); rescheduleNotifications(true); render(true);
   toast('Deshecho: ' + p.name + ' vuelve a estar pendiente.');
@@ -1993,7 +1998,7 @@ function openRescue(id) {
     const done = $('#rescue-done', root);
     if (done) done.onclick = () => {
       addEvent(p, 'rescate', 'Modo rescate completado');
-      if (L.phase(p, todayISO()) !== 'sana') { p.lastWatered = todayISO(); p.simDays = 0; p.history.push({ date: todayISO() }); }
+      if (L.phase(p, todayISO()) !== 'sana') { p.lastCareWasDue = L.isDue(p, todayISO()); p.lastCareDate = todayISO(); p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0; p.history.push({ date: todayISO() }); }
       saveState(); closeModal(); render(true);
       toast('' + p.name + ' en recuperación. Tú puedes.');
     };
@@ -2508,6 +2513,7 @@ function bind(app) {
     const p = byId(el.dataset.restore);
     p.archived = false; p.simDays = 0;
     if (L.isArtificial(p)) p.lastDusted = todayISO(); else p.lastWatered = todayISO();
+    p.lastCareDate = todayISO(); p.lastCareWasDue = false;
     saveState(); render(true); toast('' + p.name + ' vuelve a tu jardín.');
   });
   /* Jardín: logros, al pulsar se ve cómo se consigue */
