@@ -17,5 +17,5 @@
     "sync": "node scripts/decode-assets.mjs && cap sync android",
     "test": "node tests/logic.test.mjs && node tests/qrcode.test.mjs"
   },
-  "version": "1.5.25"
+  "version": "1.5.26"
 }
