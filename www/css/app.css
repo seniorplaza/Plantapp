@@ -894,3 +894,26 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 .pill.cutting-phase.cutting-phase-ready{background:linear-gradient(135deg,#7d9a45,#486026);color:#fff}
 .cutting-facts .fact{min-width:0;overflow:hidden}
 .cutting-facts .fact b,.cutting-facts .fact small{white-space:normal;overflow-wrap:break-word}
+
+/* v1.5.39: animacion cambiar agua del esqueje (jarra pastel, nivel con olas, burbujas) */
+.cut-water-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;z-index:3}
+.cut-watering img{animation:cut-sway 1.95s ease-in-out}
+@keyframes cut-sway{0%,100%{transform:none}30%{transform:translateY(3px) rotate(-.5deg)}55%{transform:translateY(-2px) rotate(.5deg)}78%{transform:translateY(1px)}}
+.cut-jug{position:absolute;top:2%;right:3%;width:27%;max-width:128px;transform-origin:18% 78%;filter:drop-shadow(0 10px 14px rgba(69,116,150,.28));animation:cut-jug-in 1.95s ease forwards}
+@keyframes cut-jug-in{0%{transform:translateX(135%) rotate(0);opacity:0}16%{transform:translateX(0) rotate(0);opacity:1}34%,72%{transform:translateX(-4%) rotate(-42deg);opacity:1}88%{transform:translateX(0) rotate(-6deg);opacity:1}100%{transform:translateX(135%) rotate(0);opacity:0}}
+.cut-stream{position:absolute;top:27%;left:57%;width:7px;height:38%;border-radius:99px;background:linear-gradient(180deg,rgba(207,234,248,0),#a8d4ee 22%,#8ec9e8);transform-origin:top;transform:scaleY(0);opacity:0;animation:cut-stream 1.95s ease forwards}
+@keyframes cut-stream{0%,30%{transform:scaleY(0);opacity:0}42%,70%{transform:scaleY(1);opacity:.95}82%,100%{transform:scaleY(.15);opacity:0}}
+.cut-fill{position:absolute;left:24%;right:24%;bottom:7%;height:0;border-radius:0 0 26px 26px;background:linear-gradient(180deg,rgba(207,234,248,.55),rgba(142,201,232,.72));box-shadow:inset 0 2px 0 rgba(255,255,255,.85);animation:cut-fill-up 1.95s ease forwards}
+@keyframes cut-fill-up{0%,34%{height:0;opacity:0}46%{opacity:1}76%{height:34%;opacity:1}90%,100%{height:34%;opacity:0}}
+.cut-wave{position:absolute;left:-12%;right:-12%;top:-9px;height:18px;border-radius:50%;background:radial-gradient(ellipse at 18% 100%,rgba(234,247,253,.95) 0 34%,transparent 36%),radial-gradient(ellipse at 52% 100%,rgba(207,234,248,.9) 0 36%,transparent 38%),radial-gradient(ellipse at 86% 100%,rgba(234,247,253,.95) 0 34%,transparent 36%);animation:cut-wave-move .55s ease-in-out infinite alternate}
+@keyframes cut-wave-move{from{transform:translateX(-2%) translateY(1px)}to{transform:translateX(2%) translateY(-2px)}}
+.cut-bubble{position:absolute;bottom:9%;border-radius:50%;border:2px solid rgba(255,255,255,.9);background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95),rgba(207,234,248,.25) 62%);opacity:0;animation:cut-bubble-up 1s ease-in forwards}
+@keyframes cut-bubble-up{0%{opacity:0;transform:translateY(0) scale(.6)}18%{opacity:1}100%{opacity:0;transform:translateY(-150px) scale(1.15)}}
+.cut-ripple{position:absolute;left:50%;bottom:10%;width:34%;aspect-ratio:4.6;border:3px solid rgba(142,201,232,.75);border-radius:50%;transform:translateX(-50%) scale(.35);opacity:0;animation:cut-ripple 1.1s ease-out forwards}
+.cut-ripple.r1{animation-delay:.58s}.cut-ripple.r2{animation-delay:.92s}
+@keyframes cut-ripple{0%{opacity:0;transform:translateX(-50%) scale(.35)}25%{opacity:.9}100%{opacity:0;transform:translateX(-50%) scale(1.25)}}
+.cut-sparkle{position:absolute;width:9px;height:9px;border-radius:50%;background:#d7e6a8;box-shadow:0 0 12px rgba(169,196,106,.9);opacity:0;animation:spark .85s ease forwards}
+.cut-done-badge{position:absolute;top:5%;left:5%;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;color:#fff;background:linear-gradient(135deg,#7d9a45,#486026);box-shadow:0 10px 22px rgba(72,96,38,.35);opacity:0;transform:scale(.5);animation:cut-badge 1.95s ease forwards}
+.cut-done-badge .micon{width:30px;height:30px}
+@keyframes cut-badge{0%,72%{opacity:0;transform:scale(.5) rotate(-12deg)}84%{opacity:1;transform:scale(1.12) rotate(3deg)}92%,100%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cut-water-layer{display:none}.cut-watering img{animation:none}}

@@ -1249,6 +1249,51 @@ function dustAnimation(container, plant, done) {
     setTimeout(() => { container.classList.remove('watering'); layer.remove(); finish(); }, 1350);
   });
 }
+
+/* Animación de cambiar el agua del esqueje: jarra pastel que vierte,
+   el nivel sube con olas, burbujas y brillos sobre el tarro */
+const JUG_SVG = '<svg class="cut-jug" viewBox="0 0 160 160" aria-hidden="true">' +
+  '<defs><linearGradient id="jugG" x1="0" y1="0" x2="1" y2="1">' +
+  '<stop offset="0" stop-color="#dff2fc"/><stop offset=".55" stop-color="#a8d4ee"/><stop offset="1" stop-color="#7fb8dd"/></linearGradient></defs>' +
+  '<path d="M48 34 q-26 10 -30 30 l24 8 q4 -18 16 -24 Z" fill="url(#jugG)"/>' +
+  '<path d="M52 26 h58 l8 22 v66 a24 24 0 0 1 -24 24 H68 a24 24 0 0 1 -24 -24 V48 Z" fill="url(#jugG)" opacity=".92"/>' +
+  '<path d="M118 52 q30 8 24 34 q-5 24 -30 26" fill="none" stroke="#7fb8dd" stroke-width="11" stroke-linecap="round"/>' +
+  '<path d="M50 74 q16 -10 32 0 q16 10 32 0 v40 a20 20 0 0 1 -20 20 H70 a20 20 0 0 1 -20 -20 Z" fill="#eaf7fd" opacity=".75"/>' +
+  '<ellipse cx="81" cy="28" rx="31" ry="7" fill="#f4fbfe"/></svg>';
+function cuttingWaterAnimation(container, done) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finish = () => { if (done) done(); };
+  if (!container || reduced) { setTimeout(finish, reduced ? 220 : 0); return; }
+  const layer = document.createElement('div');
+  layer.className = 'cut-water-layer';
+  layer.innerHTML = JUG_SVG + '<span class="cut-stream"></span>' +
+    '<span class="cut-fill"><i class="cut-wave"></i></span>' +
+    '<span class="cut-ripple r1"></span><span class="cut-ripple r2"></span>' +
+    '<span class="cut-done-badge">' + icon('task_alt') + '</span>';
+  for (let i = 0; i < 18; i++) {
+    const b = document.createElement('span');
+    b.className = 'cut-bubble';
+    const size = 5 + Math.random() * 11;
+    b.style.width = b.style.height = size + 'px';
+    b.style.left = (30 + Math.random() * 40) + '%';
+    b.style.animationDelay = (0.45 + Math.random() * 0.85) + 's';
+    b.style.animationDuration = (0.85 + Math.random() * 0.55) + 's';
+    layer.appendChild(b);
+  }
+  for (let i = 0; i < 10; i++) {
+    const sp = document.createElement('span');
+    sp.className = 'cut-sparkle';
+    sp.style.left = (24 + Math.random() * 52) + '%';
+    sp.style.top = (30 + Math.random() * 42) + '%';
+    sp.style.animationDelay = (0.95 + Math.random() * 0.55) + 's';
+    layer.appendChild(sp);
+  }
+  container.appendChild(layer);
+  container.classList.add('cut-watering');
+  if (navigator.vibrate) navigator.vibrate([18, 40, 18]);
+  setTimeout(() => { container.classList.remove('cut-watering'); layer.remove(); finish(); }, 1950);
+}
+
 function dustPlant(id, btn, after) {
   if (wateringBusy) return;
   const p = byId(id); if (!p || !L.isArtificial(p)) return;
@@ -2369,9 +2414,14 @@ function bind(app) {
     c.name = clean; saveState(); render(true); toast('Ahora se llama ' + c.name + '.');
   });
   $$('[data-cutting-water]', app).forEach(el => bindHold(el, () => {
-    const c = cuttingById(el.dataset.cuttingWater); if (!c) return;
-    c.lastWaterChange = todayISO(); c.events.push({ date: todayISO(), type: 'nota', text: 'Agua cambiada' });
-    saveState(); rescheduleNotifications(false); render(true); toast('Agua limpia para ' + c.name + '.');
+    const c = cuttingById(el.dataset.cuttingWater); if (!c || wateringBusy) return;
+    wateringBusy = true; el.disabled = true;
+    setTimeout(() => { wateringBusy = false; }, 4000); /* nunca bloqueado */
+    cuttingWaterAnimation($('.nursery-detail-img', app), () => {
+      c.lastWaterChange = todayISO(); c.events.push({ date: todayISO(), type: 'nota', text: 'Agua cambiada' });
+      saveState(); wateringBusy = false; rescheduleNotifications(false); render(true);
+      toast('Agua limpia para ' + c.name + '.');
+    });
   }, 'Cambiando el agua…'));
   $$('[data-cutting-advance]', app).forEach(el => el.onclick = () => {
     const c = cuttingById(el.dataset.cuttingAdvance); if (!c) return;
