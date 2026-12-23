@@ -302,3 +302,9 @@ assert.deepEqual(resumenHoy.pending.map(x => x.id), ['pendiente'], 'en Hoy solo 
 assert.deepEqual(resumenHoy.doneDue.map(x => x.id), ['hecha', 'art-hecha'], 'solo cuentan las que tocaban hoy');
 assert.equal(resumenHoy.total, 3, 'las adelantadas no inflan Cuidados de hoy');
 assert.equal(L.todayCare([adelantada, artificialAdelantada], hoy).total, 0, 'todo adelantado = nada pendiente hoy');
+
+/* v1.5.38: fase e iconos de cuidados programados */
+assert.equal(L.cuttingPhaseName('listo'), 'Transplante');
+assert.equal(L.TASK_TYPES.abono.icon, 'grain');
+assert.equal(L.TASK_TYPES.plagas.icon, 'bug_report');
+assert.equal(L.TASK_TYPES.trasplante.icon, 'potted_plant');

@@ -229,11 +229,11 @@
     return PHASE_LABELS[phaseKey] || '';
   }
   const TASK_TYPES = {
-    abono: { name: 'Abonar', icon: 'grass', defaultFreq: 30 },
+    abono: { name: 'Abonar', icon: 'grain', defaultFreq: 30 },
     poda: { name: 'Podar', icon: 'content_cut', defaultFreq: 90 },
-    trasplante: { name: 'Trasplantar', icon: 'yard', defaultFreq: 365 },
+    trasplante: { name: 'Trasplantar', icon: 'potted_plant', defaultFreq: 365 },
     limpieza: { name: 'Limpiar hojas', icon: 'cleaning_services', defaultFreq: 30 },
-    plagas: { name: 'Revisar plagas', icon: 'search', defaultFreq: 14 },
+    plagas: { name: 'Revisar plagas', icon: 'bug_report', defaultFreq: 14 },
     girar: { name: 'Girar maceta', icon: 'autorenew', defaultFreq: 7 }
   };
   function toISODate(d) {
@@ -473,7 +473,7 @@
   const CUTTING_PHASES = [
     { id: 'sinraiz', name: 'Sin raíz', fromDay: 0 },
     { id: 'raiz', name: 'Raíz pequeña', fromDay: 7 },
-    { id: 'listo', name: 'Listo para trasplantar', fromDay: 21 }
+    { id: 'listo', name: 'Transplante', fromDay: 21 }
   ];
   const CUTTING_WATER_FREQ = 3;
   function isWaterCuttingSpecies(slug) { return CUTTING_SPECIES.indexOf(slug) >= 0; }
