@@ -931,3 +931,8 @@ html,body,*{touch-action:pan-x pan-y}
 html{background:var(--cream)!important}
 body{min-height:100dvh;background:var(--cream)!important;padding-bottom:calc(124px + env(safe-area-inset-bottom))}
 main{padding-bottom:16px}
+
+/* v1.5.45: estado vacio Sin plantas: titulo DM Serif Display en negrita,
+   texto debajo en Quicksand, icono temp_preferences_eco */
+.empty-state h3{font-family:"DM Serif Display",Georgia,serif;font-weight:700}
+.empty-state p{font-family:"Quicksand",system-ui,sans-serif}
