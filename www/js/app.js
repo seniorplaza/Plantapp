@@ -484,7 +484,7 @@ async function rescheduleNotifications(requestPermission) {
           schedule: { at: when }, iconColor: '#57a773' });
       });
     });
-    (state.cuttings || []).filter(c => !c.archived).forEach(c => {
+    (state.cuttings || []).filter(c => !c.archived && L.cuttingPhase(c, todayISO()) !== 'listo').forEach(c => {
       const d = L.cuttingWaterDueIn(c, todayISO());
       const when = L.parseISO(L.addDays(todayISO(), Math.max(0, d)));
       when.setHours(9, 15, 0, 0);
@@ -796,7 +796,7 @@ function proximosCuidadosHTML() {
         if (L.taskDueIn(p.tasks[k], t) === i) items.push(icon(L.TASK_TYPES[k].icon) + ' ' + L.TASK_TYPES[k].name + ' ' + esc(p.name));
       });
     });
-    (state.cuttings || []).filter(c => !c.archived).forEach(c => {
+    (state.cuttings || []).filter(c => !c.archived && L.cuttingPhase(c, t) !== 'listo').forEach(c => {
       if (L.cuttingWaterDueIn(c, t) === i) items.push(icon('water_drop') + ' Cambiar el agua a ' + esc(c.name));
     });
     const aqLast = state.settings.aquariumLastChange;
@@ -852,7 +852,7 @@ function esquejesHTML() {
         (mother ? ' · de ' + esc(mother.name) : '') + '</small>' +
         '<small>' + (days === 0 ? 'Cortado hoy' : days === 1 ? '1 día en el tarro' : days + ' días en el tarro') + '</small>' +
         '<span class="thirst nursery-bar"><i style="width:' + pct + '%;background:linear-gradient(90deg,#bfe3f7,#8ec9e8)"></i></span>' +
-        '<small>Raíces ' + pct + '% · ' + esc(cuttingWaterText(c)) + '</small></button>';
+        '<small>Raíces ' + pct + '%' + (ph === 'listo' ? '' : ' · ' + esc(cuttingWaterText(c))) + '</small></button>';
     }).join('') + '</div>';
   }
   if (archived.length) {
@@ -874,12 +874,15 @@ function cuttingDetailHTML() {
     '<div class="detail-img nursery-detail-img">' + cuttingImg(c, 'img-fade') + '</div>' +
     '<div class="tags-row">' + cuttingPhaseTag(ph) + '</div>' +
     '<h2 class="detail-name one-line" data-fit-min="34">' + esc(c.name) + '</h2>' +
-    '<p class="next-care">' + icon('water_drop') + ' ' + esc(cuttingWaterText(c)) + '</p>' +
+    (ph === 'listo'
+      ? '<p class="next-care">' + icon('potted_plant') + ' Listo para trasplantar a maceta</p>'
+      : '<p class="next-care">' + icon('water_drop') + ' ' + esc(cuttingWaterText(c)) + '</p>') +
     '<div class="thirst"><i style="width:' + pct + '%;background:linear-gradient(90deg,#bfe3f7,#8ec9e8)"></i></div>' +
     '<span class="thirst-label">Raíces ' + pct + '%</span>' +
-    '<button class="btn block hold-btn detail-action" data-cutting-water="' + c.id + '"><span class="hold-fill"></span>' +
-    '<span class="hold-label">' + icon('glass_cup') + ' Cambiar agua</span></button>' +
-    '<p class="muted small detail-hint">Mantén pulsado hasta completar · cada 3 días</p></section>';
+    (ph === 'listo' ? '</section>'
+      : '<button class="btn block hold-btn detail-action" data-cutting-water="' + c.id + '"><span class="hold-fill"></span>' +
+        '<span class="hold-label">' + icon('glass_cup') + ' Cambiar agua</span></button>' +
+        '<p class="muted small detail-hint">Mantén pulsado hasta completar · cada 3 días</p></section>');
   h += '<section class="card"><h2 class="fold-title">' + icon('nature') + ' Su historia</h2>' +
     '<div class="facts cutting-facts">' +
     '<div class="fact"><span>Especie</span><b class="one-line">' + esc((L.speciesInfo(c.species) || {}).name || c.species) + '</b></div>' +
