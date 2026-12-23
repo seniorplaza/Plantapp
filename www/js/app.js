@@ -240,6 +240,7 @@ function navigate(nextView, nextDetail, nextCutting) {
   render();
 }
 function goBack() {
+  if (document.getElementById('okupaOverlay')) { closeOkupa(); return true; }
   const dialog = $('#dialogRoot');
   if (dialog && dialog.innerHTML) { closeAppDialog(); return true; }
   const modal = $('#modalRoot');
@@ -252,6 +253,24 @@ function goBack() {
     return true;
   }
   return false;
+}
+/* Juego «El okupa de la maceta»: página propia en iframe, CSS/JS aislados.
+   Al salir se retira el iframe y con él la lluvia y las animaciones. */
+function openOkupa() {
+  closeOkupa();
+  const wrap = document.createElement('div');
+  wrap.id = 'okupaOverlay';
+  wrap.innerHTML = '<button type="button" class="okupa-back" data-okupa-close aria-label="Volver a Plantapp">' +
+    '<svg class="micon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg> Volver</button>' +
+    '<iframe class="okupa-frame" src="juego-okupa.html" title="El okupa de la maceta"></iframe>';
+  document.body.appendChild(wrap);
+  document.body.classList.add('okupa-open');
+  wrap.querySelector('[data-okupa-close]').onclick = closeOkupa;
+}
+function closeOkupa() {
+  const wrap = document.getElementById('okupaOverlay');
+  if (wrap) wrap.remove();
+  document.body.classList.remove('okupa-open');
 }
 const alive = () => state.plants.filter(p => !p.archived).slice().sort((a,b)=>(a.sortOrder??1e9)-(b.sortOrder??1e9));
 const byId = id => state.plants.find(p => p.id === id);
@@ -627,6 +646,9 @@ function hoyHTML() {
     '<div class="progress"><i style="width:' + pct + '%"></i></div>' +
     (due.length ? '<button class="btn block" data-ronda style="margin-top:14px">' + icon('play_arrow') + ' Ronda guiada por estancias (' + due.length + ')</button>' : '') +
     '</section>';
+  h += '<section class="card okupa-card"><div class="spread"><div><h2>El okupa de la maceta</h2>' +
+    '<p class="muted" style="margin:5px 0 0">Expediente Nº 1: El crimen de las 3:12. Una de tus plantas miente.</p></div></div>' +
+    '<button class="btn block" data-okupa style="margin-top:14px">' + icon('search') + ' Jugar</button></section>';
   h += '<div class="section-head"><h2 class="section-title">Para hoy</h2><span>mantén pulsado para confirmar</span></div>';
   /* Para hoy: solo pendientes. Lo ya regado/limpiado no aparece como hecho,
      aunque se hiciera desde Plantas o desde la ficha. */
@@ -2431,6 +2453,8 @@ function bind(app) {
     else p.simDays = (p.simDays || 0) + parseInt(el.dataset.sim, 10);
     simFoldOpen = true; saveState(); render(true);
   });
+  const okupaBtn = $('[data-okupa]', app);
+  if (okupaBtn) okupaBtn.onclick = openOkupa;
   const rondaBtn = $('[data-ronda]', app);
   if (rondaBtn) rondaBtn.onclick = openRonda;
   const aq = $('[data-aquarium]', app);
@@ -2607,7 +2631,7 @@ document.addEventListener('touchstart', e => {
   const t = e.changedTouches[0]; touchX = t.clientX; touchY = t.clientY; touchT = Date.now();
 }, { passive: true });
 document.addEventListener('touchend', e => {
-  if (touchX === null || detailId || cuttingId) return;
+  if (touchX === null || detailId || cuttingId || document.getElementById('okupaOverlay')) return;
   const modal = $('#modalRoot'); if (modal && modal.innerHTML) return;
   const t = e.changedTouches[0];
   const dx = t.clientX - touchX, dy = t.clientY - touchY;

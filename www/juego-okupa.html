@@ -1,0 +1,138 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><title>El okupa de la maceta</title>
+<style>
+@font-face{font-family:T;src:url(fonts/dm-serif-display.woff2)}
+@font-face{font-family:Q;src:url(fonts/quicksand-500.woff2);font-weight:500}
+@font-face{font-family:Q;src:url(fonts/quicksand-700.woff2);font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;overflow:hidden}
+body{font-family:Q,sans-serif;font-weight:500;color:#f3ead6;background:radial-gradient(120% 80% at 75% 0,#1b3a63,#0a1a30 55%,#050c18)}
+#rain{position:fixed;inset:0;pointer-events:none;opacity:.35}
+#app{position:relative;max-width:460px;height:100%;margin:auto;padding:max(16px,env(safe-area-inset-top)) 18px 18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;animation:in .5s}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+h1{font:400 40px/1.02 T,serif}h2{font:400 27px/1.1 T,serif}
+.k{font-size:12px;font-weight:700;letter-spacing:.16em;color:#d9b56a}
+p{line-height:1.45;font-size:15px}
+.sp{flex:1}
+button{font:700 16px Q,sans-serif;border:0;border-radius:99px;padding:15px 20px;background:linear-gradient(135deg,#f0d28c,#c9963f);color:#231803;box-shadow:0 8px 24px #0007;flex:none}
+button:active{transform:scale(.97)}button:disabled{opacity:.35}
+button.g{background:transparent;color:#f3ead6;border:1px solid #f3ead655;box-shadow:none}
+.paper{background:linear-gradient(170deg,#f9f2e0,#eadcbc);color:#1d2a22;border-radius:22px;padding:16px;box-shadow:0 14px 36px #0009;flex:none}
+#escena{position:relative;flex:1;min-height:340px;border-radius:26px;overflow:hidden;touch-action:none;background:linear-gradient(#56708a 0 62%,#8b603c 62% 64%,#6b4429 64%);box-shadow:0 14px 40px #000a;--x:50%;--y:35%}
+#escena>img{position:absolute;left:50%;bottom:20%;height:62%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 12px 8px #0007)}
+#luz{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--x) var(--y),#ffdf9522 0,#0000 60px,#030916f2 115px,#030916fc)}
+.pista{position:absolute;width:74px;height:60px;transform:translate(-50%,-50%);pointer-events:none}
+.pista.ok{z-index:2;filter:drop-shadow(0 0 8px #ffd77a)}
+#cont{display:flex;gap:8px;justify-content:center}
+#cont i{width:44px;height:44px;border-radius:50%;border:1px dashed #d9b56a88;display:grid;place-items:center;font:400 20px T;font-style:normal;color:#d9b56a}
+#cont i.ok{background:#d9b56a;color:#231803;border-style:solid}
+#nota{min-height:44px;text-align:center;font-size:14px}
+.tes{display:flex;gap:12px;align-items:center;text-align:left}
+.tes img{width:72px;height:72px;border-radius:50%;background:#fff;border:3px solid #c9963f;flex:none;object-fit:cover}
+.tes>div>b{font:400 19px T}.tes p{font-size:14px}
+.mini{margin-top:8px;padding:7px 14px;font-size:13px;box-shadow:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sos{background:#f9f2e0;color:#1d2a22;border-radius:18px;padding:10px;text-align:center;position:relative;border:3px solid transparent}
+.sos svg{width:100%;height:64px}.sos b{font:400 18px T;display:block}.sos small{font-size:12px;display:block;line-height:1.3}
+.sos.no{opacity:.35}.sos.no:after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font-size:76px;color:#a3302e}
+.sos.si{border-color:#c9963f;box-shadow:0 0 22px #e8bd6599}
+#caza{flex:1;min-height:340px;width:100%;border-radius:26px;touch-action:none;box-shadow:0 14px 40px #000a}
+.sello{display:inline-block;border:3px solid #a3302e;color:#a3302e;font:400 24px T;padding:2px 14px;border-radius:8px;transform:rotate(-8deg);animation:sello .4s .5s both}
+@keyframes sello{from{transform:scale(3) rotate(-8deg);opacity:0}}
+</style></head><body><canvas id="rain"></canvas><main id="app"></main>
+<script>
+const app=document.getElementById('app');
+let st={fallos:0,pistas:[],lupas:1,fuera:[],vistas:false};
+let ac;function tono(f,d=.18,tipo='sine',v=.08){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=tipo;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const vib=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+function ver(h){app.innerHTML=h;app.style.animation='none';app.offsetWidth;app.style.animation='';app.scrollTop=0}
+const $=s=>app.querySelector(s);
+function lupasIniciales(){try{const s=JSON.parse(localStorage.getItem('plantapp-v1')||'{}');const d=new Date(),hoy=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return (s.plants||[]).some(p=>p&&!p.artificial&&!p.archived&&p.lastWatered===hoy)?2:1}catch(e){return 1}}
+
+
+const caracol=(c='#8a5a32')=>`<svg viewBox="0 0 100 64"><path d="M6 55q8-12 26-10h34q6-2 9-20q2-7 9-5q8 3 4 14q-4 18-16 23H20q-12 2-14-2z" fill="#c9a77c"/><path d="M78 22l-4-14M86 22l6-13" stroke="#c9a77c" stroke-width="3" stroke-linecap="round"/><circle cx="74" cy="8" r="3.5" fill="#231803"/><circle cx="92" cy="9" r="3.5" fill="#231803"/><circle cx="42" cy="30" r="24" fill="${c}"/><path d="M42 30a5 5 0 1 1 5 6a11 11 0 1 1 4-19a18 18 0 1 1-24 27" fill="none" stroke="#e8c79a" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+const SOS=[
+ {n:'Caracol',r:'Deja baba. Muerde redondo. Lleva casa.',s:caracol()},
+ {n:'Babosa',r:'Deja baba. Muerde redondo. Sin casa.',s:'<svg viewBox="0 0 100 64"><path d="M6 54q10-24 42-22q16 1 24-8q10-9 17 0q6 10-6 22q-8 10-22 10H12q-8 2-6-2z" fill="#9a6b45"/><path d="M78 20l-4-12M87 20l6-11" stroke="#9a6b45" stroke-width="4" stroke-linecap="round"/></svg>'},
+ {n:'Oruga',r:'Muerde redondo. Sin baba. Muchas patas.',s:'<svg viewBox="0 0 100 64"><g fill="#6f9b3c"><circle cx="18" cy="42" r="11"/><circle cx="33" cy="36" r="12"/><circle cx="49" cy="40" r="12"/><circle cx="65" cy="36" r="12"/><circle cx="82" cy="32" r="14"/></g><path d="M16 52v6M32 48v9M48 52v6M64 48v9M80 46v11" stroke="#3f5c20" stroke-width="4"/><circle cx="87" cy="29" r="3"/></svg>'},
+ {n:'Cochinilla',r:'No muerde. Deja pelusa blanca.',s:'<svg viewBox="0 0 100 64"><ellipse cx="50" cy="34" rx="28" ry="20" fill="#e9e6df"/><path d="M34 18v32M45 14v40M56 14v40M67 18v32" stroke="#b9b4a8" stroke-width="2"/><path d="M22 26l-9-5M22 40l-10 4M78 26l9-5M78 40l10 4" stroke="#8d877a" stroke-width="3"/></svg>'}];
+
+const PISTAS=[
+ {x:25,y:80,t:'Un rastro plateado que brilla. Todavía está húmedo.',s:'<svg viewBox="0 0 74 60"><path d="M4 48q14-20 28-8t22-10t16-18" fill="none" stroke="#dff3ff" stroke-width="8" stroke-linecap="round" opacity=".85"/><path d="M12 40l3-2M42 34l3-1M62 18l2-2" stroke="#fff" stroke-width="3"/></svg>'},
+ {x:30,y:35,t:'Una hoja con mordiscos redondos en el borde.',s:'<svg viewBox="0 0 74 60"><path d="M10 50Q12 14 62 8q2 10-10 12q-2 10 10 10q-8 24-52 20z" fill="#4f8a3a"/><path d="M10 50Q30 30 56 12" stroke="#b7d99a" stroke-width="2" fill="none"/></svg>'},
+ {x:76,y:86,t:'Un trocito curvo y marrón, con dibujo en espiral. ¿De una casa?',s:'<svg viewBox="0 0 74 60"><path d="M16 46q-2-32 30-32q16 4 16 20l-12-4l-6 14l-12-6z" fill="#8a5a32"/><path d="M38 34a5 5 0 1 1 7-4a11 11 0 0 1-20 6" fill="none" stroke="#e8c79a" stroke-width="3"/></svg>'},
+ {x:74,y:42,t:'El reloj de jardín se paró a las 3:12. Actuó de noche.',s:'<svg viewBox="0 0 74 60"><circle cx="37" cy="30" r="24" fill="#f4ecd8" stroke="#c9963f" stroke-width="5"/><path d="M37 30h15M37 30l2 11" stroke="#231803" stroke-width="3" stroke-linecap="round"/></svg>'}];
+
+function inicio(){
+ st={fallos:0,pistas:[],lupas:lupasIniciales(),fuera:[],vistas:false};
+ ver(`<div class="sp"></div><div class="k">EXPEDIENTE Nº 1</div><h1>El crimen de las 3:12</h1>
+ <p>Anoche alguien entró en la maceta de la Alocasia. Hay hojas mordidas, nadie dice haber visto nada… y una de tus plantas miente.</p>
+ <div class="paper"><p><b>${st.lupas===2?'Hoy ya regaste: tienes 2 lupas.':'Tienes 1 lupa.'}</b><br>Cada riego confirmado te da una lupa para descubrir mentiras.</p></div>
+ <div class="sp"></div><button id="go">Encender la linterna</button>`);
+ $('#go').onclick=()=>{tono(220,.4,'triangle');escena()}}
+
+function escena(){
+ ver(`<div class="k">LA ESCENA</div><h2>Busca 4 pistas</h2><div id="cont">${'<i>?</i>'.repeat(4)}</div>
+ <div id="escena"><img src="img/maceta.png" alt="Alocasia">${PISTAS.map(p=>`<div class="pista" style="left:${p.x}%;top:${p.y}%">${p.s}</div>`).join('')}<div id="luz"></div></div>
+ <p id="nota">Arrastra el dedo para alumbrar. Toca lo que veas raro.</p><button id="sig" disabled>Interrogar a las testigos</button>`);
+ const e=$('#escena'),els=e.querySelectorAll('.pista');
+ const mover=ev=>{const r=e.getBoundingClientRect();e.style.setProperty('--x',ev.clientX-r.left+'px');e.style.setProperty('--y',ev.clientY-r.top+'px');return r};
+ e.onpointermove=mover;
+ e.onpointerdown=ev=>{const r=mover(ev);PISTAS.forEach((p,i)=>{if(!st.pistas.includes(i)&&Math.hypot(ev.clientX-r.left-r.width*p.x/100,ev.clientY-r.top-r.height*p.y/100)<44){
+  st.pistas.push(i);els[i].classList.add('ok');const c=$('#cont').children[st.pistas.length-1];c.className='ok';c.textContent='✓';$('#nota').textContent=p.t;tono(520+st.pistas.length*110,.35);vib(30);
+  if(st.pistas.length===4){$('#sig').disabled=false;$('#luz').style.opacity=.35}}})};
+ $('#sig').onclick=testigos}
+
+const TES=[
+ {i:'alocasia-sana',n:'Alocasia',d:'Yo dormía. Desperté con mordiscos y el suelo pegajoso.'},
+ {i:'orquidea-blanca-sana',n:'Orquídea blanca',d:'Oí algo arrastrarse muy despacio. Sin pasitos. Y un «clac» contra la maceta, como algo duro.'},
+ {i:'orquidea-mini-morada-sana',n:'Orquídea morada',d:'¡Lo vi clarísimo! Corría con un montón de patas.',m:'Se pone nerviosa… Admite que estaba cerrada de sueño y se lo inventó.'},
+ {i:'tradescantia-artificial-limpia',n:'Tradescantia',d:'Lo blanco que tengo es polvo, ¿eh? Que soy artificial. A mí nadie me muerde.'}];
+function testigos(){
+ ver(`<div class="k">INTERROGATORIO</div><h2>Una de ellas miente</h2><p>Lupas disponibles: <b id="l">${st.lupas}</b></p>
+ ${TES.map((t,i)=>`<div class="paper tes"><img src="img/${t.i}.webp" alt=""><div><b>${t.n}</b><p>«${t.d}»</p><button class="mini" data-i="${i}">Examinar con lupa</button></div></div>`).join('')}
+ <button id="sig">Abrir el cuaderno</button>`);
+ app.querySelectorAll('[data-i]').forEach(b=>{b.disabled=!st.lupas;b.onclick=()=>{const t=TES[b.dataset.i];st.lupas--;$('#l').textContent=st.lupas;b.outerHTML=`<p><b>${t.m?'MIENTE. '+t.m:'Dice la verdad.'}</b></p>`;tono(t.m?150:700,.4,t.m?'sawtooth':'sine',.05);if(!st.lupas)app.querySelectorAll('[data-i]').forEach(x=>x.disabled=true)}});
+ $('#sig').onclick=cuaderno}
+
+function cuaderno(){
+ ver(`<div class="k">CUADERNO</div><h2>¿Quién ha sido?</h2>
+ <div class="paper"><p>${PISTAS.map(p=>'• '+p.t).join('<br>')}</p></div>
+ <p>Toca para tachar. Cuando quede <b>uno solo</b>, acúsalo.</p>
+ <div class="grid">${SOS.map((s,i)=>`<div class="sos" data-i="${i}">${s.s}<b>${s.n}</b><small>${s.r}</small></div>`).join('')}</div>
+ <p id="nota"></p><button id="ac" disabled>Acusar</button><button class="g" id="v">Volver a las testigos</button>`);
+ const cards=[...app.querySelectorAll('.sos')];
+ const act=()=>{const q=cards.filter((c,i)=>!st.fuera.includes(i));cards.forEach((c,i)=>{c.classList.toggle('no',st.fuera.includes(i));c.classList.toggle('si',q.length===1&&q[0]===c)});$('#ac').disabled=q.length!==1;$('#ac').textContent=q.length===1?'Acusar: '+SOS[cards.indexOf(q[0])].n:'Acusar'};
+ cards.forEach((c,i)=>c.onclick=()=>{st.fuera=st.fuera.includes(i)?st.fuera.filter(x=>x!==i):[...st.fuera,i];tono(300,.08,'square',.03);act()});act();
+ $('#v').onclick=testigos;
+ $('#ac').onclick=()=>{if(!st.fuera.includes(0))return trampa();st.fallos++;$('#nota').innerHTML='<b>Tiene coartada.</b> Repasa la espiral y el «clac».';st.fuera=[];act();tono(130,.5,'sawtooth',.05);vib(200)}}
+
+function trampa(){
+ ver(`<div class="k">LA TRAMPA</div><h2>Era el caracol</h2><p>Elige el cebo. Pista: busca humedad, sombra y algo que oler.</p>
+ ${[['Cáscara de naranja boca abajo','Un refugio húmedo que huele a cena.',1],['Linterna encendida','Mucha luz toda la noche.',0],['Plato de sal','Nada de hacerle daño: queremos detenerlo.',0]].map(t=>`<button class="paper" style="text-align:left;border-radius:22px" data-ok="${t[2]}"><b style="font:400 19px T">${t[0]}</b><br><span style="font-weight:500;font-size:14px">${t[1]}</span></button>`).join('')}<p id="nota"></p>`);
+ app.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{if(+b.dataset.ok){tono(800);return caza()}st.fallos++;b.disabled=true;$('#nota').textContent='No pica. Ni se acerca.';tono(130,.4,'sawtooth',.05)})}
+
+function caza(){
+ ver(`<div class="k">EMBOSCADA</div><h2>Atrápalo 3 veces</h2><p>Solo se ven sus ojos. Toca justo encima antes de que se esconda.</p><canvas id="caza"></canvas>`);
+ const c=$('#caza'),W=c.width=c.clientWidth,H=c.height=c.clientHeight,x=c.getContext('2d');
+ const img=new Image();img.src='data:image/svg+xml,'+encodeURIComponent(caracol().replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="200" height="128"'));
+ let n=0,px,py,t0,flash=0,fin=false,vida;
+ const salta=()=>{px=60+Math.random()*(W-120);py=60+Math.random()*(H-120);t0=performance.now();vida=1500-n*300};salta();
+ c.onpointerdown=e=>{if(fin||flash>performance.now())return;const r=c.getBoundingClientRect();if(Math.hypot(e.clientX-r.left-px,e.clientY-r.top-py)<52){n++;flash=performance.now()+650;tono(600+n*150,.3);vib(60)}else{tono(120,.15,'square',.04)}};
+ (function f(now=performance.now()){if(!c.isConnected)return;
+  x.fillStyle='#040b17';x.fillRect(0,0,W,H);
+  if(flash){if(now<flash){const g=x.createRadialGradient(px,py,5,px,py,120);g.addColorStop(0,'#ffe2a0');g.addColorStop(1,'#040b17');x.fillStyle=g;x.fillRect(0,0,W,H);x.drawImage(img,px-60,py-38,120,77)}else{flash=0;if(n===3){fin=true;return resuelto()}salta()}}
+  else{const t=(now-t0)/vida;if(t>1)salta();else{x.globalAlpha=Math.sin(Math.PI*t);for(const d of[-12,12]){x.shadowColor='#ffd76a';x.shadowBlur=16;x.fillStyle='#ffe9a8';x.beginPath();x.arc(px+d,py,6,0,7);x.fill();x.shadowBlur=0;x.fillStyle='#231803';x.beginPath();x.arc(px+d,py,2.5,0,7);x.fill()}x.globalAlpha=1}}
+  x.fillStyle='#f3ead6';x.font='700 15px Q';x.fillText(n+' / 3',16,28);requestAnimationFrame(f)})()}
+
+function resuelto(){
+ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tono(f,.4),i*130));
+ ver(`<div class="sp"></div><div class="k">CASO RESUELTO</div>
+ <div class="paper" style="text-align:center">${caracol().replace('<svg','<svg style="width:70%"')}<h2>Don Evaristo</h2><p>Caracol. Tres meses sin pagar alquiler. Adora las alocasias y odia madrugar.</p><br><span class="sello">DETENIDO</span><p style="margin-top:14px">Rango: <b>${st.fallos?st.fallos<3?'Inspector':'Aprendiz':'Sabueso de oro'}</b></p></div>
+ <p>En su concha había una nota: <i>«Esto solo ha sido un aviso. Mañana iremos a por las orquídeas.»</i></p><div class="sp"></div><button class="g" id="o">Repetir el caso</button>`);
+ $('#o').onclick=inicio}
+
+const rc=document.getElementById('rain'),rx=rc.getContext('2d');rc.width=innerWidth;rc.height=innerHeight;
+const gotas=Array.from({length:60},()=>[Math.random()*rc.width,Math.random()*rc.height,8+Math.random()*14]);
+(function llueve(){rx.clearRect(0,0,rc.width,rc.height);rx.strokeStyle='#9cc4ff55';rx.beginPath();for(const g of gotas){rx.moveTo(g[0],g[1]);rx.lineTo(g[0]-2,g[1]+g[2]);g[1]+=g[2]*.6;if(g[1]>rc.height)g[1]=-20}rx.stroke();requestAnimationFrame(llueve)})();
+inicio();
+</script></body></html>
