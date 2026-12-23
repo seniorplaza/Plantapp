@@ -859,10 +859,6 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 .dialog-field input::placeholder{color:rgba(255,255,255,.62)}
 .dialog-field input:focus{border-color:rgba(255,255,255,.85);box-shadow:0 0 0 3px rgba(255,255,255,.22)}
 
-/* v1.5.26: logo Plantapp blanco sin fondo en banner */
-.hero h1.brand-logo-wrap{margin:4px 0 6px;line-height:0}
-.brand-logo{display:block;width:min(260px,68vw);height:auto;object-fit:contain;filter:drop-shadow(0 2px 7px rgba(130,225,155,.35))} /* v1.5.27 logo Plant verde glass, app blanco */
-@media (min-width:700px){.brand-logo{width:300px}}
 
 
 /* v1.5.29: Todo hecho por hoy mucho mas baja, menos blanco */
@@ -871,3 +867,5 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 .card.done-today-card .empty-state .empty-icon{width:48px;height:48px;margin-bottom:8px}
 .card.done-today-card .empty-state .empty-icon .micon{width:26px;height:26px}
 .card.done-today-card .empty-state h3{margin-bottom:2px}
+
+/* v1.5.30: banner Plantapp texto con flor, sin logo imagen */
