@@ -1094,11 +1094,13 @@ function detailHTML() {
     h += fold('grass', 'Cuidados programados',
       L.applicableTaskTypes(p).map(k => {
         const tt = L.TASK_TYPES[k], task = p.tasks[k], d = L.taskDueIn(task, t);
-        return '<div class="care-row"><span class="care-name">' + icon(tt.icon) + ' <b>' + tt.name + '</b>' +
-          (task.enabled ? '<small>' + (d <= 0 ? 'Toca hoy' : 'En ' + d + ' días') + ' · cada ' + task.freq + ' días</small>' : '<small>Desactivado</small>') + '</span>' +
+        const pct = task.enabled ? Math.max(0, Math.min(100, Math.round((1 - d / Math.max(1, task.freq || 30)) * 100))) : 0;
+        return '<div class="care-row"><div class="care-top"><span class="care-name">' + icon(tt.icon) + ' <b>' + tt.name + '</b></span>' +
           '<span class="row care-btns">' +
           (task.enabled ? '<button class="btn secondary small-btn" data-task-done="' + p.id + ':' + k + '">Hecho</button>' : '') +
-          '<button class="chip' + (task.enabled ? ' active' : '') + '" data-task-toggle="' + p.id + ':' + k + '">' + (task.enabled ? 'ON' : 'OFF') + '</button></span></div>';
+          '<button class="chip' + (task.enabled ? ' active' : '') + '" data-task-toggle="' + p.id + ':' + k + '">' + (task.enabled ? 'ON' : 'OFF') + '</button></span></div>' +
+          '<small class="care-when">' + (task.enabled ? (d <= 0 ? 'Toca hoy' : 'En ' + d + (d === 1 ? ' día' : ' días')) : 'Desactivado') + '</small>' +
+          '<div class="care-timeline" aria-hidden="true"><i style="width:' + pct + '%"></i></div></div>';
       }).join('') +
       '<p class="muted small">Girar la maceta un cuarto de vuelta cada semana la ayuda a crecer recta.</p>', true);
   }
