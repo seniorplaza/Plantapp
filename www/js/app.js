@@ -2131,18 +2131,75 @@ function openPhotoViewer(src, gallery, index) {
   root.innerHTML = '<div class="photo-viewer"><img alt="Foto a pantalla completa">' +
     (list.length > 1 ? '<span class="photo-count"></span>' : '') + '</div>';
   const box = $('.photo-viewer', root), img = $('img', box), count = $('.photo-count', box);
-  const show = () => { img.src = list[i]; img.style.transform = ''; box.style.background = '';
+  /* v1.5.45: unica zona con zoom de la app. Pinza y doble toque amplian
+     la foto subida; ampliada se mueve con un dedo. Sin ampliar se mantiene
+     lo de siempre: deslizar para pasar de foto y arrastrar abajo para cerrar. */
+  let scale = 1, tx = 0, ty = 0;
+  const clampPan = () => {
+    const r = img.getBoundingClientRect();
+    const baseW = scale ? r.width / scale : r.width;
+    const baseH = scale ? r.height / scale : r.height;
+    const maxX = Math.max(0, (baseW * scale - box.clientWidth) / 2);
+    const maxY = Math.max(0, (baseH * scale - box.clientHeight) / 2);
+    tx = Math.max(-maxX, Math.min(maxX, tx));
+    ty = Math.max(-maxY, Math.min(maxY, ty));
+  };
+  const apply = () => {
+    clampPan();
+    img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+  };
+  const resetZoom = () => { scale = 1; tx = 0; ty = 0; img.style.transform = ''; box.style.background = ''; };
+  const show = () => { img.src = list[i]; resetZoom();
     if (count) count.textContent = (i + 1) + ' / ' + list.length; };
   show();
-  box.addEventListener('click', e => { if (e.target === box) closeModal(); });
+  box.addEventListener('click', e => { if (e.target === box && scale <= 1.01) closeModal(); });
+  const pointers = new Map();
   let sx = null, sy = 0, dx = 0, dy = 0, axis = null;
+  let pinchDist = 0, pinchScale = 1, pinchMid = null, moved = false;
+  let lastTap = 0, downAt = 0, downX = 0, downY = 0, lastX = 0, lastY = 0;
+  const dist = () => {
+    const pts = [...pointers.values()];
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  };
+  const mid = () => {
+    const pts = [...pointers.values()];
+    return { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+  };
   img.addEventListener('pointerdown', e => {
-    sx = e.clientX; sy = e.clientY; dx = 0; dy = 0; axis = null;
-    img.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { img.setPointerCapture(e.pointerId); } catch (err) {}
+    img.style.transition = 'none';
+    moved = false; downAt = Date.now(); downX = e.clientX; downY = e.clientY; lastX = e.clientX; lastY = e.clientY;
+    if (pointers.size === 2) {
+      pinchDist = dist(); pinchScale = scale; pinchMid = mid();
+      sx = null; axis = null;
+    } else if (pointers.size === 1) {
+      sx = e.clientX; sy = e.clientY; dx = 0; dy = 0; axis = null;
+    }
   });
   img.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (Math.abs(e.clientX - downX) > 10 || Math.abs(e.clientY - downY) > 10) moved = true;
+    if (pointers.size === 2 && pinchDist > 0) {
+      const m = mid();
+      scale = Math.max(1, Math.min(4, pinchScale * dist() / pinchDist));
+      if (pinchMid) { tx += m.x - pinchMid.x; ty += m.y - pinchMid.y; }
+      pinchMid = m;
+      if (scale <= 1.01) { scale = 1; tx = 0; ty = 0; }
+      apply();
+      return;
+    }
     if (sx === null) return;
     dx = e.clientX - sx; dy = e.clientY - sy;
+    if (scale <= 1.01) { lastX = e.clientX; lastY = e.clientY; }
+    if (scale > 1.01) {
+      /* Ampliada: un dedo mueve la foto, sin pasar de foto ni cerrar */
+      tx += e.clientX - lastX; ty += e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      apply();
+      return;
+    }
     if (!axis && (Math.abs(dx) > 12 || Math.abs(dy) > 12))
       axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; /* eje dominante: no se confunden */
     if (axis === 'y') {
@@ -2153,18 +2210,54 @@ function openPhotoViewer(src, gallery, index) {
       img.style.transform = 'translateX(' + dx + 'px)';
     }
   });
-  const end = () => {
+  const end = e => {
+    const wasPinch = pointers.size >= 2;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 1) {
+      /* Queda un dedo tras la pinza: reancla sin salto */
+      const pt = [...pointers.values()][0];
+      sx = pt.x; sy = pt.y; dx = 0; dy = 0; axis = null; pinchDist = 0; lastX = pt.x; lastY = pt.y;
+      return;
+    }
+    if (pointers.size > 0) return;
+    img.style.transition = '';
+    pinchDist = 0; pinchMid = null;
+    if (wasPinch) { sx = null; if (scale <= 1.01) resetZoom(); else apply(); return; }
     if (sx === null) return;
     const wasAxis = axis; sx = null; axis = null;
+    /* Doble toque: ampliar / volver, solo en la foto */
+    if (!moved && Date.now() - downAt < 300) {
+      const now = Date.now();
+      if (now - lastTap < 320) {
+        lastTap = 0;
+        if (scale > 1.01) resetZoom();
+        else { scale = 2.5; tx = 0; ty = 0; apply(); }
+        return;
+      }
+      lastTap = now;
+      if (scale > 1.01) { apply(); return; }
+      resetZoom(); return;
+    }
+    if (scale > 1.01) { apply(); return; }
     if (wasAxis === 'y' && dy > 110) { closeModal(); return; }
     if (wasAxis === 'x' && Math.abs(dx) > 60) {
       const next = dx < 0 ? i + 1 : i - 1;
       if (next >= 0 && next < list.length) { i = next; show(); return; }
     }
-    img.style.transform = ''; box.style.background = '';
+    resetZoom();
   };
   img.addEventListener('pointerup', end);
   img.addEventListener('pointercancel', end);
+  img.addEventListener('dblclick', e => {
+    e.preventDefault();
+    if (scale > 1.01) resetZoom();
+    else { scale = 2.5; tx = 0; ty = 0; apply(); }
+  });
+  box.addEventListener('wheel', e => {
+    e.preventDefault();
+    scale = Math.max(1, Math.min(4, scale * (e.deltaY < 0 ? 1.12 : 0.89)));
+    if (scale <= 1.01) resetZoom(); else apply();
+  }, { passive: false });
 }
 
 
@@ -2623,9 +2716,11 @@ try {
 } catch (e) { /* web */ }
 let touchX = null, touchY = null, touchT = 0;
 document.addEventListener('touchstart', e => {
+  if (e.touches.length > 1) { touchX = null; return; } /* pinza: no es swipe */
   const t = e.changedTouches[0]; touchX = t.clientX; touchY = t.clientY; touchT = Date.now();
 }, { passive: true });
 document.addEventListener('touchend', e => {
+  if (e.touches.length > 0) { touchX = null; return; }
   if (touchX === null || detailId || cuttingId) return;
   const modal = $('#modalRoot'); if (modal && modal.innerHTML) return;
   const t = e.changedTouches[0];
@@ -2640,6 +2735,20 @@ try {
   const sb = capPlugin('StatusBar');
   if (sb) { sb.setStyle({ style: 'DARK' }); sb.setOverlaysWebView({ overlay: true }); }
 } catch (e) { /* web */ }
+/* v1.5.45: bloqueo de zoom en toda la app, hub incluido. Pinza, gestos
+   del sistema y Ctrl+rueda no deforman nada; la unica excepcion es la
+   foto subida a pantalla completa (.photo-viewer), que tiene su zoom. */
+(function blockAppZoom() {
+  const inPhoto = e => e.target && e.target.closest && e.target.closest('.photo-viewer');
+  document.addEventListener('touchmove', e => {
+    if (e.touches.length > 1 && !inPhoto(e)) e.preventDefault();
+  }, { passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(name =>
+    document.addEventListener(name, e => { if (!inPhoto(e)) e.preventDefault(); }, { passive: false }));
+  document.addEventListener('wheel', e => {
+    if (e.ctrlKey && !inPhoto(e)) e.preventDefault();
+  }, { passive: false });
+})();
 render();
 rescheduleNotifications(false);
 updateWidget();

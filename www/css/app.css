@@ -909,3 +909,25 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 /* v1.5.44: en el Pixel el numero a 23px se veia mas alto que el +;
    20.5px lo baja un poco para igualar la altura visual del + */
 .section-head .nursery-count{font-size:20.5px}
+
+/* v1.5.45: zoom bloqueado en toda la app (pinza y doble toque no deforman
+   elementos ni hub); unica excepcion, la foto subida a pantalla completa
+   (.photo-viewer, touch-action:none ya definido arriba, gana por clase).
+   pan-x pan-y permite scroll y swipe pero excluye pinch-zoom/doble toque. */
+html,body,*{touch-action:pan-x pan-y}
+.photo-viewer,.photo-viewer img{touch-action:none}
+.dragging{touch-action:none}
+.diary img.zoomable,img.zoomable{touch-action:none}
+.hold-btn{touch-action:pan-y}
+.photo-viewer{overflow:hidden}
+.photo-viewer img{will-change:transform}
+
+/* v1.5.45: fondo del banner un poco mas a la izquierda para que se vean
+   mas las hojas, como en el espacio desarrollador (50% -> 68%) */
+.hero-leaves{object-position:68% 0}
+
+/* v1.5.45: beige hasta abajo del todo, sin raya blanca tras el hub, y
+   margen inferior suficiente para bajar hasta el final tras el hub */
+html{background:var(--cream)!important}
+body{min-height:100dvh;background:var(--cream)!important;padding-bottom:calc(124px + env(safe-area-inset-bottom))}
+main{padding-bottom:16px}
