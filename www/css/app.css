@@ -889,7 +889,7 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 /* v1.5.38: Guarderia compacta, tag trasplantar, azules pastel, datos sin salirse */
 .section-head.nursery-head{align-items:center;margin:2px 2px 12px}
 .nursery-head-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto}
-.nursery-count{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;box-sizing:border-box;border:2px solid #4a5d23;border-radius:50%;background:#fffdf8;color:#4a5d23;font-size:18px;font-weight:850;line-height:1}
+.nursery-count{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;box-sizing:border-box;border:2px solid #4a5d23;border-radius:50%;background:#fffdf8;color:#4a5d23;font-size:28px;font-weight:900;line-height:1}
 .pill.cutting-phase{background:linear-gradient(135deg,#cfeaf8,#a8d4ee);color:#14507a;white-space:nowrap}
 .pill.cutting-phase.cutting-phase-ready{background:linear-gradient(135deg,#7d9a45,#486026);color:#fff}
 .cutting-facts .fact{min-width:0;overflow:hidden}
@@ -897,5 +897,5 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 
 /* v1.5.40: cambiar agua del esqueje reutiliza la animacion de quitar el polvo (brillos .sparkle), sin jarra ni regadera */
 
-/* v1.5.41: numero de Guarderia un pelin mas grande, circulo a la altura del + (48px) */
-.nursery-count{width:48px;height:48px;flex:0 0 48px;font-size:21px}
+/* v1.5.42: numero de Guarderia claramente mas grande (28px), circulo a la altura del + (48px) */
+.nursery-count{width:48px;height:48px;flex:0 0 48px;font-size:28px;font-weight:900}
