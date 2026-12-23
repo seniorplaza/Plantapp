@@ -923,8 +923,9 @@ html,body,*{touch-action:pan-x pan-y}
 .photo-viewer img{will-change:transform}
 
 /* v1.5.45: fondo del banner un poco mas a la izquierda para que se vean
-   mas las hojas, como en el espacio desarrollador (50% -> 68%) */
-.hero-leaves{object-position:68% 0}
+   mas las hojas, como en el espacio desarrollador (50% -> 68%).
+   David pidio moverla un poco mas a la izquierda todavia: 68% -> 85%. */
+.hero-leaves{object-position:85% 0}
 
 /* v1.5.45: beige hasta abajo del todo, sin raya blanca tras el hub, y
    margen inferior suficiente para bajar hasta el final tras el hub */
