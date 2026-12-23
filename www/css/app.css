@@ -896,3 +896,6 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 .cutting-facts .fact b,.cutting-facts .fact small{white-space:normal;overflow-wrap:break-word}
 
 /* v1.5.40: cambiar agua del esqueje reutiliza la animacion de quitar el polvo (brillos .sparkle), sin jarra ni regadera */
+
+/* v1.5.41: numero de Guarderia un pelin mas grande, circulo a la altura del + (48px) */
+.nursery-count{width:48px;height:48px;flex:0 0 48px;font-size:21px}
