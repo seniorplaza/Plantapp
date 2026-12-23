@@ -7,132 +7,317 @@
 html,body{height:100%;overflow:hidden}
 body{font-family:Q,sans-serif;font-weight:500;color:#f3ead6;background:radial-gradient(120% 80% at 75% 0,#1b3a63,#0a1a30 55%,#050c18)}
 #rain{position:fixed;inset:0;pointer-events:none;opacity:.35}
-#app{position:relative;max-width:460px;height:100%;margin:auto;padding:max(16px,env(safe-area-inset-top)) 18px 18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;animation:in .5s}
+#app{position:relative;max-width:460px;height:100%;margin:auto;padding:max(58px,calc(env(safe-area-inset-top) + 48px)) 18px 18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;animation:in .5s}
 @keyframes in{from{opacity:0;transform:translateY(10px)}}
 h1{font:400 40px/1.02 T,serif}h2{font:400 27px/1.1 T,serif}
 .k{font-size:12px;font-weight:700;letter-spacing:.16em;color:#d9b56a}
 p{line-height:1.45;font-size:15px}
 .sp{flex:1}
-button{font:700 16px Q,sans-serif;border:0;border-radius:99px;padding:15px 20px;background:linear-gradient(135deg,#f0d28c,#c9963f);color:#231803;box-shadow:0 8px 24px #0007;flex:none}
+button{font:700 16px Q,sans-serif;border:0;border-radius:99px;padding:15px 20px;background:linear-gradient(135deg,#f0d28c,#c9963f);color:#231803;box-shadow:0 8px 24px #0007;flex:none;cursor:pointer}
 button:active{transform:scale(.97)}button:disabled{opacity:.35}
 button.g{background:transparent;color:#f3ead6;border:1px solid #f3ead655;box-shadow:none}
 .paper{background:linear-gradient(170deg,#f9f2e0,#eadcbc);color:#1d2a22;border-radius:22px;padding:16px;box-shadow:0 14px 36px #0009;flex:none}
+.wallet{align-self:flex-end;display:inline-flex;gap:7px;align-items:center;padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.4);backdrop-filter:blur(10px);font-weight:700}
+.season{margin-top:10px}
+.case{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:linear-gradient(170deg,#f9f2e0,#eadcbc);color:#1d2a22;border-radius:20px;padding:12px;box-shadow:0 10px 26px #0008}
+.case img{width:58px;height:58px;border-radius:16px;object-fit:cover;background:#fff;flex:none}
+.case .grow{flex:1;min-width:0}.case b{font:400 19px T;display:block}.case small{display:block;font-size:12.5px;line-height:1.35;color:#5a6655}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;background:#486026;color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em}
+.badge.hoy{background:#a3302e}.badge.lock{background:#8a7a55}
+.case .acts{display:flex;flex-direction:column;gap:6px}.case .acts button{padding:9px 13px;font-size:13px;box-shadow:none;white-space:nowrap}
 #escena{position:relative;flex:1;min-height:340px;border-radius:26px;overflow:hidden;touch-action:none;background:linear-gradient(#56708a 0 62%,#8b603c 62% 64%,#6b4429 64%);box-shadow:0 14px 40px #000a;--x:50%;--y:35%}
-#escena>img{position:absolute;left:50%;bottom:20%;height:62%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 12px 8px #0007)}
+#escena>img.main{position:absolute;left:50%;bottom:16%;height:68%;max-width:78%;object-fit:contain;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 12px 8px #0007);border-radius:18px}
 #luz{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--x) var(--y),#ffdf9522 0,#0000 60px,#030916f2 115px,#030916fc)}
-.pista{position:absolute;width:74px;height:60px;transform:translate(-50%,-50%);pointer-events:none}
-.pista.ok{z-index:2;filter:drop-shadow(0 0 8px #ffd77a)}
-#cont{display:flex;gap:8px;justify-content:center}
+.pista{position:absolute;width:66px;height:66px;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;overflow:hidden;border:3px solid #f3ead6aa;background:#fff}
+.pista img{width:100%;height:100%;object-fit:cover;display:block}
+.pista.ok{z-index:2;border-color:#ffd77a;filter:drop-shadow(0 0 10px #ffd77a)}
+#cont{display:flex;gap:8px;justify-content:center;align-items:center}
 #cont i{width:44px;height:44px;border-radius:50%;border:1px dashed #d9b56a88;display:grid;place-items:center;font:400 20px T;font-style:normal;color:#d9b56a}
 #cont i.ok{background:#d9b56a;color:#231803;border-style:solid}
+#timer{font-weight:700;color:#ffd77a;min-width:52px;text-align:center}
 #nota{min-height:44px;text-align:center;font-size:14px}
 .tes{display:flex;gap:12px;align-items:center;text-align:left}
 .tes img{width:72px;height:72px;border-radius:50%;background:#fff;border:3px solid #c9963f;flex:none;object-fit:cover}
 .tes>div>b{font:400 19px T}.tes p{font-size:14px}
 .mini{margin-top:8px;padding:7px 14px;font-size:13px;box-shadow:none}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.sos{background:#f9f2e0;color:#1d2a22;border-radius:18px;padding:10px;text-align:center;position:relative;border:3px solid transparent}
-.sos svg{width:100%;height:64px}.sos b{font:400 18px T;display:block}.sos small{font-size:12px;display:block;line-height:1.3}
+.sos{background:#f9f2e0;color:#1d2a22;border-radius:18px;padding:10px;text-align:center;position:relative;border:3px solid transparent;cursor:pointer}
+.sos img{width:100%;height:86px;object-fit:cover;border-radius:12px;background:#fff;display:block}
+.sos b{font:400 18px T;display:block;margin-top:6px}.sos small{font-size:12px;display:block;line-height:1.3}
 .sos.no{opacity:.35}.sos.no:after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font-size:76px;color:#a3302e}
 .sos.si{border-color:#c9963f;box-shadow:0 0 22px #e8bd6599}
 #caza{flex:1;min-height:340px;width:100%;border-radius:26px;touch-action:none;box-shadow:0 14px 40px #000a}
 .sello{display:inline-block;border:3px solid #a3302e;color:#a3302e;font:400 24px T;padding:2px 14px;border-radius:8px;transform:rotate(-8deg);animation:sello .4s .5s both}
 @keyframes sello{from{transform:scale(3) rotate(-8deg);opacity:0}}
+.endimg{width:62%;max-width:240px;border-radius:20px;background:#fff}
 </style></head><body><canvas id="rain"></canvas><main id="app"></main>
 <script>
 const app=document.getElementById('app');
-let st={fallos:0,pistas:[],lupas:1,fuera:[],vistas:false};
+let caso=null,st=null;
 let ac;function tono(f,d=.18,tipo='sine',v=.08){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=tipo;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 const vib=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
 function ver(h){app.innerHTML=h;app.style.animation='none';app.offsetWidth;app.style.animation='';app.scrollTop=0}
 const $=s=>app.querySelector(s);
-function lupasIniciales(){try{const s=JSON.parse(localStorage.getItem('plantapp-v1')||'{}');const d=new Date(),hoy=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return (s.plants||[]).some(p=>p&&!p.artificial&&!p.archived&&p.lastWatered===hoy)?2:1}catch(e){return 1}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Monedero compartido con la app: state.game en plantapp-v1.
+   Regar y quitar el polvo dan 1 lupa; desbloquear e interrogar cuestan lupas. */
+function leerEstado(){try{return JSON.parse(localStorage.getItem('plantapp-v1')||'{}')}catch(e){return{}}}
+function juego(){const s=leerEstado();const g=s.game||{};g.lupas=Math.max(0,g.lupas|0);g.unlocked=Array.isArray(g.unlocked)?g.unlocked:[1];if(!g.unlocked.includes(1))g.unlocked.push(1);g.solved=Array.isArray(g.solved)?g.solved:[];g.awards=g.awards||{};return g}
+function guardarJuego(g){try{const s=leerEstado();s.game=g;localStorage.setItem('plantapp-v1',JSON.stringify(s))}catch(e){}}
+const lupas=()=>juego().lupas;
+function gastar(n){const g=juego();if(g.lupas<n)return false;g.lupas-=n;guardarJuego(g);return true}
+function ganar(n){const g=juego();g.lupas+=n;guardarJuego(g);return g.lupas}
+const cartera=()=>`<span class="wallet">🔍 ${lupas()} ${lupas()===1?'lupa':'lupas'}</span>`;
+function casoDeHoy(){const d=new Date();const dia=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);return dia%21+1}
+const W=[["Alocasia","alocasia-sana"],["Orquídea blanca","orquidea-blanca-sana"],["Orquídea morada","orquidea-mini-morada-sana"],["Tradescantia","tradescantia-artificial-limpia"]];
+const imgOk=n=>`img/okupa-${n}.webp`;
+/* Cada caso: 4 pistas, 4 testigos (una miente), 4 sospechosos descartables
+   solo con las pistas, 3 cebos (el primero de la lista es el correcto,
+   se muestran mezclados) y caza final sin hacer daño a nadie. */
+const CASOS=[
+{id:1,season:"Temporada 1 · El aviso",title:"El crimen de las 3:12",img:"maceta.png",intro:"Anoche alguien entró en la maceta de la Alocasia. Hay hojas mordidas, nadie dice haber visto nada… y una de tus plantas miente.",
+clues:[["baba","Un rastro plateado que brilla. Todavía está húmedo."],["hoja-mordida","Una hoja con mordiscos redondos en el borde."],["caracol","Un trocito curvo y marrón, con dibujo en espiral. ¿De una casa?"],["palo","El reloj de jardín se paró a las 3:12. Actuó de noche."]],
+wit:[[0,"Yo dormía. Desperté con mordiscos y el suelo pegajoso."],[1,"Oí algo arrastrarse muy despacio. Sin pasitos. Y un «clac» contra la maceta, como algo duro."],[2,"¡Lo vi clarísimo! Corría con un montón de patas.","Se pone nerviosa… Admite que estaba cerrada de sueño y se lo inventó."],[3,"Lo blanco que tengo es polvo, ¿eh? Que soy artificial. A mí nadie me muerde."]],
+sos:[["caracol","Caracol","Deja baba. Muerde redondo. Lleva casa.",1],["baba","Babosa","Deja baba. Muerde redondo. Sin casa."],["oruga","Oruga","Muerde redondo. Sin baba. Muchas patas."],["cochinilla","Cochinilla","No muerde. Deja pelusa blanca."]],
+baits:[["Cáscara de naranja boca abajo","Un refugio húmedo que huele a cena."],["Linterna encendida","Mucha luz toda la noche."],["Plato de sal","Nada de hacerle daño: queremos detenerlo."]],
+hunt:["Atrápalo 3 veces","Solo se ven sus ojos. Toca justo encima antes de que se esconda."],end:["Don Evaristo","Caracol. Tres meses sin pagar alquiler. Adora las alocasias y odia madrugar. En su concha había una nota: «Esto solo ha sido un aviso. Mañana iremos a por las orquídeas.»"]},
+{id:2,season:"Temporada 1 · El aviso",title:"Pétalos a medianoche",img:"orquidea-blanca-sana.webp",intro:"La Orquídea blanca amaneció con los pétalos agujereados. Algo durmió escondido en su maceta.",
+clues:[["hoja-mordida","Agujeros irregulares en los pétalos, como hechos a pellizcos."],["tijereta","Una pinza diminuta caída junto a la maceta."],["piedras","Un escondite estrecho y oscuro bajo el borde de la maceta."],["pluma","Ni rastro de baba. El suelo está seco."]],
+wit:[[1,"Mis pétalos… Alguien los pellizcó de noche."],[0,"Dejó todo pringoso, seguro.","No hay ni una gota de baba: se lo ha inventado para parecer importante."],[2,"Oí un clic-clic, como unas tijeritas."],[3,"A mí no me miréis: soy de plástico y no tengo pétalos de verdad."]],
+sos:[["tijereta","Tijereta Manoli","Muerde a pellizcos. Lleva pinzas. Duerme bajo bordes.",1],["caracol","Caracol","Deja baba. Muerde redondo."],["oruga","Oruga","Muerde redondo. No tiene pinzas."],["pulgones","Pulgón","Chupa brotes. No hace agujeros."]],
+baits:[["Rollo de cartón","Un tubo oscuro y estrecho, perfecto para dormir."],["Lámpara encendida","Luz toda la noche."],["Campanilla","Ruido para espantarla."]],
+hunt:["Levanta los rollos","Manoli duerme en un rollo de cartón. Tócala 3 veces cuando asome."],end:["Tijereta Manoli","Dormía bajo el borde y cenaba pétalos. Se muda al rollo de cartón, con vistas al jardín."]},
+{id:3,season:"Temporada 1 · El aviso",title:"La banda del pegamento",img:"orquidea-mini-morada-sana.webp",intro:"La Orquídea morada está pegajosa y sus brotes se arrugan. Alguien montó aquí su negocio.",
+clues:[["baba","Gotas pegajosas y dulces sobre las hojas."],["pulgones","Brotes arrugados y puntitos verdes agrupados."],["hormiga","Una fila de hormigas sube y baja por el tallo, muy organizadas."],["hoja-mordida","Ningún mordisco: nadie ha comido la hoja."]],
+wit:[[2,"Estoy pegajosa y mis brotes nuevos salen arrugados."],[1,"Era uno solo y enorme, como un perro.","No era uno ni enorme: eran decenas de puntitos verdes."],[0,"Las hormigas vienen a recoger algo dulce, como si cobraran."],[3,"Lo mío es polvo, no pegamento. Y a mí no me chupan: soy artificial."]],
+sos:[["pulgones","Los Hermanos Pulgón","Puntitos verdes. Dejan pegamento dulce. Arrugan brotes.",1],["baba","Babosa","Deja un rastro largo de baba, no puntitos."],["cochinilla","Cochinilla","Deja pelusa blanca, no gotas."],["arana-roja","Trips","Deja vetas plateadas en las hojas."]],
+baits:[["Mariquita detective","Una vecina con hambre de pulgones y mucha paciencia."],["Un poco de miel","Dulce para todos, también para las hormigas."],["Maceta vacía","Una casa nueva sin comida."]],
+hunt:["Antes de que se multipliquen","Toca a la banda 3 veces para reunirla y mudarla."],end:["Los Hermanos Pulgón","Montaron una granja de pegamento y contrataron hormigas. La mariquita detective los reubica en el rosal del vecino."]},
+{id:4,season:"Temporada 1 · El aviso",title:"Nieve en agosto",img:"alocasia-sana.webp",intro:"Ha nevado dentro de casa… solo en la Alocasia. Y la nieve se mueve si miras bien.",
+clues:[["cochinilla","Pelusa blanca como algodón en los rincones."],["hoja-minador","Escondites entre el tallo y la hoja, bien tapados."],["baba","La hoja está pegajosa bajo la pelusa."],["hoja-mordida","Ningún mordisco. Las hojas están enteras."]],
+wit:[[0,"Tengo nieve en los rincones y me pica todo."],[3,"Es polvo, como lo mío.","No es polvo: la pelusa se mueve y deja pegamento."],[1,"Vi algo blanco y lento esconderse entre tallo y hoja."],[2,"Nadie mordió nada. Solo apareció la pelusa."]],
+sos:[["cochinilla","Doña Algodona","Cochinilla: pelusa blanca, pegamento, sin mordiscos.",1],["oruga","Oruga","Muerde las hojas."],["arana-roja","Araña roja","Teje telillas finas."],["mosca-mantillo","Mosca del mantillo","Vive en la tierra, no en los rincones."]],
+baits:[["Bastoncillo de algodón","Suave, para recogerla sin hacerle daño."],["Una hoja de lechuga","Cena fresca en el suelo."],["Cáscara de naranja","Refugio húmedo con olor a cena."]],
+hunt:["Frota cada escondite","Toca 3 veces donde se esconde Doña Algodona."],end:["Doña Algodona","Cochinilla con abrigo de pelusa en pleno agosto. Se muda a una maceta de cuarentena, sin nieve."]},
+{id:5,season:"Temporada 1 · El aviso",title:"El zumbido",img:"orquidea-mini-morada-sana.webp",intro:"Algo zumba junto a la tierra de la Orquídea morada. Las hojas están intactas, pero el ruido no para.",
+clues:[["mosca-mantillo","Un zumbido flojito junto a la tierra, una y otra vez."],["piedras","La tierra está encharcada desde hace días."],["ala-mariposa","Alas diminutas y transparentes junto a la maceta."],["hoja-mordida","Las hojas están intactas. Nadie las ha mordido."]],
+wit:[[2,"Zumba, zumba y zumba. Junto a mi tierra."],[0,"Me mordió entera, seguro.","Las hojas están intactas: nadie mordió a nadie."],[1,"Vuela bajito, como si buscara algo en la tierra mojada."],[3,"A mí no me zumba nadie: no tengo tierra de verdad."]],
+sos:[["mosca-mantillo","Paquito","Mosca del mantillo: vuela sobre tierra encharcada.",1],["arana-roja","Trips","Marca las hojas, no zumba en la tierra."],["tijereta","Tijereta","Muerde pétalos y se esconde."],["pulgones","Pulgón","En esta banda no vuela: chupa brotes."]],
+baits:[["Cartulina amarilla","Un cartelito que le encanta mirar de cerca, sin tocarlo."],["Agua extra","Más encharcamiento para la maceta."],["Un sombrero","Para que se pose a la sombra."]],
+hunt:["Sigue el zumbido","Paquito vuela bajito. Tócalo 3 veces al vuelo."],end:["Paquito","Mosca del mantillo enamorada de la tierra encharcada. Con menos riego, se muda al compost."]},
+{id:6,season:"Temporada 1 · El aviso",title:"El hilo invisible",img:"alocasia-sana.webp",intro:"La Alocasia tiene puntitos amarillos y algo brilla entre sus hojas cuando da la luz.",
+clues:[["arana-roja","Telillas finísimas entre las hojas."],["hoja-minador","Puntitos amarillos repartidos por las hojas."],["piedras","El aire lleva días muy seco, sin una gota de humedad."],["hormiga","Un lunar rojo que se mueve despacio por el envés."]],
+wit:[[0,"Me salen puntitos amarillos y hay hilos que no son míos."],[1,"Anoche llovió muchísimo aquí dentro.","No llovió: el aire está sequísimo, y eso le encanta a la culpable."],[2,"Vi un puntito rojo moverse. Muy rojo y muy pequeño."],[3,"A mí no me salen puntitos: soy de plástico. Solo polvo."]],
+sos:[["arana-roja","La Viuda Roja","Araña roja: telillas, puntitos amarillos, aire seco.",1],["cochinilla","Cochinilla","Pelusa blanca, no tela."],["arana","Araña de jardín","Teje tela grande y no puntea hojas."],["pulgones","Trips","Vetas plateadas, sin tela."]],
+baits:[["Pulverizador de agua","Humedad en el aire: su peor pesadilla, sin tocarla."],["Ventilador","Aire seco a toda velocidad."],["Una vela","Luz cálida y ambiente seco."]],
+hunt:["Rocía la tela","Toca 3 veces la telilla para dejarla al descubierto."],end:["La Viuda Roja","Araña roja con telar propio. Con la humedad de vuelta, se muda a un rincón seco del balcón."]},
+{id:7,season:"Temporada 1 · El aviso",title:"Jefe de temporada: ¿quién los envía?",img:"monstera-sana.webp",intro:"Todos los casos apuntaban a alguien. Esta noche ha aparecido una nota… y huele a baba.",
+clues:[["caracol","Una espiral dibujada en la tierra."],["baba","Una nota escrita con baba brillante."],["palo","El reloj, otra vez parado a las 3:12."],["piedras","Un trozo de concha remendada junto a la maceta."]],
+wit:[[0,"Esa espiral… Yo ya la he visto en mi maceta."],[1,"La nota huele a caracol. A caracol conocido."],[2,"Los presos tienen coartada: Manoli y los Pulgón estaban encerrados."],[3,"Yo vi una concha pasar. Y a mí no me muerde nadie, que soy artificial."]],
+sos:[["caracol","Don Evaristo","Caracol fugado: espiral, baba y concha remendada.",1],["baba","Babosa","Deja baba, pero no tiene concha."],["tijereta","Tijereta Manoli","Presa con coartada."],["pulgones","Hermanos Pulgón","Presos con coartada."]],
+baits:[["Cáscara de naranja","Su cena favorita, imposible de rechazar."],["Sal de mentira","Solo de mentira: nada de hacerle daño."],["Carta falsa","Una carta de su antigua maceta."]],
+hunt:["Persecución en 3 macetas","Evaristo salta de maceta en maceta. Atrápalo 3 veces."],end:["Don Evaristo","Confiesa: le echaron de su maceta y envió a los demás a buscarle casa. Se queda de inquilino, pagando con vigilancia nocturna."]},
+{id:8,season:"Temporada 2 · Cosas raras",title:"El ladrón de tierra",img:"alocasia-sana.webp",intro:"Al amanecer, la tierra de la Alocasia estaba esparcida por todo el suelo. Alguien estuvo escarbando.",
+clues:[["piedras","Tierra esparcida en abanico alrededor de la maceta."],["pluma-negra","Una pluma negra y brillante en el suelo."],["palo","Una huella de tres dedos en la tierra blanda."],["ala-mariposa","Ocurrió al amanecer, con los primeros rayos."]],
+wit:[[0,"Me escarbaron la tierra buscando bichitos."],[1,"Era el gato, seguro. Lo oí ronronear.","No hay pelo ni huellas redondas: hay una pluma negra."],[2,"Oí un picoteo al amanecer. Pic, pic, pic."],[3,"A mí no me escarban: no tengo tierra de verdad."]],
+sos:[["pluma-negra","Mirlo","Pluma negra, huella de tres dedos, madrugador.",1],["huella-gato","Gato Comisario","Huella redonda con almohadillas."],["hormiga","Ratón","Huella pequeña de deditos, sin plumas."],["ala-mariposa","Viento","No deja plumas ni huellas."]],
+baits:[["Cinta brillante","Algo que brilla y se mueve: no le gusta nada."],["Un plato de semillas","Cena gratis junto a las plantas."],["Una campanilla","Ruido suave al amanecer."]],
+hunt:["Ahuyéntalo sin tocar las plantas","El mirlo picotea y salta. Tócalo 3 veces para que se vaya al jardín."],end:["El mirlo","Buscaba lombrices en la tierra blanda. Con la cinta brillante, desayuna en el jardín."]},
+{id:9,season:"Temporada 2 · Cosas raras",title:"Maceta volcada",img:"orquidea-blanca-sana.webp",intro:"Una maceta ha amanecido tumbada y todo lo de la mesa está empujado hacia el borde.",
+clues:[["huella-gato","Huellas con almohadillas en el polvo de la mesa."],["piedras","Objetos empujados uno a uno hacia el borde."],["pluma","Pelos suaves enganchados en la maceta."],["palo","Se oyó un ronroneo muy satisfecho."]],
+wit:[[1,"Me empujaron despacito… y luego, al suelo."],[2,"Fue un pájaro enorme, lo vi volar.","No hay plumas: hay pelo y almohadillas."],[0,"Ronroneaba. Como si empujar cosas fuera su trabajo."],[3,"A mí no me vuelcan: peso poco y soy artificial."]],
+sos:[["huella-gato","El gato Comisario","Almohadillas, pelo, ronroneo y empujones.",1],["palo","Perro","Huellas con uñas marcadas."],["urraca","Mirlo","Dejaría una pluma."],["ala-mariposa","Corriente de aire","No ronronea."]],
+baits:[["Caja de cartón","Una caja nueva: irresistible para un gato."],["Un plato de leche","Junto a las macetas, mala idea."],["Hierba gatera en la mesa","Fiesta entre las plantas."]],
+hunt:["Que entre en la caja","El Comisario ronda la caja. Tócalo 3 veces a tiempo para guiarlo dentro."],end:["El gato Comisario","Empujar cosas es su oficio. Ahora duerme en su caja, lejos del borde."]},
+{id:10,season:"Temporada 2 · Cosas raras",title:"Luces en el balcón",img:"orquidea-mini-morada-sana.webp",intro:"De noche, algo aletea contra el cristal del balcón. Solo cuando la lámpara está encendida.",
+clues:[["polilla","Polvillo fino en el cristal, como de alas."],["ala-mariposa","Un aleteo suave y torpe contra la ventana."],["piedras","Solo aparece con la lámpara encendida."],["hoja-mordida","Las hojas están intactas."]],
+wit:[[2,"Aletea contra mi cristal en cuanto encienden la luz."],[0,"Brilla sola, como una linterna.","No brilla: busca la luz de la lámpara."],[1,"No zumba agudo. Solo aletea, despacito."],[3,"A mí no me aletea nadie: soy artificial."]],
+sos:[["polilla","Polilla Celestina","Polvillo de alas, busca la lámpara, no muerde.",1],["abeja","Luciérnaga","Brilla sola, sin lámpara."],["mosca-mantillo","Mosquito","Zumba agudo junto a la oreja."],["oruga","Oruga","Muerde hojas, no aletea en cristales."]],
+baits:[["Farolillo junto a la ventana","Una luz que la guía fuera, sin tocarla."],["Apagar todo y esperar","A oscuras no se orienta."],["Un vaso y un papel","Atraparla a la fuerza, ni hablar."]],
+hunt:["Guíala a la ventana","Celestina sigue la luz. Tócala 3 veces para guiarla fuera."],end:["Polilla Celestina","Enamorada de la lámpara. El farolillo la acompaña al balcón y a la noche."]},
+{id:11,season:"Temporada 2 · Cosas raras",title:"El robo del agua",img:"monstera-sana.webp",intro:"El plato de la Monstera amanece vacío cada mediodía, aunque nadie lo toca.",
+clues:[["piedras","El plato queda vacío y seco a mediodía."],["avispa","Un zumbido grave se acerca a la hora del sol."],["palo","Visitas siempre a mediodía, con calor."],["hoja-mordida","Raspaduras finas en el borde del plato."]],
+wit:[[0,"Mi plato se queda sin agua a mediodía."],[3,"Fue el gato, que bebe a lametazos.","No hay lametazos grandes: hay raspaduras finas y zumbido grave."],[1,"Zumba grave, como un motorcito con sed."],[2,"Viene con el sol fuerte y se va volando."]],
+sos:[["avispa","Avispa sedienta","Zumbido grave, mediodía y raspaduras en el borde.",1],["huella-gato","Gato Comisario","Dejaría lametazos grandes."],["piedras","El sol","Evapora, pero no zumba ni raspa."],["mosca-mantillo","Mosquito","No raspa el borde del plato."]],
+baits:[["Bebedero lejos de las plantas","Agua fresca en otro rincón, solo para ella."],["Plato más grande","Más agua robada cada día."],["Tapa para el plato","Sin agua para nadie."]],
+hunt:["Mueve el bebedero","Sin tocarla: toca 3 veces el bebedero para alejarlo poco a poco."],end:["La avispa sedienta","Solo tenía sed. Con su bebedero propio, el plato de la Monstera vuelve a durar."]},
+{id:12,season:"Temporada 2 · Cosas raras",title:"Túneles en las hojas",img:"alocasia-sana.webp",intro:"Alguien ha dibujado caminos claros dentro de las hojas de la Alocasia. Sin salir de la hoja.",
+clues:[["hoja-minador","Caminos claros que serpentean dentro de la hoja."],["hoja-mordida","Sin agujeros: la hoja está cerrada por fuera."],["hormiga","Un punto negro al final de cada camino."],["piedras","Nada en el suelo. Ni baba, ni restos."]],
+wit:[[0,"Tengo laberintos dibujados dentro de las hojas."],[1,"Fue el caracol, con su baba.","No hay baba ni agujeros: el camino va por dentro."],[2,"El punto negro del final se mueve. Muy despacio."],[3,"A mí no me dibujan túneles: soy de plástico."]],
+sos:[["hoja-minador","El Minador","Túneles dentro de la hoja, punto negro al final.",1],["caracol","Caracol","Deja baba y muerde por fuera."],["arana-roja","Trips","Vetas cortas y plateadas."],["oruga","Oruga","Hace agujeros grandes."]],
+baits:[["Lupa gigante","Seguir el laberinto sin tocar la hoja."],["Tijeras","Cortar la hoja entera, ni hablar."],["Agua con jabón","Empapar la hoja por fuera."]],
+hunt:["Sigue el laberinto","Sigue el túnel con el dedo: toca 3 veces el punto negro."],end:["El Minador","Vivía dentro de la hoja, en su propio laberinto. Se muda a una hoja caída del jardín."]},
+{id:13,season:"Temporada 2 · Cosas raras",title:"El fantasma plateado",img:"orquidea-blanca-sana.webp",intro:"La etiqueta de la maceta está roída y algo plateado huye en cuanto enciendes la luz.",
+clues:[["pececillo-plata","La etiqueta de papel de la maceta, roída por los bordes."],["ala-mariposa","Escamas brillantes, como purpurina plateada."],["piedras","Huye de la luz en cuanto aparece."],["pluma","Sin baba. El suelo está seco."]],
+wit:[[1,"Mi etiqueta está roída y brilla algo plateado."],[2,"Es una babosa, seguro, con su baba.","No hay baba: hay escamas brillantes."],[0,"En cuanto hay luz, desaparece. Un fantasma."],[3,"A mí no me roen etiquetas: soy artificial."]],
+sos:[["pececillo-plata","Pececillo de plata","Come papel, deja escamas, huye de la luz.",1],["baba","Babosa","Deja baba."],["polilla","Polilla","Vuela hacia la luz, no huye de ella."],["cochinilla","Cochinilla","No huye: se queda en su pelusa."]],
+baits:[["Tarro con papel","Una casita de papel para mudarse, sin tocarlo."],["Linterna fija","Luz toda la noche en la maceta."],["Hoja de lechuga","Cena fresca en el suelo."]],
+hunt:["Enfoca de golpe","El fantasma huye de la luz. Tócalo 3 veces al enfocarlo."],end:["El pececillo de plata","Comía etiquetas y temía la luz. Su tarro con papel es ahora su biblioteca."]},
+{id:14,season:"Temporada 2 · Cosas raras",title:"Caso final de temporada: la impostora",img:"tradescantia-artificial-limpia.webp",intro:"Una planta se hace pasar por otra. No hay bicho esta vez… hay un secreto.",
+clues:[["palo","La etiqueta de la maceta está cambiada de sitio."],["ala-mariposa","Un brillo de plástico cuando da el sol."],["piedras","Tiene polvo, pero nunca tiene sed."],["baba","Nunca ha bebido: su plato siempre está lleno."]],
+wit:[[3,"Yo… yo solo quería que me regarais como a las demás."],[0,"Nunca bebe. Y brilla raro al sol."],[1,"Su etiqueta apareció cambiada una mañana."],[2,"La vi beber una noche, clarísimo.","Nunca ha bebido: su plato siempre está lleno."]],
+sos:[["tradescantia-artificial-limpia.webp","Tradescantia","Artificial: brillo de plástico, polvo sin sed, nunca bebe.",1],["caracol","Don Evaristo","Dejaría baba y espirales."],["cochinilla","Doña Algodona","Dejaría pelusa blanca."],["polilla","Polilla Celestina","Aletearía contra el cristal."]],
+baits:[["Regadera","Regarla como a una planta de verdad, con cariño."],["Plato de sal","Nada de castigos: es de la familia."],["Linterna","Alumbrarla toda la noche."]],
+hunt:["Sin caza esta vez","Toca 3 veces la regadera para darle su riego de honor."],end:["La Tradescantia","Quería sentirse de verdad. Desde hoy es detective ayudante oficial, con riego de honor incluido."]},
+{id:15,season:"Temporada 3 · Especiales",title:"Sin pistas",img:"alocasia-sana.webp",intro:"Caso difícil: casi todas las pistas son falsas, plantadas para despistar. Solo una es verdad. Fíate de las testigos.",
+clues:[["pluma","Una pluma preciosa. Demasiado preciosa, ¿no?"],["piedras","Unas piedras ordenadas en fila. Sospechosamente ordenadas."],["ala-mariposa","Un ala de mariposa, como de adorno."],["hoja-mordida","Ni una gota de baba en toda la escena. Esto sí es verdad."]],
+wit:[[0,"Tengo pelusa blanca en los rincones y me pica."],[1,"Vi algo blanco y lento entre el tallo y la hoja."],[2,"Fue el caracol, dejó baba por todas partes.","No hay baba: es la única pista verdadera. Se lo inventó."],[3,"Lo blanco no es mi polvo: se mueve. Y yo soy artificial."]],
+sos:[["cochinilla","Doña Algodona","Pelusa blanca en rincones, sin baba ni mordiscos.",1],["caracol","Caracol","Dejaría baba."],["oruga","Oruga","Mordería las hojas."],["polilla","Polilla Celestina","Aletearía en el cristal, no en rincones."]],
+baits:[["Bastoncillo de algodón","Suave, para recogerla sin daño."],["Pluma de adorno","La pista falsa, de vuelta al cajón."],["Cáscara de naranja","Refugio húmedo con olor a cena."]],
+hunt:["Frota cada escondite","Las pistas falsas no ayudan: toca 3 veces donde se esconde."],end:["Doña Algodona","Plantó pistas falsas como una profesional. Las testigos la delataron."]},
+{id:16,season:"Temporada 3 · Especiales",title:"Dos okupas",img:"orquidea-mini-morada-sana.webp",intro:"Baba por el suelo y pegamento en los brotes. Esto no lo ha hecho uno solo…",
+clues:[["baba","Un rastro plateado de baba hasta la maceta."],["caracol","Un trocito de concha con espiral."],["pulgones","Gotas pegajosas y puntitos verdes en los brotes."],["hormiga","Una fila de hormigas recogiendo el pegamento dulce."]],
+wit:[[2,"Estoy pegajosa por arriba y con baba por abajo."],[0,"Oí un «clac» de concha y vi hormigas en fila."],[1,"Era uno solo, enorme y con pinzas.","Eran dos bandas distintas: baba y pegamento no casan."],[3,"A mí no me muerden ni me chupan: soy artificial."]],
+sos:[["caracol","Caracol + Hermanos Pulgón","Baba y concha por un lado; pegamento y hormigas por otro.",1],["baba","Babosa sola","Baba sí, pero sin concha ni pegamento."],["oruga","Oruga sola","Muerde, pero no deja baba ni pegamento."],["cochinilla","Cochinilla sola","Pelusa blanca, que aquí no hay."]],
+baits:[["Naranja y mariquita detective","Cena y refugio para uno; detective para los otros."],["Solo la naranja","Uno se queda sin mudanza."],["Solo la mariquita","El otro sigue de okupa."]],
+hunt:["Atrápalos a los dos","Toca 3 veces a la pareja de okupas cuando asomen."],end:["Dos okupas","Evaristo subalquiló la maceta a los Hermanos Pulgón. Mudanza doble, sin rencores."]},
+{id:17,season:"Temporada 3 · Especiales",title:"El sospechoso es inocente",img:"alocasia-sana.webp",intro:"Todo apunta a Don Evaristo otra vez. Pero Evaristo está reformado… ¿o no?",
+clues:[["baba","Baba plateada y mordiscos redondos, su estilo clásico."],["hoja-mordida","Mordiscos redondos en el borde de la hoja."],["piedras","Ni un trocito de concha en toda la escena."],["palo","Una nota de Evaristo: «Estaba de guardia toda la noche», firmada y con testigos."]],
+wit:[[0,"Mordiscos y baba, como en el primer caso."],[1,"Evaristo estuvo de guardia conmigo. No se movió."],[2,"Oí la concha chocar contra la maceta, clarísimo.","No hubo «clac»: no hay concha en esta escena."],[3,"Yo vi algo sin casa arrastrarse. Y a mí no me muerde nadie."]],
+sos:[["baba","Babosa imitadora","Baba y mordiscos redondos, pero sin casa ni concha.",1],["caracol","Don Evaristo","Reformado, con nota y coartada de guardia."],["oruga","Oruga","Muerde sin dejar baba."],["cochinilla","Doña Algodona","Pelusa blanca, que aquí no hay."]],
+baits:[["Hoja de lechuga fresca","Una cena y una casa nueva en el jardín."],["Cáscara de naranja","El cebo de Evaristo, que hoy no viene."],["Plato de sal","Nada de hacer daño a nadie."]],
+hunt:["Sigue el rastro","La imitadora se arrastra sin casa. Tócala 3 veces."],end:["La babosa imitadora","Copiaba el estilo de Evaristo para echarle la culpa. Evaristo, inocente, la escolta al jardín."]},
+{id:18,season:"Temporada 3 · Especiales",title:"A contrarreloj",img:"poto-sana.webp",intro:"Amanece en 60 segundos y el culpable se esconderá. Busca las 4 pistas antes de que salga el sol.",timer:60,
+clues:[["hormiga","Una fila de hormigas cargando miguitas."],["piedras","Migas y semillitas ordenadas junto a la maceta."],["palo","Huella diminuta de seis patitas en el polvo."],["baba","Un granito de azúcar brillando como un tesoro."]],
+wit:[[0,"Me roban las semillitas antes del amanecer."],[1,"Van en fila, muy organizadas, cargando migas."],[2,"Era una abeja gigante zumbando.","No hay zumbido: hay una fila silenciosa de seis patas."],[3,"A mí no me roban semillas: soy artificial."]],
+sos:[["hormiga","Hormiga ladrona","Fila organizada, seis patas, carga migas y azúcar.",1],["abeja","Abeja","Zumba y busca flores, no migas en fila."],["mosca-mantillo","Mosca del mantillo","Vuela sobre tierra encharcada."],["pececillo-plata","Pececillo de plata","Come papel y huye de la luz."]],
+baits:[["Camino de azúcar hasta un tarro","Una autopista dulce que la lleva a su nueva casa."],["Miel en la maceta","Fiesta de hormigas entre las plantas."],["Una campanilla","Ruido para espantarla."]],
+hunt:["Antes del amanecer","La hormiga corre por su autopista. Tócala 3 veces."],end:["La hormiga ladrona","Robaba semillas para su despensa. Su autopista de azúcar la lleva ahora al jardín."]},
+{id:19,season:"Temporada 3 · Especiales",title:"Halloween: la maceta encantada",img:"monstera-sana.webp",intro:"En la noche de Halloween se oyen ruidos dentro de la maceta. ¿Un fantasma… o algo que se arrastra bajo tierra?",
+clues:[["piedras","Montoncitos de tierra removida, como tumbas diminutas."],["palo","Túneles blandos bajo la superficie de la tierra."],["hoja-mordida","Las hojas están intactas. Nadie las ha mordido."],["baba","Ruiditos sordos dentro de la maceta, de noche."]],
+wit:[[0,"De noche se oye algo moverse dentro de mi tierra."],[1,"Es un fantasma, seguro. Lo oí aullar.","No aullaba nadie: eran ruiditos sordos bajo tierra."],[2,"La tierra amanece removida en montoncitos."],[3,"A mí no me encantan: no tengo tierra de verdad."]],
+sos:[["oruga","Lombriz","Túneles en la tierra, montoncitos, sin morder hojas.",1],["caracol","Don Evaristo","Dejaría baba y mordiscos."],["huella-gato","Gato Comisario","Dejaría huellas con almohadillas."],["polilla","Polilla Celestina","Aletearía contra el cristal."]],
+baits:[["Tierra húmeda y hojas caídas","Un rincón oscuro y blando para mudarse."],["Una vela de Halloween","Luz y susto para todos."],["Cáscara de naranja","Refugio húmedo con olor a cena."]],
+hunt:["Sigue los ruiditos","La lombriz asoma entre la tierra. Tócala 3 veces con suavidad."],end:["La lombriz","El fantasma era una lombriz trabajando de noche. Ahora airea la tierra del jardín, encantada de ayudar."]},
+{id:20,season:"Temporada 3 · Especiales",title:"Navidad: el ladrón de adornos",img:"monstera-sana.webp",intro:"Los adornos brillantes del árbol desaparecen uno a uno. Solo los que brillan.",
+clues:[["urraca","Solo faltan los adornos que más brillan."],["pluma-negra","Una pluma negra con brillo azulado junto al árbol."],["palo","Ramitas y cintas reunidas en un rincón alto."],["huella-gato","Huellas de tres dedos en la nieve de mentira."]],
+wit:[[0,"Cada mañana falta un adorno brillante."],[1,"Era el gato, que juega con las bolas.","No hay almohadillas: hay pluma negra y huella de tres dedos."],[2,"Oí un graznido alegre al amanecer."],[3,"A mí no me roban adornos: soy artificial, como el árbol."]],
+sos:[["urraca","Urraca","Pluma negra azulada, tres dedos, loca por lo que brilla.",1],["pluma-negra","Mirlo","Pluma negra, pero busca lombrices, no adornos."],["huella-gato","Gato Comisario","Almohadillas y ronroneo."],["polilla","Polilla Celestina","Busca la luz, no se lleva adornos."]],
+baits:[["Cuchara brillante en el balcón","Un tesoro brillante lejos del árbol, para ella."],["Más adornos en el árbol","Más botín cada noche."],["Campanillas en las ramas","Ruido navideño sin parar."]],
+hunt:["Sigue el brillo","La urraca salta de rama en rama. Tócala 3 veces."],end:["La urraca","Coleccionaba brillos para su nido. Su cuchara del balcón es ahora su tesoro oficial."]},
+{id:21,season:"Temporada 3 · Especiales",title:"Primavera: la boda de las orquídeas",img:"orquidea-blanca-sana.webp",intro:"El día de la boda de las orquídeas, el ramo ha desaparecido. La ceremonia es en una hora.",
+clues:[["abeja","Polen dorado repartido por todas las flores."],["ala-mariposa","Un ala transparente y un zumbido alegre."],["hoja-mordida","Un rastro de pétalos hasta la ventana."],["piedras","El ramo no está mordido: está… visitado."]],
+wit:[[1,"¡Mi ramo! Desapareció el día de mi boda."],[2,"Yo vi alas y oí un zumbido feliz."],[0,"Era una avispa enfadada, seguro.","No había enfado: había polen y un zumbido alegre."],[3,"A mí no me polinizan: soy artificial. Enhorabuena, eso sí."]],
+sos:[["abeja","Abeja invitada","Polen dorado, zumbido alegre, visita flores.",1],["polilla","Polilla Celestina","Busca la lámpara de noche."],["ala-mariposa","Mariposa","Alas de colores, sin zumbido."],["avispa","Avispa sedienta","Busca agua a mediodía, no ramos."]],
+baits:[["Jarrón de flores en la ventana","Flores de sobra para visitar sin robar el ramo."],["Miel junto al ramo","Invitada pegajosa en la ceremonia."],["Cerrar la ventana","Sin invitadas y sin aire."]],
+hunt:["Recupera el ramo","La abeja vuela feliz entre flores. Tócala 3 veces para guiarla al jarrón."],end:["La abeja invitada","Confundió el ramo con un jardín entero. Devuelve el ramo, poliniza la boda y se queda de invitada de honor."]}
+];
+const coste=c=>c.id===1?0:(c.id>=15||c.id===7||c.id===14?2:1);
+const orden=(arr,id)=>{const a=arr.map((x,i)=>[x,i]);const r=id%a.length;return a.slice(r).concat(a.slice(0,r)).reverse()};
+const srcImg=n=>n.includes('.')?'img/'+n:imgOk(n);
+const POS=[[[25,80],[30,35],[76,86],[74,42]],[[72,78],[24,42],[80,34],[30,84]],[[20,62],[78,26],[42,86],[66,58]],[[82,66],[36,24],[18,86],[58,44]]];
 
-
-const caracol=(c='#8a5a32')=>`<svg viewBox="0 0 100 64"><path d="M6 55q8-12 26-10h34q6-2 9-20q2-7 9-5q8 3 4 14q-4 18-16 23H20q-12 2-14-2z" fill="#c9a77c"/><path d="M78 22l-4-14M86 22l6-13" stroke="#c9a77c" stroke-width="3" stroke-linecap="round"/><circle cx="74" cy="8" r="3.5" fill="#231803"/><circle cx="92" cy="9" r="3.5" fill="#231803"/><circle cx="42" cy="30" r="24" fill="${c}"/><path d="M42 30a5 5 0 1 1 5 6a11 11 0 1 1 4-19a18 18 0 1 1-24 27" fill="none" stroke="#e8c79a" stroke-width="3.5" stroke-linecap="round"/></svg>`;
-const SOS=[
- {n:'Caracol',r:'Deja baba. Muerde redondo. Lleva casa.',s:caracol()},
- {n:'Babosa',r:'Deja baba. Muerde redondo. Sin casa.',s:'<svg viewBox="0 0 100 64"><path d="M6 54q10-24 42-22q16 1 24-8q10-9 17 0q6 10-6 22q-8 10-22 10H12q-8 2-6-2z" fill="#9a6b45"/><path d="M78 20l-4-12M87 20l6-11" stroke="#9a6b45" stroke-width="4" stroke-linecap="round"/></svg>'},
- {n:'Oruga',r:'Muerde redondo. Sin baba. Muchas patas.',s:'<svg viewBox="0 0 100 64"><g fill="#6f9b3c"><circle cx="18" cy="42" r="11"/><circle cx="33" cy="36" r="12"/><circle cx="49" cy="40" r="12"/><circle cx="65" cy="36" r="12"/><circle cx="82" cy="32" r="14"/></g><path d="M16 52v6M32 48v9M48 52v6M64 48v9M80 46v11" stroke="#3f5c20" stroke-width="4"/><circle cx="87" cy="29" r="3"/></svg>'},
- {n:'Cochinilla',r:'No muerde. Deja pelusa blanca.',s:'<svg viewBox="0 0 100 64"><ellipse cx="50" cy="34" rx="28" ry="20" fill="#e9e6df"/><path d="M34 18v32M45 14v40M56 14v40M67 18v32" stroke="#b9b4a8" stroke-width="2"/><path d="M22 26l-9-5M22 40l-10 4M78 26l9-5M78 40l10 4" stroke="#8d877a" stroke-width="3"/></svg>'}];
-
-const PISTAS=[
- {x:25,y:80,t:'Un rastro plateado que brilla. Todavía está húmedo.',s:'<svg viewBox="0 0 74 60"><path d="M4 48q14-20 28-8t22-10t16-18" fill="none" stroke="#dff3ff" stroke-width="8" stroke-linecap="round" opacity=".85"/><path d="M12 40l3-2M42 34l3-1M62 18l2-2" stroke="#fff" stroke-width="3"/></svg>'},
- {x:30,y:35,t:'Una hoja con mordiscos redondos en el borde.',s:'<svg viewBox="0 0 74 60"><path d="M10 50Q12 14 62 8q2 10-10 12q-2 10 10 10q-8 24-52 20z" fill="#4f8a3a"/><path d="M10 50Q30 30 56 12" stroke="#b7d99a" stroke-width="2" fill="none"/></svg>'},
- {x:76,y:86,t:'Un trocito curvo y marrón, con dibujo en espiral. ¿De una casa?',s:'<svg viewBox="0 0 74 60"><path d="M16 46q-2-32 30-32q16 4 16 20l-12-4l-6 14l-12-6z" fill="#8a5a32"/><path d="M38 34a5 5 0 1 1 7-4a11 11 0 0 1-20 6" fill="none" stroke="#e8c79a" stroke-width="3"/></svg>'},
- {x:74,y:42,t:'El reloj de jardín se paró a las 3:12. Actuó de noche.',s:'<svg viewBox="0 0 74 60"><circle cx="37" cy="30" r="24" fill="#f4ecd8" stroke="#c9963f" stroke-width="5"/><path d="M37 30h15M37 30l2 11" stroke="#231803" stroke-width="3" stroke-linecap="round"/></svg>'}];
-
-function inicio(){
- st={fallos:0,pistas:[],lupas:lupasIniciales(),fuera:[],vistas:false};
- ver(`<div class="sp"></div><div class="k">EXPEDIENTE Nº 1</div><h1>El crimen de las 3:12</h1>
- <p>Anoche alguien entró en la maceta de la Alocasia. Hay hojas mordidas, nadie dice haber visto nada… y una de tus plantas miente.</p>
- <div class="paper"><p><b>${st.lupas===2?'Hoy ya regaste: tienes 2 lupas.':'Tienes 1 lupa.'}</b><br>Cada riego confirmado te da una lupa para descubrir mentiras.</p></div>
- <div class="sp"></div><button id="go">Encender la linterna</button>`);
- $('#go').onclick=()=>{tono(220,.4,'triangle');escena()}}
-
+function album(){
+ caso=null;const g=juego(),hoy=casoDeHoy();let season='';
+ let h=`<div class="k">EL OKUPA DE LA MACETA</div><h1>Álbum de casos</h1>${cartera()}
+ <p>Un caso nuevo cada día. Regar y quitar el polvo dan <b>1 lupa</b>; desbloquear casos e interrogar testigos cuesta lupas. En esta versión puedes <b>probar todos gratis</b>.</p>`;
+ for(const c of CASOS){
+  if(c.season!==season){season=c.season;h+=`<div class="k season">${season.toUpperCase()}</div>`}
+  const unlocked=g.unlocked.includes(c.id),solved=g.solved.includes(c.id),cost=coste(c);
+  h+=`<div class="case"><img src="${srcImg(c.sos.find(s=>s[3])[0])}" alt=""><div class="grow">
+   ${c.id===hoy?'<span class="badge hoy">CASO DE HOY</span> ':''}${solved?'<span class="badge">RESUELTO ✓</span> ':''}${unlocked?'<span class="badge">DESBLOQUEADO</span>':`<span class="badge lock">🔍 ${cost}</span>`}
+   <b>${c.id}. ${esc(c.title)}</b><small>${esc(c.intro)}</small></div>
+   <div class="acts">${unlocked?`<button data-play="${c.id}">Jugar</button>`:`<button data-unlock="${c.id}" ${g.lupas<cost?'disabled':''}>Desbloquear · ${cost} 🔍</button><button class="g" data-play="${c.id}" style="color:#486026;border-color:#48602688">Probar gratis</button>`}</div></div>`;
+ }
+ ver(h);
+ app.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>inicio(+b.dataset.play));
+ app.querySelectorAll('[data-unlock]').forEach(b=>b.onclick=()=>{const c=CASOS.find(x=>x.id===+b.dataset.unlock);if(gastar(coste(c))){const g2=juego();g2.unlocked.push(c.id);guardarJuego(g2);tono(800);inicio(c.id)}});
+}
+function inicio(id){
+ caso=CASOS.find(c=>c.id===id);
+ st={fallos:0,pistas:[],fuera:[],timer:null,liar:Math.floor(Math.random()*4)};
+ ver(`<div class="sp"></div><div class="k">EXPEDIENTE Nº ${caso.id}${caso.id===casoDeHoy()?' · CASO DE HOY':''}</div><h1>${esc(caso.title)}</h1>${cartera()}
+ <p>${esc(caso.intro)}</p>
+ <div class="paper"><p><b>Tienes ${lupas()} ${lupas()===1?'lupa':'lupas'}.</b><br>Regar y quitar el polvo dan lupas. Examinar a una testigo cuesta 1, pero las pistas bastan para descartar.</p></div>
+ <div class="sp"></div><button id="go">Encender la linterna</button><button class="g" id="album">Volver al álbum</button>`);
+ $('#go').onclick=()=>{tono(220,.4,'triangle');escena()};
+ $('#album').onclick=album;
+}
 function escena(){
- ver(`<div class="k">LA ESCENA</div><h2>Busca 4 pistas</h2><div id="cont">${'<i>?</i>'.repeat(4)}</div>
- <div id="escena"><img src="img/maceta.png" alt="Alocasia">${PISTAS.map(p=>`<div class="pista" style="left:${p.x}%;top:${p.y}%">${p.s}</div>`).join('')}<div id="luz"></div></div>
+ const pos=POS[caso.id%POS.length];
+ ver(`<div class="k">LA ESCENA · CASO ${caso.id}</div><h2>Busca 4 pistas</h2>
+ <div id="cont">${'<i>?</i>'.repeat(4)}${caso.timer?`<span id="timer">${caso.timer}s</span>`:''}</div>
+ <div id="escena"><img class="main" src="img/${caso.img}" alt="">${caso.clues.map((p,i)=>`<div class="pista" style="left:${pos[i][0]}%;top:${pos[i][1]}%"><img src="${srcImg(p[0])}" alt=""></div>`).join('')}<div id="luz"></div></div>
  <p id="nota">Arrastra el dedo para alumbrar. Toca lo que veas raro.</p><button id="sig" disabled>Interrogar a las testigos</button>`);
  const e=$('#escena'),els=e.querySelectorAll('.pista');
  const mover=ev=>{const r=e.getBoundingClientRect();e.style.setProperty('--x',ev.clientX-r.left+'px');e.style.setProperty('--y',ev.clientY-r.top+'px');return r};
  e.onpointermove=mover;
- e.onpointerdown=ev=>{const r=mover(ev);PISTAS.forEach((p,i)=>{if(!st.pistas.includes(i)&&Math.hypot(ev.clientX-r.left-r.width*p.x/100,ev.clientY-r.top-r.height*p.y/100)<44){
-  st.pistas.push(i);els[i].classList.add('ok');const c=$('#cont').children[st.pistas.length-1];c.className='ok';c.textContent='✓';$('#nota').textContent=p.t;tono(520+st.pistas.length*110,.35);vib(30);
-  if(st.pistas.length===4){$('#sig').disabled=false;$('#luz').style.opacity=.35}}})};
- $('#sig').onclick=testigos}
-
-const TES=[
- {i:'alocasia-sana',n:'Alocasia',d:'Yo dormía. Desperté con mordiscos y el suelo pegajoso.'},
- {i:'orquidea-blanca-sana',n:'Orquídea blanca',d:'Oí algo arrastrarse muy despacio. Sin pasitos. Y un «clac» contra la maceta, como algo duro.'},
- {i:'orquidea-mini-morada-sana',n:'Orquídea morada',d:'¡Lo vi clarísimo! Corría con un montón de patas.',m:'Se pone nerviosa… Admite que estaba cerrada de sueño y se lo inventó.'},
- {i:'tradescantia-artificial-limpia',n:'Tradescantia',d:'Lo blanco que tengo es polvo, ¿eh? Que soy artificial. A mí nadie me muerde.'}];
+ e.onpointerdown=ev=>{const r=mover(ev);caso.clues.forEach((p,i)=>{if(!st.pistas.includes(i)&&Math.hypot(ev.clientX-r.left-r.width*pos[i][0]/100,ev.clientY-r.top-r.height*pos[i][1]/100)<48){
+  st.pistas.push(i);els[i].classList.add('ok');const c=$('#cont').children[st.pistas.length-1];c.className='ok';c.textContent='✓';$('#nota').textContent=p[1];tono(520+st.pistas.length*110,.35);vib(30);
+  if(st.pistas.length===4){clearInterval(st.timer);$('#sig').disabled=false;$('#luz').style.opacity=.35}}})};
+ if(caso.timer){let left=caso.timer;st.timer=setInterval(()=>{left--;const t=$('#timer');if(!t||st.pistas.length===4){clearInterval(st.timer);return}t.textContent=left+'s';
+  if(left<=0){clearInterval(st.timer);$('#nota').innerHTML='<b>¡Amaneció!</b> El culpable se escondió. Inténtalo otra vez.';$('#sig').disabled=false;$('#sig').textContent='Reintentar la escena';$('#sig').onclick=()=>{st.pistas=[];escena()}}},1000)}
+ $('#sig').onclick=testigos;
+}
 function testigos(){
- ver(`<div class="k">INTERROGATORIO</div><h2>Una de ellas miente</h2><p>Lupas disponibles: <b id="l">${st.lupas}</b></p>
- ${TES.map((t,i)=>`<div class="paper tes"><img src="img/${t.i}.webp" alt=""><div><b>${t.n}</b><p>«${t.d}»</p><button class="mini" data-i="${i}">Examinar con lupa</button></div></div>`).join('')}
+ let wit=caso.wit;
+ if(caso.id===7){const falsas=["Evaristo me regó anoche, muy amable.","La nota la escribió la babosa, seguro.","Manoli escapó y volvió, lo vi.","Yo bebí agua anoche, como todas."];
+  wit=caso.wit.map((t,i)=>i===st.liar?[t[0],falsas[i],"Cambia de versión al examinarla: antes había dicho otra cosa."]:t)}
+ ver(`<div class="k">INTERROGATORIO · CASO ${caso.id}</div><h2>Una de ellas miente</h2><p>Lupas disponibles: <b id="l">${lupas()}</b> · examinar cuesta 1</p>
+ ${wit.map((t,i)=>`<div class="paper tes"><img src="img/${W[t[0]][1]}.webp" alt=""><div><b>${W[t[0]][0]}</b><p>«${esc(t[1])}»</p><button class="mini" data-i="${i}">Examinar con lupa · 1 🔍</button></div></div>`).join('')}
  <button id="sig">Abrir el cuaderno</button>`);
- app.querySelectorAll('[data-i]').forEach(b=>{b.disabled=!st.lupas;b.onclick=()=>{const t=TES[b.dataset.i];st.lupas--;$('#l').textContent=st.lupas;b.outerHTML=`<p><b>${t.m?'MIENTE. '+t.m:'Dice la verdad.'}</b></p>`;tono(t.m?150:700,.4,t.m?'sawtooth':'sine',.05);if(!st.lupas)app.querySelectorAll('[data-i]').forEach(x=>x.disabled=true)}});
- $('#sig').onclick=cuaderno}
-
+ const refresh=()=>{const n=lupas();$('#l').textContent=n;app.querySelectorAll('[data-i]').forEach(x=>x.disabled=!n)};
+ app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{if(!gastar(1))return;const t=wit[b.dataset.i];
+  b.outerHTML=`<p><b>${t[2]?'MIENTE. '+esc(t[2]):'Dice la verdad.'}</b></p>`;tono(t[2]?150:700,.4,t[2]?'sawtooth':'sine',.05);refresh()});
+ refresh();
+ $('#sig').onclick=cuaderno;
+}
 function cuaderno(){
- ver(`<div class="k">CUADERNO</div><h2>¿Quién ha sido?</h2>
- <div class="paper"><p>${PISTAS.map(p=>'• '+p.t).join('<br>')}</p></div>
+ const sos=orden(caso.sos,caso.id);
+ ver(`<div class="k">CUADERNO · CASO ${caso.id}</div><h2>¿Quién ha sido?</h2>
+ <div class="paper"><p>${caso.clues.map(p=>'• '+esc(p[1])).join('<br>')}</p></div>
  <p>Toca para tachar. Cuando quede <b>uno solo</b>, acúsalo.</p>
- <div class="grid">${SOS.map((s,i)=>`<div class="sos" data-i="${i}">${s.s}<b>${s.n}</b><small>${s.r}</small></div>`).join('')}</div>
+ <div class="grid">${sos.map(([s,i])=>`<div class="sos" data-i="${i}"><img src="${srcImg(s[0])}" alt=""><b>${esc(s[1])}</b><small>${esc(s[2])}</small></div>`).join('')}</div>
  <p id="nota"></p><button id="ac" disabled>Acusar</button><button class="g" id="v">Volver a las testigos</button>`);
  const cards=[...app.querySelectorAll('.sos')];
- const act=()=>{const q=cards.filter((c,i)=>!st.fuera.includes(i));cards.forEach((c,i)=>{c.classList.toggle('no',st.fuera.includes(i));c.classList.toggle('si',q.length===1&&q[0]===c)});$('#ac').disabled=q.length!==1;$('#ac').textContent=q.length===1?'Acusar: '+SOS[cards.indexOf(q[0])].n:'Acusar'};
- cards.forEach((c,i)=>c.onclick=()=>{st.fuera=st.fuera.includes(i)?st.fuera.filter(x=>x!==i):[...st.fuera,i];tono(300,.08,'square',.03);act()});act();
+ const act=()=>{const q=cards.filter(c=>!st.fuera.includes(+c.dataset.i));
+  cards.forEach(c=>{c.classList.toggle('no',st.fuera.includes(+c.dataset.i));c.classList.toggle('si',q.length===1&&q[0]===c)});
+  $('#ac').disabled=q.length!==1;
+  $('#ac').textContent=q.length===1?'Acusar: '+caso.sos[+q[0].dataset.i][1]:'Acusar'};
+ cards.forEach(c=>c.onclick=()=>{const i=+c.dataset.i;st.fuera=st.fuera.includes(i)?st.fuera.filter(x=>x!==i):[...st.fuera,i];tono(300,.08,'square',.03);act()});act();
  $('#v').onclick=testigos;
- $('#ac').onclick=()=>{if(!st.fuera.includes(0))return trampa();st.fallos++;$('#nota').innerHTML='<b>Tiene coartada.</b> Repasa la espiral y el «clac».';st.fuera=[];act();tono(130,.5,'sawtooth',.05);vib(200)}}
-
+ $('#ac').onclick=()=>{const q=cards.filter(c=>!st.fuera.includes(+c.dataset.i));
+  if(caso.sos[+q[0].dataset.i][3])return trampa();
+  st.fallos++;$('#nota').innerHTML='<b>Tiene coartada.</b> Repasa las pistas del cuaderno.';st.fuera=[];act();tono(130,.5,'sawtooth',.05);vib(200)};
+}
 function trampa(){
- ver(`<div class="k">LA TRAMPA</div><h2>Era el caracol</h2><p>Elige el cebo. Pista: busca humedad, sombra y algo que oler.</p>
- ${[['Cáscara de naranja boca abajo','Un refugio húmedo que huele a cena.',1],['Linterna encendida','Mucha luz toda la noche.',0],['Plato de sal','Nada de hacerle daño: queremos detenerlo.',0]].map(t=>`<button class="paper" style="text-align:left;border-radius:22px" data-ok="${t[2]}"><b style="font:400 19px T">${t[0]}</b><br><span style="font-weight:500;font-size:14px">${t[1]}</span></button>`).join('')}<p id="nota"></p>`);
- app.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{if(+b.dataset.ok){tono(800);return caza()}st.fallos++;b.disabled=true;$('#nota').textContent='No pica. Ni se acerca.';tono(130,.4,'sawtooth',.05)})}
-
+ const guilty=caso.sos.find(s=>s[3]);
+ ver(`<div class="k">LA TRAMPA · CASO ${caso.id}</div><h2>Era: ${esc(guilty[1])}</h2><p>Elige el cebo. Sin hacer daño a nadie: al terminar se muda o se queda de inquilino.</p>
+ ${orden(caso.baits,caso.id+1).map(([t,i])=>`<button class="paper" style="text-align:left;border-radius:22px" data-ok="${i===0?1:0}"><b style="font:400 19px T">${esc(t[0])}</b><br><span style="font-weight:500;font-size:14px">${esc(t[1])}</span></button>`).join('')}<p id="nota"></p>`);
+ app.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{if(+b.dataset.ok){tono(800);return caza()}st.fallos++;b.disabled=true;$('#nota').textContent='No pica. Ni se acerca.';tono(130,.4,'sawtooth',.05)});
+}
 function caza(){
- ver(`<div class="k">EMBOSCADA</div><h2>Atrápalo 3 veces</h2><p>Solo se ven sus ojos. Toca justo encima antes de que se esconda.</p><canvas id="caza"></canvas>`);
- const c=$('#caza'),W=c.width=c.clientWidth,H=c.height=c.clientHeight,x=c.getContext('2d');
- const img=new Image();img.src='data:image/svg+xml,'+encodeURIComponent(caracol().replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="200" height="128"'));
+ ver(`<div class="k">EMBOSCADA · CASO ${caso.id}</div><h2>${esc(caso.hunt[0])}</h2><p>${esc(caso.hunt[1])}</p><canvas id="caza"></canvas>`);
+ const c=$('#caza'),W2=c.width=c.clientWidth,H=c.height=c.clientHeight,x=c.getContext('2d');
+ const guilty=caso.sos.find(s=>s[3]);
+ const img=new Image();img.src=srcImg(guilty[0]);
  let n=0,px,py,t0,flash=0,fin=false,vida;
- const salta=()=>{px=60+Math.random()*(W-120);py=60+Math.random()*(H-120);t0=performance.now();vida=1500-n*300};salta();
- c.onpointerdown=e=>{if(fin||flash>performance.now())return;const r=c.getBoundingClientRect();if(Math.hypot(e.clientX-r.left-px,e.clientY-r.top-py)<52){n++;flash=performance.now()+650;tono(600+n*150,.3);vib(60)}else{tono(120,.15,'square',.04)}};
+ const salta=()=>{px=60+Math.random()*(W2-120);py=60+Math.random()*(H-120);t0=performance.now();vida=(caso.id===18?1050:1500)-n*250};salta();
+ c.onpointerdown=e=>{if(fin||flash>performance.now())return;const r=c.getBoundingClientRect();
+  if(Math.hypot(e.clientX-r.left-px,e.clientY-r.top-py)<56){n++;flash=performance.now()+650;tono(600+n*150,.3);vib(60)}else tono(120,.15,'square',.04)};
  (function f(now=performance.now()){if(!c.isConnected)return;
-  x.fillStyle='#040b17';x.fillRect(0,0,W,H);
-  if(flash){if(now<flash){const g=x.createRadialGradient(px,py,5,px,py,120);g.addColorStop(0,'#ffe2a0');g.addColorStop(1,'#040b17');x.fillStyle=g;x.fillRect(0,0,W,H);x.drawImage(img,px-60,py-38,120,77)}else{flash=0;if(n===3){fin=true;return resuelto()}salta()}}
-  else{const t=(now-t0)/vida;if(t>1)salta();else{x.globalAlpha=Math.sin(Math.PI*t);for(const d of[-12,12]){x.shadowColor='#ffd76a';x.shadowBlur=16;x.fillStyle='#ffe9a8';x.beginPath();x.arc(px+d,py,6,0,7);x.fill();x.shadowBlur=0;x.fillStyle='#231803';x.beginPath();x.arc(px+d,py,2.5,0,7);x.fill()}x.globalAlpha=1}}
-  x.fillStyle='#f3ead6';x.font='700 15px Q';x.fillText(n+' / 3',16,28);requestAnimationFrame(f)})()}
-
+  x.fillStyle='#040b17';x.fillRect(0,0,W2,H);
+  if(caso.id===7){x.font='64px serif';[0.18,0.5,0.82].forEach(fx=>x.fillText('🪴',W2*fx-32,H-36))}
+  if(flash){if(now<flash){const g=x.createRadialGradient(px,py,5,px,py,130);g.addColorStop(0,'#ffe2a0');g.addColorStop(1,'#040b17');x.fillStyle=g;x.fillRect(0,0,W2,H);
+    x.save();x.beginPath();x.arc(px,py,52,0,7);x.clip();x.drawImage(img,px-52,py-52,104,104);x.restore()}
+   else{flash=0;if(n===3){fin=true;return resuelto()}salta()}}
+  else{const t=(now-t0)/vida;if(t>1)salta();else{x.globalAlpha=Math.sin(Math.PI*t);
+   for(const d of[-12,12]){x.shadowColor='#ffd76a';x.shadowBlur=16;x.fillStyle='#ffe9a8';x.beginPath();x.arc(px+d,py,6,0,7);x.fill();x.shadowBlur=0;x.fillStyle='#231803';x.beginPath();x.arc(px+d,py,2.5,0,7);x.fill()}x.globalAlpha=1}}
+  x.fillStyle='#f3ead6';x.font='700 15px Q';x.fillText(n+' / 3',16,28);requestAnimationFrame(f)})();
+}
 function resuelto(){
  [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tono(f,.4),i*130));
- ver(`<div class="sp"></div><div class="k">CASO RESUELTO</div>
- <div class="paper" style="text-align:center">${caracol().replace('<svg','<svg style="width:70%"')}<h2>Don Evaristo</h2><p>Caracol. Tres meses sin pagar alquiler. Adora las alocasias y odia madrugar.</p><br><span class="sello">DETENIDO</span><p style="margin-top:14px">Rango: <b>${st.fallos?st.fallos<3?'Inspector':'Aprendiz':'Sabueso de oro'}</b></p></div>
- <p>En su concha había una nota: <i>«Esto solo ha sido un aviso. Mañana iremos a por las orquídeas.»</i></p><div class="sp"></div><button class="g" id="o">Repetir el caso</button>`);
- $('#o').onclick=inicio}
-
+ const g=juego(),primera=!g.solved.includes(caso.id);
+ if(primera){g.solved.push(caso.id);g.lupas+=1;guardarJuego(g)}
+ const guilty=caso.sos.find(s=>s[3]);
+ ver(`<div class="sp"></div><div class="k">CASO ${caso.id} RESUELTO</div>
+ <div class="paper" style="text-align:center"><img class="endimg" src="${srcImg(guilty[0])}" alt=""><h2>${esc(caso.end[0])}</h2><p>${esc(caso.end[1])}</p><br><span class="sello">${caso.id===14?'AYUDANTE':'DETENIDO'}</span>
+ <p style="margin-top:14px">Rango: <b>${st.fallos?(st.fallos<3?'Inspector':'Aprendiz'):'Sabueso de oro'}</b>${primera?' · <b>+1 lupa</b> por resolverlo':''}</p></div>
+ ${cartera()}<div class="sp"></div><button id="album">Volver al álbum</button><button class="g" id="o">Repetir el caso</button>`);
+ $('#album').onclick=album;$('#o').onclick=()=>inicio(caso.id);
+}
 const rc=document.getElementById('rain'),rx=rc.getContext('2d');rc.width=innerWidth;rc.height=innerHeight;
 const gotas=Array.from({length:60},()=>[Math.random()*rc.width,Math.random()*rc.height,8+Math.random()*14]);
 (function llueve(){rx.clearRect(0,0,rc.width,rc.height);rx.strokeStyle='#9cc4ff55';rx.beginPath();for(const g of gotas){rx.moveTo(g[0],g[1]);rx.lineTo(g[0]-2,g[1]+g[2]);g[1]+=g[2]*.6;if(g[1]>rc.height)g[1]=-20}rx.stroke();requestAnimationFrame(llueve)})();
-inicio();
+album();
 </script></body></html>

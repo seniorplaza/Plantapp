@@ -6,7 +6,7 @@
     "@capacitor/local-notifications": "^8.0.0",
     "@capacitor/status-bar": "^8.0.0"
   },
-  "description": "Plantapp: cuidado de plantas con fases sana, decaída y muerta",
+  "description": "Plantapp: cuidado de plantas con fases sana, deca\u00edda y muerta",
   "devDependencies": {
     "@capacitor/cli": "^8.0.0"
   },
@@ -15,7 +15,7 @@
   "scripts": {
     "assets": "node scripts/decode-assets.mjs",
     "sync": "node scripts/decode-assets.mjs && cap sync android",
-    "test": "node tests/logic.test.mjs && node tests/qrcode.test.mjs"
+    "test": "node tests/logic.test.mjs && node tests/qrcode.test.mjs && node tests/okupa.test.mjs"
   },
-  "version": "1.5.33"
+  "version": "1.5.34"
 }

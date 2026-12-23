@@ -74,7 +74,7 @@ function seedState() {
     lastWatered: L.addDays(t, -daysAgo), simDays: 0, example: true,
     history: [{ date: L.addDays(t, -daysAgo) }]
   });
-  return { seeded: true, cuttings: [], plants: [
+  return { seeded: true, cuttings: [], game: { lupas: 1, unlocked: [1], solved: [], awards: {} }, plants: [
     mk('ej-monstera', 'Monstera', 'monstera', 'Salón', 7, 1, '500 ml'),
     mk('ej-poto', 'Poto', 'poto', 'Cocina', 5, 5, ''),
     mk('ej-sansevieria', 'Sansevieria', 'sansevieria', 'Dormitorio', 14, 2, ''),
@@ -195,6 +195,36 @@ async function checkPhotoSpace() {
   } catch (err) { /* sin estimación */ }
 }
 
+/* Juego okupa: lupas moneda. Regar y quitar el polvo dan 1 lupa
+   por planta y día; desbloquear casos e interrogar cuesta lupas. */
+function ensureGame(s) {
+  s = s || state;
+  if (!s.game || typeof s.game !== 'object') {
+    const t = todayISO();
+    const hoy = (s.plants || []).filter(pl => !pl.archived &&
+      (L.isArtificial(pl) ? pl.lastDusted : pl.lastWatered) === t).length;
+    s.game = { lupas: 1 + hoy, unlocked: [1], solved: [], awards: {} };
+  }
+  const g = s.game;
+  g.lupas = Math.max(0, g.lupas | 0);
+  g.unlocked = Array.isArray(g.unlocked) ? g.unlocked : [1];
+  if (!g.unlocked.includes(1)) g.unlocked.push(1);
+  g.solved = Array.isArray(g.solved) ? g.solved : [];
+  g.awards = g.awards || {};
+  return g;
+}
+function awardLupa(plant, type) {
+  const g = ensureGame(state);
+  const key = plant.id + ':' + todayISO() + ':' + type;
+  if (key in g.awards) return false; /* una por planta y día, sin farmear deshaciendo */
+  g.awards[key] = 1; g.lupas++;
+  return true;
+}
+function revokeLupa(plant) {
+  const g = ensureGame(state);
+  const key = plant.id + ':' + todayISO() + ':' + (L.isArtificial(plant) ? 'polvo' : 'riego');
+  if (g.awards[key] === 1) { g.awards[key] = 0; g.lupas = Math.max(0, g.lupas - 1); }
+}
 function loadState() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
@@ -209,6 +239,7 @@ function loadState() {
           if (own) s.settings.plantnetKey = own;
           else if (L.cleanPlantnetKey(s.settings.plantnetKey || '')) localStorage.setItem(PLANTNET_KEY_STORE, L.cleanPlantnetKey(s.settings.plantnetKey));
         } catch (e) { /* sin almacenamiento */ }
+        ensureGame(s);
         return s;
       }
     }
@@ -258,6 +289,7 @@ function goBack() {
    Al salir se retira el iframe y con él la lluvia y las animaciones. */
 function openOkupa() {
   closeOkupa();
+  ensureGame(state); saveState();
   const wrap = document.createElement('div');
   wrap.id = 'okupaOverlay';
   wrap.innerHTML = '<button type="button" class="okupa-back" data-okupa-close aria-label="Volver a Plantapp">' +
@@ -269,8 +301,17 @@ function openOkupa() {
 }
 function closeOkupa() {
   const wrap = document.getElementById('okupaOverlay');
-  if (wrap) wrap.remove();
+  if (!wrap) return;
+  wrap.remove();
   document.body.classList.remove('okupa-open');
+  /* El juego gasta/gana lupas y desbloquea casos en el mismo estado:
+     releerlo para no pisarlo con la copia en memoria al guardar. */
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    if (stored.game) state.game = stored.game;
+  } catch (e) { /* se queda el de memoria */ }
+  ensureGame(state);
+  render(true);
 }
 const alive = () => state.plants.filter(p => !p.archived).slice().sort((a,b)=>(a.sortOrder??1e9)-(b.sortOrder??1e9));
 const byId = id => state.plants.find(p => p.id === id);
@@ -553,6 +594,11 @@ function header() {
   $('#todayLabel').textContent = t.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
   const n = alive().length;
   const due = alive().filter(p => L.isDue(p, todayISO())).length;
+  const lt = $('#lupasTag');
+  if (lt) {
+    $('#lupasCount').textContent = ensureGame(state).lupas;
+    if (!lt.dataset.bound) { lt.dataset.bound = '1'; lt.onclick = openOkupa; }
+  }
   $('#heroSub').textContent = n === 0 ? 'Añade tu primera planta' :
     n + (n === 1 ? ' planta' : ' plantas') + ' en casa' + (due ? ' · ' + due + ' por cuidar' : ' · todo bajo control');
 }
@@ -646,8 +692,10 @@ function hoyHTML() {
     '<div class="progress"><i style="width:' + pct + '%"></i></div>' +
     (due.length ? '<button class="btn block" data-ronda style="margin-top:14px">' + icon('play_arrow') + ' Ronda guiada por estancias (' + due.length + ')</button>' : '') +
     '</section>';
+  const diaJuego = Math.floor(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) / 86400000) % 21 + 1;
   h += '<section class="card okupa-card"><div class="spread"><div><h2>El okupa de la maceta</h2>' +
-    '<p class="muted" style="margin:5px 0 0">Expediente Nº 1: El crimen de las 3:12. Una de tus plantas miente.</p></div></div>' +
+    '<p class="muted" style="margin:5px 0 0">Caso de hoy: el Nº ' + diaJuego + ' de 21. Regar y quitar el polvo dan lupas para desbloquear casos. En esta versión puedes probar todos gratis.</p></div>' +
+    '<span class="badge">' + ensureGame(state).lupas + ' lupas</span></div>' +
     '<button class="btn block" data-okupa style="margin-top:14px">' + icon('search') + ' Jugar</button></section>';
   h += '<div class="section-head"><h2 class="section-title">Para hoy</h2><span>mantén pulsado para confirmar</span></div>';
   /* Para hoy: solo pendientes. Lo ya regado/limpiado no aparece como hecho,
@@ -1229,14 +1277,16 @@ function waterPlant(id, btn, after) {
     : rondaImg ? rondaImg.querySelector('[data-ronda-img]')
     : $('[data-detail-img]');
   const wasDue = L.isDue(p, todayISO());
+  const wasToday = p.lastWatered === todayISO();
   wateringAnimation(container, p, () => {
     p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0;
     p.lastCareDate = todayISO(); p.lastCareWasDue = wasDue;
     p.history = p.history || []; p.history.push({ date: todayISO() });
+    const wonLupa = !wasToday && awardLupa(p, 'riego');
     saveState(); wateringBusy = false;
     rescheduleNotifications(true);
     if (after) after();
-    else { render(true); toast(p.name + ' regada. Vuelve a estar sana.', () => undoCare(p.id)); }
+    else { render(true); toast(p.name + ' regada.' + (wonLupa ? ' +1 lupa.' : ' Vuelve a estar sana.'), () => undoCare(p.id)); }
   });
 }
 /* Animación de quitar el polvo: brillos suaves, la planta no se mueve */
@@ -1277,14 +1327,16 @@ function dustPlant(id, btn, after) {
     : rondaImg ? rondaImg.querySelector('[data-ronda-img]')
     : $('[data-detail-img]');
   const wasDue = L.isDue(p, todayISO());
+  const wasToday = p.lastDusted === todayISO();
   dustAnimation(container, p, () => {
     p.prevLastDusted = p.lastDusted || null; p.lastDusted = todayISO(); p.simDays = 0;
     p.lastCareDate = todayISO(); p.lastCareWasDue = wasDue;
     addEvent(p, 'polvo', 'Polvo quitado de las hojas');
+    const wonLupa = !wasToday && awardLupa(p, 'polvo');
     saveState(); wateringBusy = false;
     rescheduleNotifications(true);
     if (after) after();
-    else { render(true); toast(p.name + ' limpia. Sin una gota de agua.', () => undoCare(p.id)); }
+    else { render(true); toast(p.name + ' limpia.' + (wonLupa ? ' +1 lupa.' : ' Sin una gota de agua.'), () => undoCare(p.id)); }
   });
 }
 function undoCare(id) {
@@ -1311,6 +1363,7 @@ function undoCare(id) {
     if (!L.isDue(p, t)) p.lastWatered = L.addDays(t, -L.effectiveFreq(p, t));
     p.prevLastWatered = null; p.lastCareDate = null; p.lastCareWasDue = false;
   }
+  revokeLupa(p);
   saveState(); rescheduleNotifications(true); render(true);
   toast('Deshecho: ' + p.name + ' vuelve a estar pendiente.');
 }
@@ -2020,7 +2073,7 @@ function openRescue(id) {
     const done = $('#rescue-done', root);
     if (done) done.onclick = () => {
       addEvent(p, 'rescate', 'Modo rescate completado');
-      if (L.phase(p, todayISO()) !== 'sana') { p.lastCareWasDue = L.isDue(p, todayISO()); p.lastCareDate = todayISO(); p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0; p.history.push({ date: todayISO() }); }
+      if (L.phase(p, todayISO()) !== 'sana') { const wasToday = p.lastWatered === todayISO(); p.lastCareWasDue = L.isDue(p, todayISO()); p.lastCareDate = todayISO(); p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0; p.history.push({ date: todayISO() }); if (!wasToday) awardLupa(p, 'riego'); }
       saveState(); closeModal(); render(true);
       toast('' + p.name + ' en recuperación. Tú puedes.');
     };
@@ -2579,6 +2632,7 @@ function bind(app) {
         state.cuttings = Array.isArray(state.cuttings) ? state.cuttings.map(migrateCutting) : [];
         state.settings = Object.assign(defaultSettings(), state.settings || {}); delete state.settings.kiraMode;
         state.settings.plantnetKey = keepKey; /* la clave nunca viaja en copias */
+        ensureGame(state);
         saveState(); rescheduleNotifications(false); render();
         toast('Copia importada.');
       } catch (e) { toast('Ese archivo no es una copia de Plantapp.'); }
