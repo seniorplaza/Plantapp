@@ -861,5 +861,5 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 
 /* v1.5.26: logo Plantapp blanco sin fondo en banner */
 .hero h1.brand-logo-wrap{margin:4px 0 6px;line-height:0}
-.brand-logo{display:block;width:min(260px,68vw);height:auto;object-fit:contain}
+.brand-logo{display:block;width:min(260px,68vw);height:auto;object-fit:contain;filter:drop-shadow(0 2px 7px rgba(130,225,155,.35))} /* v1.5.27 logo Plant verde glass, app blanco */
 @media (min-width:700px){.brand-logo{width:300px}}
