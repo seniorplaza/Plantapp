@@ -894,3 +894,9 @@ body.okupa-open{overflow:hidden}
 .lupas-tag svg{width:19px;height:19px}
 .lupas-tag b{font-size:16px}
 .lupas-tag:active{transform:translateY(-50%) scale(.96)}
+
+/* v1.5.35: juego paleta app, Volver sin solapar, tag lupas legible */
+#okupaOverlay{background:#f7f0dd}
+.okupa-back{top:max(14px,env(safe-area-inset-top));left:16px;padding:11px 18px;border:1px solid #cdd8ae;background:rgba(255,253,246,.9);color:#2f421c;box-shadow:0 8px 20px rgba(90,80,50,.18)}
+.lupas-tag{background:linear-gradient(135deg,rgba(247,240,221,.94),rgba(215,230,168,.88));color:#2f421c;border-color:rgba(255,255,255,.85);box-shadow:0 8px 22px rgba(20,40,20,.28),inset 0 1px 0 #fff}
+.lupas-tag svg{color:#486026}
