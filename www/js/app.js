@@ -1519,8 +1519,8 @@ function openForm(plant, preset) {
     '<input id="f-price" value="' + esc(draft.price || '') + '" placeholder="Ej.: 12 €" autocomplete="off"></div>' +
     '<div class="field"><label for="f-notes">Notas</label>' +
     '<textarea id="f-notes" rows="2">' + esc(draft.notes || '') + '</textarea></div>' +
-    '<label class="check-row" data-real-only><input type="checkbox" id="f-seasonal"' + (draft.seasonal !== false ? ' checked' : '') + '> Ajuste estacional de riego</label>' +
-    '<label class="check-row" data-real-only><input type="checkbox" id="f-outdoor"' + (draft.outdoor ? ' checked' : '') + '> Está en exterior</label>' +
+    '<label class="check-row" data-real-only><input type="checkbox" id="f-seasonal"' + (draft.seasonal !== false ? ' checked' : '') + '><span class="check-box">' + icon('check') + '</span> Ajuste estacional de riego</label>' +
+    '<label class="check-row" data-real-only><input type="checkbox" id="f-outdoor"' + (draft.outdoor ? ' checked' : '') + '><span class="check-box">' + icon('check') + '</span> Está en exterior</label>' +
     '<button class="btn block" id="f-save" style="margin-top:12px">' + (isNew ? 'Añadir planta' : 'Guardar cambios') + '</button>' +
     '<button class="btn secondary block" id="f-cancel" style="margin-top:10px">Cancelar</button>');
   const photoRemove = $('#f-photo-remove', root);

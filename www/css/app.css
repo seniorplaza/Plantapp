@@ -937,3 +937,17 @@ main{padding-bottom:16px}
    texto debajo en Quicksand, icono temp_preferences_eco */
 .empty-state h3{font-family:"DM Serif Display",Georgia,serif;font-weight:700}
 .empty-state p{font-family:"Quicksand",system-ui,sans-serif}
+
+/* Checks estilo app: caja redondeada oliva con el check de Google
+   (Material Symbols Rounded opsz24, el mismo del set de iconos), en vez
+   del checkbox azul nativo. El input real queda oculto pero sigue
+   guardando el estado y recibiendo el toque a traves de la etiqueta. */
+.check-row{position:relative;gap:11px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.check-row input{position:absolute;opacity:0;width:26px;height:26px;margin:0;cursor:pointer}
+.check-box{flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:2px solid #d8c9a3;background:#fff;display:grid;place-items:center;color:#fff;transition:background .18s ease,border-color .18s ease,transform .12s ease}
+.check-box .micon{width:20px;height:20px;opacity:0;transform:scale(.4);transition:opacity .15s ease,transform .18s ease}
+.check-row input:checked + .check-box{background:var(--olive-grad);border-color:transparent}
+.check-row input:checked + .check-box .micon{opacity:1;transform:scale(1)}
+.check-row:active .check-box{transform:scale(.92)}
+.check-row input:focus-visible + .check-box{outline:2px solid var(--olive);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.check-box,.check-box .micon{transition:none}}
