@@ -629,7 +629,7 @@ function hoyHTML() {
   h += '<div class="section-head"><h2 class="section-title">Para hoy</h2><span>mantén pulsado para confirmar</span></div>';
   const tasks = plants.filter(p => L.isDue(p, t) || caredToday(p));
   if (!tasks.length) {
-    h += '<div class="card">' + emptyState('check_circle','Todo hecho por hoy','Ninguna planta necesita cuidados hoy.') + '</div>';
+    h += '<div class="card done-today-card">' + emptyState('check_circle','Todo hecho por hoy','Ninguna planta necesita cuidados hoy.') + '</div>';
   } else {
     h += tasks.map((p, taskIdx) => {
       const done = caredToday(p) && !L.isDue(p, t);
