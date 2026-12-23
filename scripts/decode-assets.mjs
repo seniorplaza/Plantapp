@@ -1,5 +1,5 @@
 // Las imágenes viajan en el repo como .txt en base64 (la vía de subida de
-// Muse solo admite texto UTF-8). Este script las materializa como .webp/.png
+// Muse solo admite texto UTF-8). Este script las materializa como .webp
 // antes de compilar; la app también sabe leer los .txt directamente.
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -10,7 +10,7 @@ let count = 0;
 for (const f of readdirSync(join(root, 'www/img'))) {
   if (!f.endsWith('.txt')) continue;
   const b64 = readFileSync(join(root, 'www/img', f), 'utf8').trim();
-  writeFileSync(join(root, 'www/img', f === 'maceta.txt' ? 'maceta.png' : f.replace(/\.txt$/, '.webp')), Buffer.from(b64, 'base64'));
+  writeFileSync(join(root, 'www/img', f.replace(/\.txt$/, '.webp')), Buffer.from(b64, 'base64'));
   count++;
 }
 const iconTxt = join(root, 'assets/icon.txt');
