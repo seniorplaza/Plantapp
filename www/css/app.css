@@ -880,3 +880,8 @@ input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-sel
 .care-when{display:block;margin-top:3px;color:var(--muted);font-size:13px;white-space:nowrap}
 .care-timeline{height:7px;margin-top:9px;background:#e9e0ce;border-radius:99px;overflow:hidden}
 .care-timeline i{display:block;height:100%;background:linear-gradient(90deg,#7d9a45,#486026);border-radius:99px;transition:width .5s ease}
+
+/* v1.5.37: Deshacer siempre visible, sin corte en el toast */
+#toast.has-undo{gap:12px}
+#toast .toast-msg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast .toast-undo{flex:0 0 auto;white-space:nowrap}

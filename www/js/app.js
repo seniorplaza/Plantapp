@@ -513,13 +513,13 @@ const caredToday = p => (L.isArtificial(p) ? p.lastDusted : p.lastWatered) === t
 function toast(msg, undoFn) {
   const t = $('#toast'); if (!t) return;
   t.innerHTML = '';
-  t.append(document.createTextNode(msg));
+  const msgEl = document.createElement('span'); msgEl.className = 'toast-msg'; msgEl.textContent = msg; t.append(msgEl);
   if (undoFn) {
     const b = document.createElement('button'); b.className = 'toast-undo'; b.textContent = 'Deshacer';
     b.onclick = () => { t.classList.remove('show'); undoFn(); };
     t.append(b); t.classList.add('has-undo');
   } else t.classList.remove('has-undo');
-  t.style.fontSize = msg.length > 52 ? '12px' : msg.length > 42 ? '13px' : msg.length > 34 ? '14px' : '15px';
+  const toastLen = msg.length + (undoFn ? 9 : 0); t.style.fontSize = toastLen > 52 ? '12px' : toastLen > 42 ? '13px' : toastLen > 34 ? '14px' : '15px';
   t.classList.add('show');
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), undoFn ? 5000 : 2800);
 }
@@ -1214,7 +1214,7 @@ function waterPlant(id, btn, after) {
     saveState(); wateringBusy = false;
     rescheduleNotifications(true);
     if (after) after();
-    else { render(true); toast(p.name + ' regada. Vuelve a estar sana.', () => undoCare(p.id)); }
+    else { render(true); toast(p.name + ' regada.', () => undoCare(p.id)); }
   });
 }
 /* Animación de quitar el polvo: brillos suaves, la planta no se mueve */
