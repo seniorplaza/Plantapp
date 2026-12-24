@@ -129,15 +129,6 @@ main{max-width:760px;margin:0 auto;padding:18px 16px 8px}
 .chip{border:1px solid var(--line);background:#fffdf8;color:var(--muted);border-radius:999px;padding:8px 13px;font:inherit;font-weight:800;cursor:pointer}
 .chip.active{background:var(--blue);border-color:var(--blue);color:#fff}
 .chip-select{border:1px solid var(--line);background:#fffdf8;border-radius:999px;padding:8px 10px;font:inherit;font-weight:700;color:var(--ink)}
-.plano{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.room{background:#fffdf8;border:2px solid var(--line);border-radius:20px;padding:12px;min-height:130px}
-.room h3{margin:0 0 10px;font-size:15px}
-.room-plants{display:flex;flex-wrap:wrap;gap:8px}
-.room-plant{border:0;background:#f3ecdb;border-radius:14px;padding:6px;width:76px;cursor:pointer;font:inherit}
-.room-plant span{display:block;font-size:11px;font-weight:800;line-height:1.2}
-.room-plant small{font-size:9px;font-weight:850}
-.room-img{display:block;background:#fff;border-radius:10px;height:58px;overflow:hidden}
-.room-img img{width:100%;height:100%;object-fit:contain;padding:3px}
 .sana-text{color:var(--green)} .decaida-text{color:var(--amber)} .muerta-text{color:var(--red)}
 .real-photo{object-fit:cover!important;padding:0!important}
 .real-photo-box{position:relative;border-radius:26px;overflow:hidden;margin-bottom:14px;border:1px solid var(--line)}
@@ -171,7 +162,7 @@ main{max-width:760px;margin:0 auto;padding:18px 16px 8px}
 .medal small{font-size:10px;color:var(--muted);line-height:1.25;display:block}
 .check-row{display:flex;gap:9px;align-items:center;padding:8px 0;font-weight:700}
 .field textarea,.field select{width:100%;padding:12px;border:1px solid var(--line);border-radius:14px;font:inherit;background:#fff}
-@media (max-width:420px){.plano{grid-template-columns:1fr 1fr}.bottom-nav button{font-size:13px}}
+@media (max-width:420px){.bottom-nav button{font-size:13px}}
 
 /* Pantalla de arranque: SP con estrellitas, sin fondo azul */
 #splash{position:fixed;inset:0;z-index:100;background:linear-gradient(150deg,#071a33,#0d2b52 55%,#174a7c);display:grid;place-items:center;opacity:1;transition:opacity .6s ease}

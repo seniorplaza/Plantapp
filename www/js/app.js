@@ -233,7 +233,6 @@ setTimeout(() => hydratePhotos(), 0);
 let view = 'hoy';
 let simFoldOpen = false;
 let detailId = null;
-let plantasMode = 'rejilla'; /* rejilla | plano */
 let filterText = '', filterPhase = 'todas', filterLoc = 'todas', filterKind = 'todas';
 let filtersOpen = false;
 const TABS = ['hoy', 'plantas', 'esquejes', 'jardin'];
@@ -710,7 +709,7 @@ function filteredPlants() {
 }
 function plantasHTML() {
   const locs = Array.from(new Set(alive().map(p => p.location || 'Sin ubicación')));
-  const hasActive = filterPhase !== 'todas' || filterLoc !== 'todas' || filterKind !== 'todas' || plantasMode !== 'rejilla';
+  const hasActive = filterPhase !== 'todas' || filterLoc !== 'todas' || filterKind !== 'todas';
   let h = '<div class="section-head plantas-head" style="margin-top:2px"><h2 class="section-title">Todas tus plantas</h2>' +
     '<button class="filters-toggle' + (hasActive ? ' has-active' : '') + '" data-filters-toggle aria-expanded="' + (filtersOpen ? 'true' : 'false') + '" aria-controls="filtersPanel">' +
     icon('filter_list') + 'Filtros' + icon('expand_more', 'chev') + '</button>' +
@@ -729,40 +728,16 @@ function plantasHTML() {
     [['todas', 'Todas las estancias']].concat(locs.map(l => [l, l])).map(o =>
       '<button type="button" class="chip' + (filterLoc === o[0] ? ' active' : '') + '" data-filter-loc="' + esc(o[0]) + '">' + esc(o[1]) + '</button>').join('') +
     '</div></div>' +
-    '<div class="filters-group"><span>Vista</span><div class="row wrap">' +
-    '<button class="chip' + (plantasMode === 'rejilla' ? ' active' : '') + '" data-mode="rejilla">' + icon('grid_view') + ' Rejilla</button>' +
-    '<button class="chip' + (plantasMode === 'plano' ? ' active' : '') + '" data-mode="plano">' + icon('home') + ' Plano de casa</button>' +
-    '</div></div>' +
     '<button class="btn secondary identify-btn" data-identify>' + icon('photo_camera') + 'Identificar por foto</button>' +
     '</div></div>';
-  if (plantasMode === 'plano') h += planoHTML();
-  else {
-    const list = filteredPlants();
-    /* v1.5.45: sin ninguna planta (filtros predeterminados) no es "Sin resultados":
-       eso solo cuando busqueda/filtro excluye plantas que si existen */
-    h += list.length ? gridHTML(list)
-      : '<div class="card">' + (alive().length === 0
-        ? emptyState('temp_preferences_eco','Sin plantas','¡Añade la primera!')
-        : emptyState('search','Sin resultados','Ninguna planta encaja con ese filtro.')) + '</div>';
-  }
+  const list = filteredPlants();
+  /* v1.5.45: sin ninguna planta (filtros predeterminados) no es "Sin resultados":
+     eso solo cuando busqueda/filtro excluye plantas que si existen */
+  h += list.length ? gridHTML(list)
+    : '<div class="card">' + (alive().length === 0
+      ? emptyState('temp_preferences_eco','Sin plantas','¡Añade la primera!')
+      : emptyState('search','Sin resultados','Ninguna planta encaja con ese filtro.')) + '</div>';
   return h;
-}
-function planoHTML() {
-  const t = todayISO();
-  const rooms = {};
-  alive().forEach(p => {
-    const r = p.location || 'Sin ubicación';
-    (rooms[r] = rooms[r] || []).push(p);
-  });
-  const names = Object.keys(rooms);
-  if (!names.length) return '<div class="card empty">Añade plantas con ubicación y aquí verás tu casa.</div>';
-  return '<div class="plano">' + names.map(r =>
-    '<section class="room"><h3>' + (/terraza|exterior|balc/i.test(r) ? '' + icon('wb_cloudy') + ' ' : '' + icon('weekend') + ' ') + esc(r) + '</h3><div class="room-plants">' +
-    rooms[r].map(p => {
-      const ph = L.phase(p, t);
-      return '<button class="room-plant" data-open="' + p.id + '"><span class="room-img">' + plantImg(p, ph) + '</span>' +
-        '<span>' + esc(p.name) + (L.isArtificial(p) ? ' · artificial' : '') + '</span><small class="' + ph + '-text">' + phaseLabel(p, ph) + '</small></button>';
-    }).join('') + '</div></section>').join('') + '</div>';
 }
 /* Cumpleaños y floración viven ahora en Jardín */
 function cumpleanosFloresHTML() {
@@ -2568,7 +2543,7 @@ function bind(app) {
     saveState(); render(true);
     toast(alive().some(x => !L.isArtificial(x)) ? 'Agua del acuario cambiada. A regar con ella.' : 'Agua del acuario cambiada.');
   };
-  /* Plantas: buscar/filtrar/plano/identificar */
+  /* Plantas: buscar/filtrar/identificar */
   const filtersToggle = $('[data-filters-toggle]', app);
   if (filtersToggle) filtersToggle.onclick = () => {
     filtersOpen = !filtersOpen;
@@ -2587,7 +2562,6 @@ function bind(app) {
   $$('[data-filter-phase]', app).forEach(el => el.onclick = () => { filterPhase = el.dataset.filterPhase; render(true); });
   $$('[data-filter-kind]', app).forEach(el => el.onclick = () => { filterKind = el.dataset.filterKind; render(true); });
   $$('[data-filter-loc]', app).forEach(el => el.onclick = () => { filterLoc = el.dataset.filterLoc; render(true); });
-  $$('[data-mode]', app).forEach(el => el.onclick = () => { plantasMode = el.dataset.mode; render(true); });
   const idBtn = $('[data-identify]', app);
   if (idBtn) idBtn.onclick = () => openIdentify(null);
   /* Ficha */
