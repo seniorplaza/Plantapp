@@ -13,6 +13,7 @@
     alocasia: { name: 'Alocasia', freq: 7, light: 3, waterMl: 400, flower: [], sci: 'Alocasia macrorrhizos', alias: ['Alocasia amazonica'] },
     'orquidea-blanca': { name: 'Orquídea blanca', freq: 7, light: 3, waterMl: 150, flower: [11, 12, 1, 2, 3], sci: 'Phalaenopsis amabilis' },
     'orquidea-mini-morada': { name: 'Orquídea mini morada', freq: 5, light: 3, waterMl: 100, flower: [11, 12, 1, 2, 3], sci: 'Phalaenopsis equestris' },
+    'orquidea-mini-blanca': { name: 'Orquídea mini blanca', freq: 5, light: 3, waterMl: 100, flower: [11, 12, 1, 2, 3], sci: 'Phalaenopsis equestris' },
     'bonsai-ficus': { name: 'Bonsái ficus', freq: 4, light: 3, waterMl: 200, flower: [], sci: 'Ficus retusa', alias: ['Ficus microcarpa'] },
     'ficus-lyrata': { name: 'Ficus lyrata', freq: 7, light: 3, waterMl: 500, flower: [], sci: 'Ficus lyrata' },
     'ficus-elastica': { name: 'Ficus elástica', freq: 7, light: 3, waterMl: 400, flower: [], sci: 'Ficus elastica' },

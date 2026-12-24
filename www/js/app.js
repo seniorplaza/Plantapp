@@ -400,7 +400,7 @@ function speciesLabelOf(plant) {
   return info ? info.name : ((plant && plant.species) || '');
 }
 /* Selector de especies con buscador (formulario e identificar) */
-/* Filtro estricto: Real = solo las 50 reales en orden alfabético;
+/* Filtro estricto: Real = solo las 51 reales en orden alfabético;
    Artificial = solo las artificiales en su orden. El buscador filtra
    dentro de la lista ya filtrada por tipo. */
 function speciesKeysSorted(artificial) {
@@ -1717,7 +1717,7 @@ function identifyResultsHTML(results) {
     } else {
       action = '<button type="button" class="btn secondary small-btn" data-id-add-photo="' + i + '">' +
         icon('photo_camera') + ' Añadir con mi foto real</button>' +
-        '<span class="muted small"> No está en el catálogo de 50: se guarda con tu foto.</span>';
+        '<span class="muted small"> No está en el catálogo de 51: se guarda con tu foto.</span>';
     }
     return '<article class="task id-result"><div class="task-info">' +
       '<h3>' + esc(title) + ' <span class="badge">' + pct + '%</span></h3>' +

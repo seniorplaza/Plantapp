@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import { createRequire } from 'node:module';
 const L = createRequire(import.meta.url)('../www/js/logic.js');
 
-assert.equal(Object.keys(L.SPECIES).length, 50, '50 especies');
+assert.equal(Object.keys(L.SPECIES).length, 51, '51 especies');
 assert.equal(L.SPECIES.alocasia.freq, 7);
 assert.equal(L.SPECIES['bonsai-ficus'].freq, 4);
 
@@ -209,7 +209,7 @@ assert.equal(L.dueDate(p, '2026-12-21'), '2026-12-28');
 
 /* Especies solo artificiales: tradescantia colgante, monstera y lavanda
    con ilustración propia limpia/polvo (v1.2.0) */
-assert.equal(Object.keys(L.SPECIES).length, 50, 'catálogo real intacto: 50');
+assert.equal(Object.keys(L.SPECIES).length, 51, 'catálogo real intacto: 50');
 assert.equal(Object.keys(L.ARTIFICIAL_SPECIES).length, 3, 'tres artificiales propias');
 const ART = {
   'tradescantia-artificial': ['Tradescantia artificial colgante', 'tradescantia', 'cesto'],
@@ -217,7 +217,7 @@ const ART = {
   'lavanda-artificial': ['Lavanda artificial', 'lavanda', 'tiesto']
 };
 /* Filtro estricto Real/Artificial (David, v1.2.4) */
-assert.equal(L.speciesSlugsForKind(false).length, 50, 'en Real: solo las 50 reales');
+assert.equal(L.speciesSlugsForKind(false).length, 51, 'en Real: solo las 50 reales');
 assert.ok(L.speciesSlugsForKind(false).every(slug => !L.isArtificialSpecies(slug)), 'en Real ninguna artificial');
 assert.deepEqual(L.speciesSlugsForKind(true), Object.keys(ART), 'en Artificial: solo las artificiales, en su orden');
 /* Preselección: primera de arriba de la rejilla según filtro */
