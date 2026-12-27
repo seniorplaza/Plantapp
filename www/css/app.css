@@ -164,42 +164,36 @@ main{max-width:760px;margin:0 auto;padding:18px 16px 8px}
 .field textarea,.field select{width:100%;padding:12px;border:1px solid var(--line);border-radius:14px;font:inherit;background:#fff}
 @media (max-width:420px){.bottom-nav button{font-size:13px}}
 
-/* v1.5.63 pantalla de carga: fondo #221616, 4,5 s. La P oliva aparece
-   centrada en desvanecimiento, se va a la izquierda mientras aparecen
-   l-a-n-t-a-p-p en DM Serif blanco + florecita superindice (palabra
-   centrada), el SP verde degradado aparece abajo centrado y ya no
-   desaparece, la palabra y la flor se ocultan igual que aparecieron y
-   la P vuelve al centro sola, quedando P + SP. Sin sonido. */
-#splash{position:fixed;inset:0;z-index:100;background:#221616;display:grid;place-items:center;opacity:1;transition:opacity .55s ease}
+/* v1.5.64 pantalla de carga, proporciones medidas del GIF aprobado
+   (919x2048, 4,5 s): P oliva 150x200 aparece centrada en
+   desvanecimiento (0-0,6 s), se desplaza a la izquierda (0,7-1,9 s)
+   mientras aparecen l-a-n-t-a-p-p en DM Serif blanco (505 de ancho) y
+   la florecita de 38 en superindice, palabra total 722 centrada; el
+   SP verde degradado de 146x130 aparece abajo centrado (2,0-2,6 s,
+   margen inferior 211) y se queda; la palabra y la flor se ocultan
+   igual que aparecieron y la P vuelve al centro sola (3,2-4,3 s),
+   quedando P+SP. --u equivale a los 150 px del GIF. Sin sonido. */
+#splash{--u:min(7.324vh,16.32vw);position:fixed;inset:0;z-index:100;background:#221616;display:grid;place-items:center;opacity:1;transition:opacity .45s ease}
 #splash.splash-hide{opacity:0;pointer-events:none}
-.splash-word{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:clamp(48px,15vw,72px);line-height:1.05;color:#fff;display:flex;align-items:flex-end}
-.splash-p{height:1.18em;width:auto;flex:none;margin-right:.14em;margin-bottom:.02em;opacity:0;transform:translateX(var(--splash-shift,0px))}
-.splash-letters{display:flex}
+.splash-word{position:relative;width:calc(var(--u)*4.813);height:calc(var(--u)*1.333);font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:var(--u);line-height:1;color:#fff}
+.splash-p{position:absolute;left:0;top:0;height:calc(var(--u)*1.342);width:auto;opacity:0;transform:translateX(calc(var(--u)*1.899))}
+.splash-letters{position:absolute;left:calc(var(--u)*1.107);top:calc(var(--u)*0.302);white-space:nowrap}
 .splash-letra{opacity:0}
-.splash-flower{width:.29em;height:.29em;margin-left:.09em;align-self:flex-start;margin-top:.18em;flex:none;opacity:0}
-#splash .splash-sp{position:absolute;left:50%;bottom:calc(44px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(32vw,132px);height:auto;opacity:0}
-#splash.splash-play .splash-p{animation:splash-p 4.5s ease-in-out both}
-#splash.splash-play .splash-letra{animation:splash-letra 4.5s ease both;animation-delay:calc(var(--i)*.11s)}
-#splash.splash-play .splash-flower{animation:splash-letra 4.5s ease both;animation-delay:.77s}
-#splash.splash-play .splash-sp{animation:splash-sp 4.5s ease both}
+.splash-flower{position:absolute;left:calc(var(--u)*4.484);top:calc(var(--u)*0.114);width:calc(var(--u)*0.373);height:calc(var(--u)*0.373);opacity:0}
+#splash .splash-sp{position:absolute;left:50%;bottom:calc(var(--u)*1.407 + env(safe-area-inset-bottom));transform:translateX(-50%);height:calc(var(--u)*0.867);width:auto;opacity:0}
+#splash.splash-play .splash-p{animation:splash-p 4.5s linear both}
+#splash.splash-play .splash-letra{animation:splash-letra-in .35s linear both,splash-letra-out .35s linear forwards;animation-delay:calc(.85s + var(--i)*.14s),calc(3.28s + (6 - var(--i))*.12s)}
+#splash.splash-play .splash-flower{animation:splash-letra-in .35s linear both,splash-letra-out .35s linear forwards;animation-delay:1.83s,3.15s}
+#splash.splash-play .splash-sp{animation:splash-sp 4.5s linear both}
 @keyframes splash-p{
-  0%{opacity:0;transform:translateX(var(--splash-shift,0px))}
-  11%{opacity:1;transform:translateX(var(--splash-shift,0px))}
-  14%{opacity:1;transform:translateX(var(--splash-shift,0px))}
-  27%{opacity:1;transform:translateX(0)}
-  80%{opacity:1;transform:translateX(0)}
-  91%{opacity:1;transform:translateX(var(--splash-shift,0px))}
-  100%{opacity:1;transform:translateX(var(--splash-shift,0px))}
+  0%{opacity:0;transform:translateX(calc(var(--u)*1.899))}
+  13.3%,15.6%{opacity:1;transform:translateX(calc(var(--u)*1.899))}
+  42.2%,71.1%{opacity:1;transform:translateX(0)}
+  95.6%,100%{opacity:1;transform:translateX(calc(var(--u)*1.899))}
 }
-@keyframes splash-letra{
-  0%,18%{opacity:0}
-  24%,58%{opacity:1}
-  64%,100%{opacity:0}
-}
-@keyframes splash-sp{
-  0%,28%{opacity:0}
-  42%,100%{opacity:1}
-}
+@keyframes splash-letra-in{from{opacity:0}to{opacity:1}}
+@keyframes splash-letra-out{from{opacity:1}to{opacity:0}}
+@keyframes splash-sp{0%,44.4%{opacity:0}57.8%,100%{opacity:1}}
 @media (prefers-reduced-motion: reduce){
   #splash{transition-duration:.2s}
   #splash.splash-play .splash-p,#splash.splash-play .splash-letra,#splash.splash-play .splash-flower,#splash.splash-play .splash-sp{animation:none}
