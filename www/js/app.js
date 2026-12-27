@@ -468,10 +468,10 @@ async function rescheduleNotifications(requestPermission) {
       notes.push(L.isArtificial(p)
         ? { id: notifId(p.id), title: 'Toca quitar el polvo: ' + p.name,
             body: p.name + ' (' + (p.location || 'sin ubicación') + ') tiene polvo en las hojas de plástico. Un paño suave y listo.',
-            schedule: { at: due }, iconColor: '#57a773' }
+            schedule: { at: due }, smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff' }
         : { id: notifId(p.id), title: 'Toca regar: ' + p.name,
             body: p.name + ' (' + (p.location || 'sin ubicación') + ') te espera con sed.',
-            schedule: { at: due }, iconColor: '#4a5d23' });
+            schedule: { at: due }, smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff' });
       L.applicableTaskTypes(p).forEach(k => {
         const d = L.taskDueIn(p.tasks[k], todayISO());
         if (d === null) return;
@@ -480,7 +480,7 @@ async function rescheduleNotifications(requestPermission) {
         if (when <= now) when.setDate(when.getDate() + 1);
         notes.push({ id: notifId(p.id + '-' + k), title: L.TASK_TYPES[k].name + ': ' + p.name,
           body: 'Hoy toca ' + L.TASK_TYPES[k].name.toLowerCase() + ' a ' + p.name + '.',
-          schedule: { at: when }, iconColor: '#57a773' });
+          schedule: { at: when }, smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff' });
       });
     });
     (state.cuttings || []).filter(c => !c.archived && L.cuttingPhase(c, todayISO()) !== 'listo').forEach(c => {
@@ -490,7 +490,7 @@ async function rescheduleNotifications(requestPermission) {
       if (when <= now) when.setDate(when.getDate() + 1);
       notes.push({ id: notifId(c.id + '-agua'), title: 'Cambia el agua: ' + c.name,
         body: 'A ' + c.name + ' le toca agua limpia en el tarro.',
-        schedule: { at: when }, iconColor: '#2e7fb8' });
+        schedule: { at: when }, smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff' });
     });
     if (notes.length) await ln.schedule({ notifications: notes });
   } catch (e) { /* las notificaciones nunca deben romper la app */ }
