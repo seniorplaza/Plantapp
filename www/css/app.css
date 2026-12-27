@@ -1023,3 +1023,26 @@ main{padding-bottom:16px}
    mientras se arrastra no hay transición, sigue al dedo tal cual. */
 #toast.show{pointer-events:auto;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
 #toast.toast-dragging{transition:none;cursor:grabbing}
+
+/* v1.5.67: nada se desplaza en horizontal en ninguna pantalla.
+   El nombre largo de una ficha (p. ej. Filodendro bebe) iba en una
+   sola linea sin partir (nowrap) y desbordaba la tarjeta: la pagina
+   ganaba ancho, al deslizar a un lado se movian textos y hub y el
+   nombre quedaba cortado a la derecha. Ahora el nombre de ficha
+   parte linea a su tamano, sin encogerlo ni cortarlo; html/body no
+   admiten scroll horizontal ni rebote lateral; el gesto solo es
+   vertical (pan-y, sin pinch-zoom ni doble toque) salvo la foto del
+   diario a pantalla completa, que conserva su zoom. El hub queda
+   fijo a 14px de cada lado, intocable. */
+html,body{width:100%;max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
+body{position:relative}
+main,.hero,.card,.modal,.app-dialog{max-width:100%;min-width:0}
+img,svg,video,canvas{max-width:100%}
+.row>*,.spread>*,.section-head>*,.grid>*,.nursery-grid>*,.facts>*,.actions>*{min-width:0}
+h1,h2,h3,p,b,small,span{overflow-wrap:break-word}
+.card.detail-hero .detail-name{white-space:normal;overflow-wrap:break-word;max-width:100%}
+html,body,*{touch-action:pan-y}
+.photo-viewer,.photo-viewer *,.photo-viewer img{touch-action:none}
+.dragging,.diary img.zoomable,img.zoomable{touch-action:none}
+.bottom-nav{position:fixed!important;left:14px!important;right:14px!important;transform:none!important;max-width:calc(100vw - 28px)}
+.modal,.app-dialog{overflow-x:hidden}

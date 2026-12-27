@@ -910,7 +910,7 @@ function cuttingDetailHTML() {
     '<section class="card detail-hero">' +
     '<div class="detail-img nursery-detail-img">' + cuttingImg(c, 'img-fade') + '</div>' +
     '<div class="tags-row">' + cuttingPhaseTag(ph) + '</div>' +
-    '<h2 class="detail-name one-line" data-fit-min="34">' + esc(c.name) + '</h2>' +
+    '<h2 class="detail-name">' + esc(c.name) + '</h2>' +
     (ph === 'listo'
       ? '<p class="next-care">' + icon('potted_plant') + ' Listo para trasplantar a maceta</p>'
       : '<p class="next-care">' + icon('water_drop') + ' ' + esc(cuttingWaterText(c)) + '</p>') +
@@ -1115,7 +1115,7 @@ function detailHTML() {
     '<div class="detail-img" data-detail-img>' + plantImg(p, ph, 'img-fade', true) + '</div>';
   h += '<div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' +
     waterTag(p) + artificialBadge(p) + '</div>' +
-    '<h2 class="detail-name one-line" data-fit-min="34">' + esc(p.name) + '</h2>' +
+    '<h2 class="detail-name">' + esc(p.name) + '</h2>' +
     '<p class="next-care">' + icon(art ? 'cleaning_services' : 'water_drop') + ' ' + esc(dueText(p)) + '</p>' +
     thirstBar(p);
   if (!p.archived && art) {
