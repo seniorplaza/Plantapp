@@ -521,8 +521,66 @@ function fmtShort(iso) {
 }
 function dueText(p) { return L.careDueText(p, todayISO()); }
 const caredToday = p => (L.isArtificial(p) ? p.lastDusted : p.lastWatered) === todayISO();
+/* El aviso de abajo se quita deslizando con el dedo a un lado u otro:
+   sigue al dedo desvaneciéndose, si pasa del umbral (o va con impulso)
+   sale volando por ese lado; si no, vuelve a su sitio. Un toque corto
+   sigue siendo toque, así que «Deshacer» funciona igual. */
+function setupToastSwipe(t) {
+  if (t.dataset.swipe) return; t.dataset.swipe = '1';
+  let startX = 0, startY = 0, dx = 0, dragging = false, moved = false;
+  let lastX = 0, lastT = 0, velocity = 0;
+  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  t.addEventListener('pointerdown', e => {
+    if (!t.classList.contains('show')) return;
+    startX = lastX = e.clientX; startY = e.clientY; dx = 0;
+    dragging = true; moved = false; velocity = 0; lastT = performance.now();
+    try { t.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  t.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (!moved && Math.abs(dx) < 8) return;
+    if (!moved && Math.abs(dy) > Math.abs(dx)) { dragging = false; return; }
+    moved = true;
+    const now = performance.now();
+    if (now > lastT) velocity = (e.clientX - lastX) / (now - lastT);
+    lastX = e.clientX; lastT = now;
+    t.classList.add('toast-dragging');
+    t.style.transform = 'translate(calc(-50% + ' + dx + 'px),0)';
+    t.style.opacity = String(Math.max(.25, 1 - Math.abs(dx) / 240));
+  });
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    t.classList.remove('toast-dragging');
+    if (!moved) return;
+    t.dataset.swiped = '1';
+    const dismiss = Math.abs(dx) > 70 || (Math.abs(dx) > 24 && Math.abs(velocity) > .5 && Math.sign(velocity) === Math.sign(dx));
+    if (dismiss) {
+      clearTimeout(toast._t);
+      const out = Math.sign(dx) * (window.innerWidth / 2 + t.offsetWidth);
+      t.style.transition = reduced() ? 'none' : 'transform .25s ease,opacity .25s ease';
+      t.style.transform = 'translate(calc(-50% + ' + out + 'px),0)';
+      t.style.opacity = '0';
+      t.classList.remove('show');
+    } else {
+      t.style.transform = ''; t.style.opacity = '';
+    }
+  };
+  t.addEventListener('pointerup', end);
+  t.addEventListener('pointercancel', end);
+  /* Tras deslizar, el click que sigue no debe pulsar «Deshacer». */
+  t.addEventListener('click', e => {
+    if (t.dataset.swiped) { delete t.dataset.swiped; e.preventDefault(); e.stopPropagation(); }
+  }, true);
+}
 function toast(msg, undoFn) {
   const t = $('#toast'); if (!t) return;
+  setupToastSwipe(t);
+  t.classList.remove('toast-dragging');
+  t.style.transform = ''; t.style.opacity = ''; t.style.transition = '';
+  delete t.dataset.swiped;
   t.innerHTML = '';
   const msgEl = document.createElement('span'); msgEl.className = 'toast-msg'; msgEl.textContent = msg; t.append(msgEl);
   if (undoFn) {
@@ -1201,6 +1259,60 @@ function wateringAnimation(container, plant, done) {
   });
 }
 let wateringBusy = false;
+let taskExitTimer = null;
+/* Progreso de «Cuidados de hoy» actualizado en el sitio mientras la
+   tarjeta sale: mismo texto que hoyHTML(), el render final lo confirma. */
+function updateHoyProgress() {
+  const card = $('.cuidados-card'); if (!card) return;
+  const tc = L.todayCare(alive(), todayISO());
+  const total = tc.total, done = tc.doneDue.length, due = tc.pending.length;
+  const pct = total === 0 ? 100 : Math.round(done / total * 100);
+  const badge = $('.badge', card); if (badge) badge.textContent = pct + '%';
+  const bar = $('.progress i', card); if (bar) bar.style.width = pct + '%';
+  const resumen = $('.hoy-resumen', card);
+  if (resumen) resumen.textContent = total === 0
+    ? 'Nada pendiente hoy. Tus plantas, felices.'
+    : done + ' de ' + total + (total === 1 ? ' cuidado hecho' : ' cuidados hechos') +
+      (due ? '. Te queda poquito.' : '. Todo hecho por hoy.');
+  const ronda = $('[data-ronda]', card);
+  if (ronda) {
+    if (!due) ronda.style.display = 'none';
+    else ronda.innerHTML = icon('play_arrow') + ' Ronda guiada por estancias (' + due + ')';
+  }
+}
+/* Cierre de regar/quitar polvo. En Hoy la tarjeta no desaparece de golpe:
+   toast con Deshacer y progreso al momento, y la tarjeta se desvanece
+   encogiendo un poco mientras colapsa su altura (las demás suben sin
+   salto); al terminar, el render de siempre deja la lista canónica.
+   wateringBusy se mantiene durante la salida para que un mantener
+   pulsado en otra tarjeta no empiece a medias; Deshacer la cancela. */
+function finishCare(task, p, msg) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!task || view !== 'hoy' || detailId || reduced || !task.isConnected) {
+    wateringBusy = false; render(true); toast(msg, () => undoCare(p.id)); return;
+  }
+  toast(msg, () => undoCare(p.id));
+  updateHoyProgress();
+  task.classList.add('task-exit');
+  task.style.height = task.offsetHeight + 'px';
+  void task.offsetHeight; /* fija la altura inicial antes de animar */
+  requestAnimationFrame(() => {
+    task.style.opacity = '0';
+    task.style.transform = 'scale(.965) translateY(8px)';
+    task.style.height = '0px';
+    task.style.marginBottom = '0px';
+    task.style.paddingTop = '0px';
+    task.style.paddingBottom = '0px';
+    task.style.borderWidth = '0px';
+  });
+  taskExitTimer = setTimeout(() => {
+    taskExitTimer = null;
+    wateringBusy = false;
+    /* Si David cambió de pestaña o abrió una ficha durante la salida,
+       no se repinta encima: el estado ya está guardado. */
+    if (view === 'hoy' && !detailId && task.isConnected) render(true);
+  }, 660);
+}
 function waterPlant(id, btn, after) {
   if (wateringBusy) return;
   const p = byId(id); if (!p || L.isArtificial(p)) return;
@@ -1217,10 +1329,10 @@ function waterPlant(id, btn, after) {
     p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0;
     p.lastCareDate = todayISO(); p.lastCareWasDue = wasDue;
     p.history = p.history || []; p.history.push({ date: todayISO() });
-    saveState(); wateringBusy = false;
+    saveState();
     rescheduleNotifications(true);
-    if (after) after();
-    else { render(true); toast(p.name + ' regada.', () => undoCare(p.id)); }
+    if (after) { wateringBusy = false; after(); }
+    else finishCare(task, p, p.name + ' regada.');
   });
 }
 /* Animación de quitar el polvo: brillos suaves, la planta no se mueve.
@@ -1273,14 +1385,18 @@ function dustPlant(id, btn, after) {
     p.prevLastDusted = p.lastDusted || null; p.lastDusted = todayISO(); p.simDays = 0;
     p.lastCareDate = todayISO(); p.lastCareWasDue = wasDue;
     addEvent(p, 'polvo', 'Polvo quitado de las hojas');
-    saveState(); wateringBusy = false;
+    saveState();
     rescheduleNotifications(true);
-    if (after) after();
-    else { render(true); toast(p.name + ' limpia. Sin una gota de agua.', () => undoCare(p.id)); }
+    if (after) { wateringBusy = false; after(); }
+    else finishCare(task, p, p.name + ' limpia. Sin una gota de agua.');
   });
 }
 function undoCare(id) {
-  const p = byId(id); if (!p || wateringBusy) return;
+  const p = byId(id); if (!p) return;
+  /* Deshacer durante la salida suave: se cancela la animación y la
+     tarjeta vuelve con el render de abajo, sin esperar a que acabe. */
+  if (taskExitTimer) { clearTimeout(taskExitTimer); taskExitTimer = null; wateringBusy = false; }
+  else if (wateringBusy) return;
   const t = todayISO();
   if (L.isArtificial(p)) {
     if (p.lastDusted !== t) return;

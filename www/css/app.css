@@ -300,6 +300,19 @@ main{padding:18px 17px 8px}
 .task .thirst{margin-top:7px;max-width:150px}
 .task .corner-btn{padding:14px 24px;min-height:48px}
 
+/* Salida suave de la tarjeta de Hoy al regar/quitar polvo: se desvanece
+   encogiendo un poco y luego colapsa su altura, para que las demás suban
+   sin salto en vez de desaparecer de golpe. La altura inicial y los
+   valores finales los pone finishCare() en js/app.js. */
+.task.task-exit{pointer-events:none;will-change:opacity,transform,height;
+  transition:opacity .38s ease,transform .45s ease,
+    height .52s cubic-bezier(.4,0,.2,1) .1s,
+    margin-bottom .52s cubic-bezier(.4,0,.2,1) .1s,
+    padding-top .52s cubic-bezier(.4,0,.2,1) .1s,
+    padding-bottom .52s cubic-bezier(.4,0,.2,1) .1s,
+    border-width .52s cubic-bezier(.4,0,.2,1) .1s}
+@media (prefers-reduced-motion:reduce){.task.task-exit{transition:none}}
+
 /* v1.3.0: verde oliva oscuro principal + iconos rounded outline */
 :root{--blue:#4a5d23;--olive:#4a5d23;--olive-grad:linear-gradient(135deg,#5d742e,#3d4f1f)}
 .btn{background:var(--olive-grad)}
@@ -948,3 +961,9 @@ main{padding-bottom:16px}
 .hero h1.brand-title{font-family:"DM Serif Display",Georgia,serif;font-weight:400;display:flex;align-items:flex-end;gap:0}
 .brand-p{height:1.18em;width:auto;flex:none;margin-right:.14em;margin-bottom:.02em}
 .hero h1.brand-title .brand-flower{width:.29em;height:.29em;margin-left:.09em;align-self:flex-start;margin-top:.18em}
+
+/* Aviso de abajo deslizable: se quita con el dedo a un lado u otro.
+   pan-y deja pasar el scroll vertical y captura el arrastre horizontal;
+   mientras se arrastra no hay transición, sigue al dedo tal cual. */
+#toast.show{pointer-events:auto;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
+#toast.toast-dragging{transition:none;cursor:grabbing}
