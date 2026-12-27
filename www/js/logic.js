@@ -512,6 +512,67 @@
     return CUTTING_WATER_FREQ - Math.max(0, diffDays(base, todayISO));
   }
   function cuttingImageKey(species, phaseId) { return 'esqueje-' + species + '-' + phaseId; }
+
+  /* Una sola notificación resumen por franja y día. Antes se programaba una
+     por planta a la misma hora y Android solo mostraba una en la práctica.
+     Las atrasadas se juntan en la próxima franja; las futuras, en su día. */
+  function notificationSummaries(plants, cuttings, todayISO, nowMinutes) {
+    const groups = new Map();
+    function slotDate(dueISO, hour, minute) {
+      let date = dueISO < todayISO ? todayISO : dueISO;
+      if (date === todayISO && nowMinutes >= hour * 60 + minute) date = addDays(todayISO, 1);
+      return date;
+    }
+    function add(kind, dueISO, hour, minute, item) {
+      const date = slotDate(dueISO, hour, minute);
+      const key = kind + '|' + date;
+      if (!groups.has(key)) groups.set(key, { kind, date, hour, minute, items: [] });
+      groups.get(key).items.push(item);
+    }
+    (plants || []).forEach(plant => {
+      add('care', dueDate(plant, todayISO), 9, 0,
+        { name: plant.name, location: plant.location || '', artificial: isArtificial(plant) });
+      applicableTaskTypes(plant).forEach(k => {
+        const d = taskDueIn(plant.tasks && plant.tasks[k], todayISO);
+        if (d !== null) add('tasks', addDays(todayISO, Math.max(0, d)), 9, 30,
+          { name: plant.name, task: TASK_TYPES[k].name });
+      });
+    });
+    (cuttings || []).filter(c => !c.archived && cuttingPhase(c, todayISO) !== 'listo').forEach(c => {
+      const d = cuttingWaterDueIn(c, todayISO);
+      add('cuttings', addDays(todayISO, Math.max(0, d)), 9, 15, { name: c.name });
+    });
+    const label = i => i.name + (i.location ? ' (' + i.location + ')' : '');
+    return [...groups.values()].sort((a, b) =>
+      (a.date + a.hour + ':' + a.minute).localeCompare(b.date + b.hour + ':' + b.minute)).map(g => {
+      let title, body;
+      if (g.kind === 'care') {
+        const water = g.items.filter(i => !i.artificial), dust = g.items.filter(i => i.artificial);
+        if (g.items.length === 1) {
+          title = (water.length ? 'Toca regar: ' : 'Toca quitar el polvo: ') + g.items[0].name;
+          body = label(g.items[0]) + (water.length ? ' te espera con sed.' : ' tiene polvo en las hojas de plástico. Un paño suave y listo.');
+        } else if (!dust.length) {
+          title = 'Toca regar ' + water.length + ' plantas';
+          body = water.map(label).join(', ') + ' te esperan con sed.';
+        } else if (!water.length) {
+          title = 'Toca quitar el polvo a ' + dust.length + ' plantas';
+          body = dust.map(label).join(', ') + '. Un paño suave y listo.';
+        } else {
+          title = g.items.length + ' cuidados de plantas hoy';
+          body = 'Regar: ' + water.map(label).join(', ') + '. Quitar polvo: ' + dust.map(label).join(', ') + '.';
+        }
+      } else if (g.kind === 'cuttings') {
+        title = g.items.length === 1 ? 'Cambia el agua: ' + g.items[0].name
+          : 'Cambia el agua a ' + g.items.length + ' esquejes';
+        body = g.items.map(i => i.name).join(', ') + (g.items.length === 1 ? ' le toca agua limpia en el tarro.' : ' les toca agua limpia en el tarro.');
+      } else {
+        title = g.items.length === 1 ? g.items[0].task + ': ' + g.items[0].name
+          : g.items.length + ' cuidados programados hoy';
+        body = g.items.map(i => i.task + ': ' + i.name).join(', ') + '.';
+      }
+      return { kind: g.kind, date: g.date, hour: g.hour, minute: g.minute, title, body, count: g.items.length };
+    });
+  }
   return {
     SPECIES, ARTIFICIAL_SPECIES, speciesInfo, isArtificialSpecies, realEquivalentSpecies,
     speciesSlugsForKind, firstSpeciesSlugForKind, imageKey, normalizeSearch,
@@ -523,7 +584,7 @@
     taskDueIn, dueTasks, applicableTaskTypes, recommendedWaterMl, nextBirthday, flowerCountdown,
     careDays, streak, stats, medals,
     CUTTING_SPECIES, CUTTING_PHASES, CUTTING_WATER_FREQ, isWaterCuttingSpecies,
-    cuttingDays, cuttingSuggestedPhase, cuttingPhase, cuttingPhaseName,
+    cuttingDays, cuttingSuggestedPhase, notificationSummaries, cuttingPhase, cuttingPhaseName,
     cuttingNextPhase, cuttingProgress, cuttingWaterDueIn, cuttingImageKey
   };
 });

@@ -308,3 +308,22 @@ assert.equal(L.cuttingPhaseName('listo'), 'Transplante');
 assert.equal(L.TASK_TYPES.abono.icon, 'grain');
 assert.equal(L.TASK_TYPES.plagas.icon, 'bug_report');
 assert.equal(L.TASK_TYPES.trasplante.icon, 'potted_plant');
+
+
+/* v1.5.60: una notificación resumen con las 3 plantas debidas (2 orquídeas + ficus) */
+const tres = [
+  { id:'o1', name:'Orquídea', freq:7, seasonal:false, lastWatered:'2026-12-18', simDays:0 },
+  { id:'o2', name:'Orquídea', freq:7, seasonal:false, lastWatered:'2026-12-20', simDays:0 },
+  { id:'f1', name:'Ficus', freq:7, seasonal:false, lastWatered:'2026-12-19', simDays:0 }
+];
+const resumen = L.notificationSummaries(tres, [], '2026-12-27', 8 * 60 + 58)
+  .filter(n => n.kind === 'care');
+assert.equal(resumen.length, 1, 'una sola notificación de riego, no tres a la misma hora');
+assert.equal(resumen[0].title, 'Toca regar 3 plantas');
+assert.equal(resumen[0].body, 'Orquídea, Orquídea, Ficus te esperan con sed.');
+assert.equal(resumen[0].date, '2026-12-27');
+assert.equal(resumen[0].hour, 9);
+const resumenTarde = L.notificationSummaries(tres, [], '2026-12-27', 14 * 60)
+  .filter(n => n.kind === 'care');
+assert.equal(resumenTarde.length, 1);
+assert.equal(resumenTarde[0].date, '2026-12-28', 'pasadas las 9, las atrasadas van a mañana juntas');

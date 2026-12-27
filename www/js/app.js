@@ -460,38 +460,12 @@ async function rescheduleNotifications(requestPermission) {
       await ln.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
     }
     const now = new Date();
-    const notes = [];
-    alive().forEach(p => {
-      const due = L.parseISO(L.dueDate(p, todayISO()));
-      due.setHours(9, 0, 0, 0);
-      if (due <= now) { due.setDate(now.getDate()); due.setHours(9, 0, 0, 0); if (due <= now) due.setDate(due.getDate() + 1); }
-      notes.push(L.isArtificial(p)
-        ? { id: notifId(p.id), title: 'Toca quitar el polvo: ' + p.name,
-            body: p.name + ' (' + (p.location || 'sin ubicación') + ') tiene polvo en las hojas de plástico. Un paño suave y listo.',
-            schedule: { at: due }, smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff' }
-        : { id: notifId(p.id), title: 'Toca regar: ' + p.name,
-            body: p.name + ' (' + (p.location || 'sin ubicación') + ') te espera con sed.',
-            schedule: { at: due }, smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff' });
-      L.applicableTaskTypes(p).forEach(k => {
-        const d = L.taskDueIn(p.tasks[k], todayISO());
-        if (d === null) return;
-        const when = L.parseISO(L.addDays(todayISO(), Math.max(0, d)));
-        when.setHours(9, 30, 0, 0);
-        if (when <= now) when.setDate(when.getDate() + 1);
-        notes.push({ id: notifId(p.id + '-' + k), title: L.TASK_TYPES[k].name + ': ' + p.name,
-          body: 'Hoy toca ' + L.TASK_TYPES[k].name.toLowerCase() + ' a ' + p.name + '.',
-          schedule: { at: when }, smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff' });
+    const notes = L.notificationSummaries(alive(), state.cuttings || [], todayISO(),
+      now.getHours() * 60 + now.getMinutes()).map(n => {
+        const at = L.parseISO(n.date); at.setHours(n.hour, n.minute, 0, 0);
+        return { id: notifId('resumen-' + n.kind + '-' + n.date), title: n.title, body: n.body,
+          schedule: { at }, smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff' };
       });
-    });
-    (state.cuttings || []).filter(c => !c.archived && L.cuttingPhase(c, todayISO()) !== 'listo').forEach(c => {
-      const d = L.cuttingWaterDueIn(c, todayISO());
-      const when = L.parseISO(L.addDays(todayISO(), Math.max(0, d)));
-      when.setHours(9, 15, 0, 0);
-      if (when <= now) when.setDate(when.getDate() + 1);
-      notes.push({ id: notifId(c.id + '-agua'), title: 'Cambia el agua: ' + c.name,
-        body: 'A ' + c.name + ' le toca agua limpia en el tarro.',
-        schedule: { at: when }, smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff' });
-    });
     if (notes.length) await ln.schedule({ notifications: notes });
   } catch (e) { /* las notificaciones nunca deben romper la app */ }
 }
