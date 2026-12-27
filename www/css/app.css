@@ -164,15 +164,19 @@ main{max-width:760px;margin:0 auto;padding:18px 16px 8px}
 .field textarea,.field select{width:100%;padding:12px;border:1px solid var(--line);border-radius:14px;font:inherit;background:#fff}
 @media (max-width:420px){.bottom-nav button{font-size:13px}}
 
-/* v1.5.65 pantalla de carga, proporciones medidas del GIF aprobado
+/* v1.5.66 pantalla de carga, proporciones medidas del GIF aprobado
    (919x2048, 4,5 s): P oliva 150x200 aparece centrada en
-   desvanecimiento (0-0,6 s), se desplaza a la izquierda (0,7-1,9 s)
-   mientras aparecen l-a-n-t-a-p-p en DM Serif blanco (505 de ancho) y
-   la florecita de 38 en superindice, palabra total 722 centrada; el
-   SP verde degradado de 146x130 aparece abajo centrado (2,0-2,6 s,
-   margen inferior 211) y se queda; la palabra y la flor se ocultan
-   igual que aparecieron y la P vuelve al centro sola (3,2-4,3 s),
-   quedando P+SP. --u equivale a los 150 px del GIF. Sin sonido. */
+   desvanecimiento (0-0,6 s) y se desplaza a la izquierda A LA VEZ
+   que aparecen l-a-n-t-a-p-p en DM Serif blanco y la florecita en
+   superindice (0,8-2,24 s): P, letras y flor comparten el mismo
+   desplazamiento (splash-shift), calculado para que el grupo
+   P+letras ya visibles quede centrado en cada instante, asi la P
+   nunca espera a las letras ni las letras se le solapan. El SP
+   verde degradado aparece abajo centrado (2,0-2,6 s) y se queda;
+   la flor y las letras se ocultan igual que aparecieron, a la
+   inversa, mientras la P vuelve al centro con el mismo
+   desplazamiento (2,95-4,15 s), quedando P+SP. --u equivale a los
+   150 px del GIF. Sin sonido. */
 #splash{--u:min(7.324vh,16.32vw);position:fixed;inset:0;z-index:100;background:#221616;display:grid;place-items:center;opacity:1;transition:opacity .45s ease}
 #splash.splash-hide{opacity:0;pointer-events:none}
 .splash-word{position:relative;width:calc(var(--u)*4.35);height:calc(var(--u)*1.333);overflow:visible;font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:calc(var(--u)*.80);line-height:1;color:#fff}
@@ -181,22 +185,44 @@ main{max-width:760px;margin:0 auto;padding:18px 16px 8px}
 .splash-letra{opacity:0}
 .splash-flower{position:absolute;left:calc(var(--u)*3.98);top:calc(var(--u)*0.30);width:calc(var(--u)*0.30);height:calc(var(--u)*0.30);opacity:0}
 #splash .splash-sp{position:absolute;left:50%;bottom:calc(var(--u)*1.407 + env(safe-area-inset-bottom));transform:translateX(-50%);height:calc(var(--u)*0.867);width:auto;opacity:0}
-#splash.splash-play .splash-p{animation:splash-p 4.5s linear both}
-#splash.splash-play .splash-letra{animation:splash-letra-in .35s linear both,splash-letra-out .35s linear forwards;animation-delay:calc(1.35s + var(--i)*.13s),calc(3.05s + (6 - var(--i))*.10s)}
-#splash.splash-play .splash-flower{animation:splash-letra-in .35s linear both,splash-letra-out .35s linear forwards;animation-delay:2.26s,2.95s}
+#splash.splash-play .splash-p{animation:splash-shift 4.5s linear both,splash-p-in .6s linear both}
+#splash.splash-play .splash-letters{animation:splash-shift 4.5s linear both}
+#splash.splash-play .splash-letra{animation:splash-letra-in .32s linear both,splash-letra-out .32s linear forwards;animation-delay:calc(.80s + var(--i)*.16s),calc(3.05s + (6 - var(--i))*.13s)}
+#splash.splash-play .splash-flower{animation:splash-shift 4.5s linear both,splash-letra-in .32s linear both,splash-letra-out .32s linear forwards;animation-delay:0s,1.92s,2.95s}
 #splash.splash-play .splash-sp{animation:splash-sp 4.5s linear both}
-@keyframes splash-p{
-  0%{opacity:0;transform:translate3d(calc(var(--u)*1.675),0,0)}
-  13.3%,15.6%{opacity:1;transform:translate3d(calc(var(--u)*1.675),0,0)}
-  28.9%,80%{opacity:1;transform:translate3d(0,0,0)}
-  95.6%,100%{opacity:1;transform:translate3d(calc(var(--u)*1.675),0,0)}
+/* Desplazamiento compartido: la P va a la izquierda a la vez que
+   aparece cada letra (0,8-2,24 s) y vuelve al centro a la vez que
+   se ocultan (2,95-4,15 s). Cada parada es el desplazamiento que
+   centra el grupo P+letras visibles en ese instante (anchos reales
+   de DM Serif Display a .80u), por eso no hay solape. */
+@keyframes splash-shift{
+  0%,17.8%{transform:translate3d(calc(var(--u)*1.675),0,0)}
+  21.3%{transform:translate3d(calc(var(--u)*1.608),0,0)}
+  24.9%{transform:translate3d(calc(var(--u)*1.447),0,0)}
+  28.4%{transform:translate3d(calc(var(--u)*1.228),0,0)}
+  32%{transform:translate3d(calc(var(--u)*1.040),0,0)}
+  35.6%{transform:translate3d(calc(var(--u)*0.864),0,0)}
+  39.1%{transform:translate3d(calc(var(--u)*0.645),0,0)}
+  42.7%{transform:translate3d(calc(var(--u)*0.414),0,0)}
+  46.2%{transform:translate3d(calc(var(--u)*0.166),0,0)}
+  49.8%,65.6%{transform:translate3d(0,0,0)}
+  68.5%{transform:translate3d(calc(var(--u)*0.166),0,0)}
+  71.5%{transform:translate3d(calc(var(--u)*0.414),0,0)}
+  74.4%{transform:translate3d(calc(var(--u)*0.645),0,0)}
+  77.4%{transform:translate3d(calc(var(--u)*0.864),0,0)}
+  80.4%{transform:translate3d(calc(var(--u)*1.040),0,0)}
+  83.3%{transform:translate3d(calc(var(--u)*1.228),0,0)}
+  86.3%{transform:translate3d(calc(var(--u)*1.447),0,0)}
+  89.2%{transform:translate3d(calc(var(--u)*1.608),0,0)}
+  92.2%,100%{transform:translate3d(calc(var(--u)*1.675),0,0)}
 }
+@keyframes splash-p-in{from{opacity:0}to{opacity:1}}
 @keyframes splash-letra-in{from{opacity:0}to{opacity:1}}
 @keyframes splash-letra-out{from{opacity:1}to{opacity:0}}
 @keyframes splash-sp{0%,44.4%{opacity:0}57.8%,100%{opacity:1}}
 @media (prefers-reduced-motion: reduce){
   #splash{transition-duration:.2s}
-  #splash.splash-play .splash-p,#splash.splash-play .splash-letra,#splash.splash-play .splash-flower,#splash.splash-play .splash-sp{animation:none}
+  #splash.splash-play .splash-p,#splash.splash-play .splash-letters,#splash.splash-play .splash-letra,#splash.splash-play .splash-flower,#splash.splash-play .splash-sp{animation:none}
   #splash .splash-p{opacity:1}
   #splash .splash-sp{opacity:1}
 }
