@@ -1058,3 +1058,13 @@ body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .task .check-box{width:52px;height:52px;min-height:52px;padding:0;border-radius:16px;flex:none;background:#fff;border:2px solid #d8c9a3;display:grid;place-items:center;color:var(--ink)}
 .task .check-box.done-tic{background:#efe6d2;border:2px solid #d8c9a3;color:var(--ink)}
 .task .check-box.done-tic .micon{width:28px;height:28px;opacity:1;transform:scale(1)}
+
+/* v1.5.88: Ajustes reúne copia/Pl@ntNet/Tortuguera/notificaciones,
+   reseteo a cero y cantidades por cuidado en cada planta */
+.care-amount{display:flex;align-items:center;gap:8px;margin-top:10px}
+.care-amount label{font:inherit;font-weight:700;color:var(--green-dark,#3d4f1f)}
+.care-amount input{font:inherit;min-width:0;padding:10px 12px;border:2px solid #e3d5b5;border-radius:14px;background:#fff;color:var(--ink)}
+.care-amount input[data-task-amount]{flex:0 1 92px}
+.care-amount input[data-task-unit]{flex:1 1 auto}
+.reset-btn{background:linear-gradient(135deg,#b3402e,#7e2418);color:#fff}
+.reset-btn .micon{width:22px;height:22px;vertical-align:-5px}

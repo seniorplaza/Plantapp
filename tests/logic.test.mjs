@@ -327,3 +327,19 @@ const resumenTarde = L.notificationSummaries(tres, [], '2026-12-27', 14 * 60)
   .filter(n => n.kind === 'care');
 assert.equal(resumenTarde.length, 1);
 assert.equal(resumenTarde[0].date, '2026-12-28', 'pasadas las 9, las atrasadas van a mañana juntas');
+
+/* v1.5.88: cantidades por cuidado de cada planta */
+assert.equal(L.taskAmountText({ amount: '5', unit: 'g' }), '5 g');
+assert.equal(L.taskAmountText({ amount: '2.5', unit: 'cucharadas' }), '2.5 cucharadas');
+assert.equal(L.taskAmountText({ amount: '', unit: 'g' }), '', 'sin cantidad no se muestra nada');
+assert.equal(L.taskAmountText({}), '');
+assert.equal(L.taskAmountText(null), '');
+const conCantidad = L.sanitizeExport({ plants: [{ id: 'x', tasks: { abono: { enabled: true, amount: '5', unit: 'g' } } }], settings: { plantnetKey: 'SECRETO' } });
+assert.equal(conCantidad.plants[0].tasks.abono.amount, '5', 'la cantidad entra en la copia');
+assert.equal(conCantidad.settings.plantnetKey, undefined, 'la clave sigue fuera de la copia');
+const avisoCantidad = L.notificationSummaries(
+  [{ id: 'a1', name: 'Alocasia', freq: 7, seasonal: false, lastWatered: '2026-12-27', simDays: 0,
+     tasks: { abono: { enabled: true, freq: 30, lastDone: null, since: '2026-11-27', amount: '5', unit: 'g' } } }],
+  [], '2026-12-27', 8 * 60).filter(n => n.kind === 'tasks');
+assert.equal(avisoCantidad.length, 1);
+assert.ok(avisoCantidad[0].body.includes('Abonar: Alocasia (5 g)'), 'el aviso lleva la cantidad');

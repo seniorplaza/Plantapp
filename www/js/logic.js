@@ -351,6 +351,15 @@
     const f = effectiveFreq(plant, todayISO);
     return Math.min(100, Math.round(elapsed(plant, todayISO) / f * 100));
   }
+  /* Cantidad de un cuidado programado (p. ej. abono 5 g): numero + unidad
+     libre guardados en la tarea de cada planta. Sin cantidad, texto vacio. */
+  function taskAmountText(task) {
+    if (!task) return '';
+    const amount = String(task.amount == null ? '' : task.amount).trim();
+    if (!amount) return '';
+    const unit = String(task.unit || '').trim();
+    return unit ? amount + ' ' + unit : amount;
+  }
   function taskDueIn(task, todayISO) {
     if (!task || !task.enabled) return null;
     const base = task.lastDone || task.since || todayISO;
@@ -535,7 +544,7 @@
       applicableTaskTypes(plant).forEach(k => {
         const d = taskDueIn(plant.tasks && plant.tasks[k], todayISO);
         if (d !== null) add('tasks', addDays(todayISO, Math.max(0, d)), 9, 30,
-          { name: plant.name, task: TASK_TYPES[k].name });
+          { name: plant.name, task: TASK_TYPES[k].name, amount: taskAmountText(plant.tasks && plant.tasks[k]) });
       });
     });
     (cuttings || []).filter(c => !c.archived && cuttingPhase(c, todayISO) !== 'listo').forEach(c => {
@@ -568,7 +577,7 @@
       } else {
         title = g.items.length === 1 ? g.items[0].task + ': ' + g.items[0].name
           : g.items.length + ' cuidados programados hoy';
-        body = g.items.map(i => i.task + ': ' + i.name).join(', ') + '.';
+        body = g.items.map(i => i.task + ': ' + i.name + (i.amount ? ' (' + i.amount + ')' : '')).join(', ') + '.';
       }
       return { kind: g.kind, date: g.date, hour: g.hour, minute: g.minute, title, body, count: g.items.length };
     });
@@ -576,7 +585,7 @@
   return {
     SPECIES, ARTIFICIAL_SPECIES, speciesInfo, isArtificialSpecies, realEquivalentSpecies,
     speciesSlugsForKind, firstSpeciesSlugForKind, imageKey, normalizeSearch,
-    matchCatalog, parsePlantNetResults, cleanPlantnetKey, sanitizeExport, IDENTIFY_LIVE, identifyDecision, TASK_TYPES, MEDALS, toISODate, parseISO, addDays, diffDays,
+    matchCatalog, parsePlantNetResults, cleanPlantnetKey, sanitizeExport, IDENTIFY_LIVE, identifyDecision, TASK_TYPES, taskAmountText, MEDALS, toISODate, parseISO, addDays, diffDays,
     DEFAULT_DUST_FREQ, DUST_TASK, PHASE_LABELS, DUST_PHASE_LABELS,
     isArtificial, dustFreqOf, migrateArtificialFields, phaseLabel, lastCareDate,
     dustElapsed, dustDueIn, isDustDue, dustPercent, careDueText, speech,

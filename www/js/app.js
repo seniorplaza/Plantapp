@@ -34,7 +34,7 @@ const PLANTNET_KEY_STORE = 'plantapp-plantnet-key'; /* clave aparte: el estado g
 function defaultTasks(since) {
   const t = {};
   Object.keys(L.TASK_TYPES).forEach(k => {
-    t[k] = { enabled: k === 'abono' || k === 'girar' || k === 'plagas', freq: L.TASK_TYPES[k].defaultFreq, lastDone: null, since: since || todayISO() };
+    t[k] = { enabled: k === 'abono' || k === 'girar' || k === 'plagas', freq: L.TASK_TYPES[k].defaultFreq, lastDone: null, since: since || todayISO(), amount: '', unit: '' };
   });
   return t;
 }
@@ -42,7 +42,9 @@ function migratePlant(p) {
   const t = todayISO();
   p.tasks = p.tasks || defaultTasks(p.lastWatered || t);
   Object.keys(L.TASK_TYPES).forEach(k => {
-    if (!p.tasks[k]) p.tasks[k] = { enabled: false, freq: L.TASK_TYPES[k].defaultFreq, lastDone: null, since: t };
+    if (!p.tasks[k]) p.tasks[k] = { enabled: false, freq: L.TASK_TYPES[k].defaultFreq, lastDone: null, since: t, amount: '', unit: '' };
+    if (p.tasks[k].amount === undefined) p.tasks[k].amount = '';
+    if (p.tasks[k].unit === undefined) p.tasks[k].unit = '';
   });
   p.events = p.events || [];
   p.photos = p.photos || [];
@@ -134,6 +136,17 @@ const photoDB = {
       try {
         const tx = this.db.transaction('photos', 'readwrite');
         tx.objectStore('photos').put(val, key);
+        tx.oncomplete = () => res(true); tx.onerror = () => res(false);
+      } catch (e) { res(false); }
+    });
+  },
+  async clear() {
+    this.cache = {};
+    if (!await this.open()) return false;
+    return new Promise(res => {
+      try {
+        const tx = this.db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').clear();
         tx.oncomplete = () => res(true); tx.onerror = () => res(false);
       } catch (e) { res(false); }
     });
@@ -744,7 +757,8 @@ function hoyHTML() {
     h += taskList.map(x => {
       const tt = L.TASK_TYPES[x.type];
       return '<article class="task"><div class="task-icon">' + icon(tt.icon) + '</div>' +
-        '<div class="task-info"><h3 class="one-line">' + tt.name + ' · ' + esc(x.plant.name) + '</h3></div>' +
+        '<div class="task-info"><h3 class="one-line">' + tt.name + ' · ' + esc(x.plant.name) + '</h3>' +
+        (L.taskAmountText(x.plant.tasks[x.type]) ? '<p>Cantidad: ' + esc(L.taskAmountText(x.plant.tasks[x.type])) + '</p>' : '') + '</div>' +
         '<button class="btn secondary check-box" data-task-done="' + x.plant.id + ':' + x.type + '" aria-label="Marcar hecho"></button></article>';
     }).join('');
   }
@@ -752,7 +766,8 @@ function hoyHTML() {
     h += doneTaskList.map(x => {
       const tt = L.TASK_TYPES[x.type];
       return '<article class="task task-done"><div class="task-icon">' + icon(tt.icon) + '</div>' +
-        '<div class="task-info"><h3 class="one-line">' + tt.name + ' · ' + esc(x.plant.name) + '</h3></div>' +
+        '<div class="task-info"><h3 class="one-line">' + tt.name + ' · ' + esc(x.plant.name) + '</h3>' +
+        (L.taskAmountText(x.plant.tasks[x.type]) ? '<p>Cantidad: ' + esc(L.taskAmountText(x.plant.tasks[x.type])) + '</p>' : '') + '</div>' +
         '<button class="btn secondary check-box done-tic" data-task-undo="' + x.plant.id + ':' + x.type + '" aria-label="Deshacer">' + icon('task_alt') + '</button></article>';
     }).join('');
   }
@@ -861,7 +876,7 @@ function proximosCuidadosHTML() {
         ? icon('cleaning_services') + ' Quitar el polvo a ' + esc(p.name)
         : icon('water_drop') + ' Regar ' + esc(p.name));
       L.applicableTaskTypes(p).forEach(k => {
-        if (L.taskDueIn(p.tasks[k], t) === i) items.push(icon(L.TASK_TYPES[k].icon) + ' ' + L.TASK_TYPES[k].name + ' ' + esc(p.name));
+        if (L.taskDueIn(p.tasks[k], t) === i) items.push(icon(L.TASK_TYPES[k].icon) + ' ' + L.TASK_TYPES[k].name + ' ' + esc(p.name) + (L.taskAmountText(p.tasks[k]) ? ' · ' + esc(L.taskAmountText(p.tasks[k])) : ''));
       });
     });
     (state.cuttings || []).filter(c => !c.archived && L.cuttingPhase(c, t) !== 'listo').forEach(c => {
@@ -1089,6 +1104,26 @@ function jardinHTML() {
       '<button class="btn secondary" data-restore="' + p.id + '">' + (L.isArtificial(p) ? 'Vuelve a casa' : 'Revive') + '</button></article>').join('')
       : '<p class="muted small">Aquí guardaremos con cariño las plantas que ya no estén, sin borrar su historia.</p>') +
     '</section>';
+  h += '<button type="button" class="btn secondary block settings-open" data-open-settings>' + icon('settings') + ' Ajustes</button>';
+  return h;
+}
+function ajustesHTML() {
+  const current = state.settings.appIcon === 'oliva' ? 'oliva' : 'blanco';
+  const opt = (id, img, label) =>
+    '<button type="button" class="app-icon-option' + (current === id ? ' selected' : '') + '" data-app-icon="' + id + '" aria-pressed="' + (current === id) + '">' +
+    '<img src="img/' + img + '" alt="">' +
+    '<span>' + label + '</span>' +
+    (current === id ? '<span class="app-icon-check">' + icon('check') + '</span>' : '') +
+    '</button>';
+  let h = '<button class="back" data-close-settings>‹ Volver</button>' +
+    '<div class="section-head" style="margin-top:2px"><h2 class="section-title">Ajustes</h2></div>' +
+    '<section class="card"><h2>' + icon('palette') + ' Apariencia</h2>' +
+    '<h3 class="settings-subtitle">Iconos alternativos</h3>' +
+    '<p class="muted small">Elige el icono de Plantapp en la pantalla de inicio.</p>' +
+    '<div class="app-icon-options">' +
+    opt('blanco', 'icono-blanco.svg', 'Blanco') +
+    opt('oliva', 'icono-oliva.svg', 'Oliva') +
+    '</div></section>';
   h += '<section class="card"><h2>' + icon('save') + ' Copia de seguridad</h2>' +
     '<p class="muted small">Exporta tus plantas e historial a un archivo, o importa una copia anterior. Tus datos solo viven en este móvil.</p>' +
     '<div class="row wrap"><button class="btn secondary" data-export>Exportar copia</button>' +
@@ -1117,31 +1152,10 @@ function jardinHTML() {
     '<p class="muted small">Plantapp te avisa a las 9:00 de los cuidados del día. ' +
     'Puedes comprobar ahora mismo que llegan bien.</p>' +
     '<div class="row wrap"><button class="btn secondary" data-notif-test>Probar notificación</button></div></section>';
-  h += '<section class="card"><h2>' + icon('grass') + ' Créditos</h2>' +
-    '<p class="muted small">Hojas de la cabecera: ilustración en acuarela verde con contornos dorados de ' +
-    '<a href="https://www.magnific.com" target="_blank" rel="noopener">Magnific</a> (Freepik), usada con su licencia gratuita, que pide atribución. ' +
-    'En el archivo descargado no constaba el nombre del autor.</p>' +
-    '<p class="muted small">Identificación de plantas por foto: Pl@ntNet.</p></section>';
-  h += '<button type="button" class="btn secondary block settings-open" data-open-settings>' + icon('settings') + ' Ajustes</button>';
+  h += '<section class="card reset-card"><h2>' + icon('warning') + ' Resetear todo a cero</h2>' +
+    '<p class="muted small">Deja Plantapp como recién instalada: sin plantas, esquejes, historial, logros ni datos de la Tortuguera.</p>' +
+    '<button type="button" class="btn block reset-btn" data-reset-all>' + icon('warning') + ' Resetear todo a cero</button></section>';
   return h;
-}
-function ajustesHTML() {
-  const current = state.settings.appIcon === 'oliva' ? 'oliva' : 'blanco';
-  const opt = (id, img, label) =>
-    '<button type="button" class="app-icon-option' + (current === id ? ' selected' : '') + '" data-app-icon="' + id + '" aria-pressed="' + (current === id) + '">' +
-    '<img src="img/' + img + '" alt="">' +
-    '<span>' + label + '</span>' +
-    (current === id ? '<span class="app-icon-check">' + icon('check') + '</span>' : '') +
-    '</button>';
-  return '<button class="back" data-close-settings>‹ Volver</button>' +
-    '<div class="section-head" style="margin-top:2px"><h2 class="section-title">Ajustes</h2></div>' +
-    '<section class="card"><h2>' + icon('palette') + ' Apariencia</h2>' +
-    '<h3 class="settings-subtitle">Iconos alternativos</h3>' +
-    '<p class="muted small">Elige el icono de Plantapp en la pantalla de inicio.</p>' +
-    '<div class="app-icon-options">' +
-    opt('blanco', 'icono-blanco.svg', 'Blanco') +
-    opt('oliva', 'icono-oliva.svg', 'Oliva') +
-    '</div></section>';
 }
 async function applyAppIcon(id) {
   const plugin = capPlugin('PlantappIcon');
@@ -1225,8 +1239,14 @@ function detailHTML() {
           '<span class="row care-btns">' +
           (task.enabled ? '<button class="btn secondary small-btn" data-task-done="' + p.id + ':' + k + '">Hecho</button>' : '') +
           '<button class="chip' + (task.enabled ? ' active' : '') + '" data-task-toggle="' + p.id + ':' + k + '">' + (task.enabled ? 'ON' : 'OFF') + '</button></span></div>' +
-          '<small class="care-when">' + (task.enabled ? (d <= 0 ? 'Toca hoy' : 'En ' + d + (d === 1 ? ' día' : ' días')) : 'Desactivado') + '</small>' +
-          '<div class="care-timeline" aria-hidden="true"><i style="width:' + pct + '%"></i></div></div>';
+          '<small class="care-when">' + (task.enabled ? (d <= 0 ? 'Toca hoy' : 'En ' + d + (d === 1 ? ' día' : ' días')) : 'Desactivado') +
+          (L.taskAmountText(task) ? ' · Cantidad: ' + esc(L.taskAmountText(task)) : '') + '</small>' +
+          '<div class="care-timeline" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' +
+          '<div class="care-amount"><label>Cantidad</label>' +
+          '<input type="text" inputmode="decimal" autocomplete="off" placeholder="5" value="' + esc(task.amount || '') +
+          '" data-task-amount="' + p.id + ':' + k + '" aria-label="Cantidad de ' + tt.name + ' para ' + esc(p.name) + '">' +
+          '<input type="text" autocomplete="off" placeholder="g, ml, cucharadas…" value="' + esc(task.unit || '') +
+          '" data-task-unit="' + p.id + ':' + k + '" aria-label="Unidad de ' + tt.name + ' para ' + esc(p.name) + '"></div></div>';
       }).join('') +
       '<p class="muted small">Girar la maceta un cuarto de vuelta cada semana la ayuda a crecer recta.</p>', true);
   }
@@ -2705,6 +2725,37 @@ function bind(app) {
     if (p.tasks[parts[1]].enabled && !p.tasks[parts[1]].since) p.tasks[parts[1]].since = todayISO();
     saveState(); rescheduleNotifications(false); render(true);
   });
+  $$('[data-task-amount], [data-task-unit]', app).forEach(el => {
+    el.onchange = () => {
+      const key = el.dataset.taskAmount || el.dataset.taskUnit;
+      const parts = key.split(':'); const p = byId(parts[0]);
+      if (!p || !p.tasks[parts[1]]) return;
+      if (el.dataset.taskAmount) p.tasks[parts[1]].amount = el.value.trim().replace(',', '.');
+      else p.tasks[parts[1]].unit = el.value.trim();
+      saveState(); rescheduleNotifications(false); render(true);
+      toast(L.taskAmountText(p.tasks[parts[1]])
+        ? L.TASK_TYPES[parts[1]].name + ' en ' + p.name + ': ' + L.taskAmountText(p.tasks[parts[1]]) + '.'
+        : 'Cantidad quitada de ' + L.TASK_TYPES[parts[1]].name + ' en ' + p.name + '.');
+    };
+  });
+  const resetAll = $('[data-reset-all]', app);
+  if (resetAll) resetAll.onclick = async () => {
+    const ok = await appConfirm('Resetear todo a cero',
+      'Se borrarán todas tus plantas y esquejes, su historial y fotos, los logros, los datos de la Tortuguera, la clave de Pl@ntNet y los ajustes de datos. Plantapp quedará como recién instalada, sin plantas. Esto no se puede deshacer: si quieres conservarlos, exporta antes una copia de seguridad.',
+      'Resetear todo', 'warning');
+    if (!ok) return;
+    const keepIcon = state.settings.appIcon === 'oliva' ? 'oliva' : 'blanco';
+    state = { seeded: false, plants: [], cuttings: [], settings: defaultSettings() };
+    state.settings.appIcon = keepIcon; /* el icono elegido sigue siendo el del lanzador */
+    currentPlantnetKey = '';
+    try { localStorage.removeItem(PLANTNET_KEY_STORE); } catch (e) { /* sin almacenamiento */ }
+    await photoDB.clear();
+    detailId = null; cuttingId = null; settingsOpen = false; view = 'hoy';
+    filterText = ''; filterPhase = 'todas'; filterLoc = 'todas'; filterKind = 'todas'; filtersOpen = false;
+    navHistory = [{ view: 'hoy', detailId: null, cuttingId: null }];
+    saveState(); updateWidget(); rescheduleNotifications(false); render();
+    toast('Plantapp reseteada a cero.');
+  };
   const back = $('[data-back]', app);
   if (back) back.onclick = () => { if (!goBack()) navigate(view, null); };
   const edit = $('[data-edit]', app);
