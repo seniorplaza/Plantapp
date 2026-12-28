@@ -599,7 +599,8 @@ function header() {
   const t = new Date();
   $('#todayLabel').textContent = t.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
   const n = alive().length;
-  const due = alive().filter(p => L.isDue(p, todayISO())).length;
+  const due = alive().filter(p => L.isDue(p, todayISO())).length +
+    alive().reduce((acc, p) => acc + L.dueTasks(p, todayISO()).length, 0) + (aquariumDue() ? 1 : 0);
   $('#heroSub').textContent = n === 0 ? 'Añade tu primera planta' :
     n + (n === 1 ? ' planta' : ' plantas') + ' en casa' + (due ? ' · ' + due + ' por cuidar' : ' · todo bajo control');
 }
@@ -677,14 +678,16 @@ function hoyHTML() {
   const doneToday = todayCare.doneDue.length;
   const taskList = [];
   plants.forEach(p => L.dueTasks(p, t).forEach(dt => taskList.push({ plant: p, type: dt.type })));
-  const total = todayCare.total;
+  const aq = aquariumDue();
+  const pendingCount = due.length + taskList.length + (aq ? 1 : 0);
+  const total = pendingCount + doneToday;
   const pct = total === 0 ? 100 : Math.round(doneToday / total * 100);
   const season = L.seasonOf(t);
   let h = '<section class="card cuidados-card"><div class="spread"><div><h2>Cuidados de hoy</h2>' +
     '<p class="muted hoy-resumen" style="margin:5px 0 0">' +
     (total === 0 ? 'Nada pendiente hoy. Tus plantas, felices.' :
       doneToday + ' de ' + total + (total === 1 ? ' cuidado hecho' : ' cuidados hechos') +
-      (due.length ? '. Te queda poquito.' : '. Todo hecho por hoy.')) +
+      (pendingCount ? '. Te queda poquito.' : '. Todo hecho por hoy.')) +
     '</p>' + (plants.some(x => !L.isArtificial(x))
       ? '<p class="muted small hoy-temporada" style="margin:4px 0 0">' + season.name + ': ' +
         (season.factor > 1 ? 'riego espaciado (beben&nbsp;menos).' : season.factor < 1 ? 'riego frecuente (hace&nbsp;calor).' : 'ritmo normal de riego.') + '</p>'
@@ -697,7 +700,6 @@ function hoyHTML() {
   /* Para hoy: solo pendientes. Lo ya regado/limpiado no aparece como hecho,
      aunque se hiciera desde Plantas o desde la ficha. */
   const tasks = due;
-  const aq = aquariumDue();
   if (!tasks.length && !taskList.length && !aq) {
     h += '<div class="card done-today-card">' + emptyState('check_circle','Todo hecho por hoy','Ninguna planta necesita cuidados hoy.') + '</div>';
   } else {
@@ -1801,7 +1803,7 @@ function openForm(plant, preset) {
       migratePlant(target);
       toast('Cambios guardados.');
     }
-    saveState(); closeModal(); rescheduleNotifications(true); render();
+    saveState(); closeModal(); rescheduleNotifications(true); render(true);
   };
 }
 /* Identificar con Pl@ntNet: cámara en directo (sin streaming: fotogramas

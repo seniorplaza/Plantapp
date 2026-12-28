@@ -1037,5 +1037,10 @@ body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 
 /* v1.5.80 tarjeta Tortuguera */
 .tortuguera-thumb{display:grid;place-items:center;background:#fff}
-.tortuguera-thumb .turtle-icon{width:72px;height:auto;color:var(--olive,#3d4f1f)}
+.tortuguera-thumb .turtle-icon{width:68px;height:auto;color:var(--olive,#3d4f1f)}
 .tortuguera-card h3{font-family:"DM Serif Display",Georgia,serif;font-size:24px}
+.tortuguera-card{gap:12px}
+.tortuguera-card .thumb{flex-basis:78px;width:78px}
+.tortuguera-card .tags-row{flex-wrap:nowrap;gap:6px}
+.tortuguera-card .pill{white-space:nowrap;font-size:11px;padding:5px 9px;letter-spacing:.02em}
+.tortuguera-card .task-info p{padding-right:102px}
