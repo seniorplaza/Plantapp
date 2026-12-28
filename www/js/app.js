@@ -1152,6 +1152,10 @@ function ajustesHTML() {
     '<p class="muted small">Plantapp te avisa a las 9:00 de los cuidados del día. ' +
     'Puedes comprobar ahora mismo que llegan bien.</p>' +
     '<div class="row wrap"><button class="btn secondary" data-notif-test>Probar notificación</button></div></section>';
+  h += '<section class="card"><h2>' + icon('eco') + ' Poner plantas a día cero</h2>' +
+    '<p class="muted small">Tus plantas se quedan como están, con sus fotos y ajustes. ' +
+    'Solo se reinician los contadores: hoy pasa a ser el día cero y el riego, el polvo y los cuidados programados vuelven a contar su ciclo completo desde hoy, sin atrasos.</p>' +
+    '<button type="button" class="btn block day-zero-btn" data-day-zero>' + icon('eco') + ' Poner plantas a día cero</button></section>';
   h += '<section class="card reset-card"><h2>' + icon('warning') + ' Resetear todo a cero</h2>' +
     '<p class="muted small">Deja Plantapp como recién instalada: sin plantas, esquejes, historial, logros ni datos de la Tortuguera.</p>' +
     '<button type="button" class="btn block reset-btn" data-reset-all>' + icon('warning') + ' Resetear todo a cero</button></section>';
@@ -2738,6 +2742,16 @@ function bind(app) {
         : 'Cantidad quitada de ' + L.TASK_TYPES[parts[1]].name + ' en ' + p.name + '.');
     };
   });
+  const dayZero = $('[data-day-zero]', app);
+  if (dayZero) dayZero.onclick = async () => {
+    const ok = await appConfirm('Poner plantas a día cero',
+      'Tus plantas, esquejes, fotos, ajustes, la clave de Pl@ntNet, las cantidades y la Tortuguera se conservan. Solo se reinician los contadores de cuidados: hoy será el día cero y el riego, el polvo y los cuidados programados volverán a contar su ciclo completo desde hoy, sin que nada toque hoy por atraso.',
+      'Poner a día cero', 'eco');
+    if (!ok) return;
+    L.resetPlantsDayZero(state.plants, todayISO());
+    saveState(); updateWidget(); rescheduleNotifications(false); render(true);
+    toast('Plantas a día cero. Hoy empieza el ciclo.');
+  };
   const resetAll = $('[data-reset-all]', app);
   if (resetAll) resetAll.onclick = async () => {
     const ok = await appConfirm('Resetear todo a cero',

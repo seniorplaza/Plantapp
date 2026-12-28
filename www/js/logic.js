@@ -365,6 +365,32 @@
     const base = task.lastDone || task.since || todayISO;
     return Math.max(1, task.freq || 30) - Math.max(0, diffDays(base, todayISO));
   }
+  /* Poner las plantas actuales a día cero: hoy cuenta como último cuidado
+     y cada ciclo (riego/polvo y cuidados programados) vuelve a contar
+     completo desde hoy. No se toca la colección: plantas, fotos,
+     cantidades, frecuencias e historial se conservan. Las archivadas
+     (jardín de recuerdos) no se tocan. Las tareas quedan sin «hecho hoy»
+     (since = hoy, lastDone = null) para que nada aparezca hecho ni debido. */
+  function resetPlantsDayZero(plants, todayISO) {
+    (plants || []).forEach(plant => {
+      if (!plant || plant.archived) return;
+      plant.lastWatered = todayISO;
+      plant.lastDusted = todayISO;
+      plant.prevLastWatered = null;
+      plant.prevLastDusted = null;
+      plant.lastCareDate = todayISO;
+      plant.lastCareWasDue = false;
+      plant.simDays = 0;
+      const tasks = plant.tasks || {};
+      Object.keys(tasks).forEach(k => {
+        if (!tasks[k]) return;
+        tasks[k].since = todayISO;
+        tasks[k].lastDone = null;
+        tasks[k].prevLastDone = null;
+      });
+    });
+    return plants;
+  }
   /* Tareas de planta viva: ninguna aplica a una artificial */
   function applicableTaskTypes(plant) {
     return isArtificial(plant) ? [] : Object.keys(TASK_TYPES);
@@ -590,7 +616,7 @@
     isArtificial, dustFreqOf, migrateArtificialFields, phaseLabel, lastCareDate,
     dustElapsed, dustDueIn, isDustDue, dustPercent, careDueText, speech,
     seasonOf, effectiveFreq, elapsed, phase, dueIn, dueDate, isDue, caredToday, wasDueBeforeCareToday, todayCare, thirst,
-    taskDueIn, dueTasks, applicableTaskTypes, recommendedWaterMl, nextBirthday, flowerCountdown,
+    taskDueIn, dueTasks, applicableTaskTypes, resetPlantsDayZero, recommendedWaterMl, nextBirthday, flowerCountdown,
     careDays, streak, stats, medals,
     CUTTING_SPECIES, CUTTING_PHASES, CUTTING_WATER_FREQ, isWaterCuttingSpecies,
     cuttingDays, cuttingSuggestedPhase, notificationSummaries, cuttingPhase, cuttingPhaseName,

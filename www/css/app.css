@@ -1068,3 +1068,5 @@ body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .care-amount input[data-task-unit]{flex:1 1 auto}
 .reset-btn{background:linear-gradient(135deg,#b3402e,#7e2418);color:#fff}
 .reset-btn .micon{width:22px;height:22px;vertical-align:-5px}
+.day-zero-btn{background:linear-gradient(135deg,#7d9a45,#3d4f1f);color:#fff}
+.day-zero-btn .micon{width:22px;height:22px;vertical-align:-5px}
