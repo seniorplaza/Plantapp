@@ -49,6 +49,7 @@ function migratePlant(p) {
   p.events = p.events || [];
   p.photos = p.photos || [];
   p.history = p.history || [];
+  L.dedupePlantHistory(p); /* limpia filas repetidas del mismo cuidado y día */
   if (p.arrivedAt === undefined) p.arrivedAt = (p.history[0] && p.history[0].date) || p.lastWatered || t;
   if (p.seasonal === undefined) p.seasonal = true;
   if (!p.potSize) p.potSize = 'mediana';
@@ -274,8 +275,10 @@ const alive = () => state.plants.filter(p => !p.archived).slice().sort((a,b)=>(a
 const byId = id => state.plants.find(p => p.id === id);
 const cuttingById = id => (state.cuttings || []).find(c => c.id === id);
 function addEvent(p, type, text) {
-  p.events = p.events || [];
-  p.events.push({ date: todayISO(), type, text: text || '' });
+  /* Un cuidado solo figura una vez por día en la línea de vida;
+     notas/diagnósticos pueden repetirse el mismo día */
+  if (L.TASK_TYPES[type] || type === 'polvo') L.addCareEvent(p, type, text, todayISO());
+  else { p.events = p.events || []; p.events.push({ date: todayISO(), type, text: text || '' }); }
 }
 
 /* ---------- Imágenes de especie (WebP; en el repo viajan como .txt base64) ---------- */
@@ -1154,7 +1157,7 @@ function ajustesHTML() {
     '<div class="row wrap"><button class="btn secondary" data-notif-test>Probar notificación</button></div></section>';
   h += '<section class="card"><h2>' + icon('eco') + ' Poner plantas a día cero</h2>' +
     '<p class="muted small">Tus plantas se quedan como están, con sus fotos y ajustes. ' +
-    'Solo se reinician los contadores: hoy pasa a ser el día cero y el riego, el polvo y los cuidados programados vuelven a contar su ciclo completo desde hoy, sin atrasos.</p>' +
+    'Se reinician los contadores y la línea de vida queda vacía: hoy pasa a ser el día cero y el riego, el polvo y los cuidados programados vuelven a contar su ciclo completo desde hoy, sin atrasos ni historial anterior.</p>' +
     '<button type="button" class="btn block day-zero-btn" data-day-zero>' + icon('eco') + ' Poner plantas a día cero</button></section>';
   h += '<section class="card reset-card"><h2>' + icon('warning') + ' Resetear todo a cero</h2>' +
     '<p class="muted small">Deja Plantapp como recién instalada: sin plantas, esquejes, historial, logros ni datos de la Tortuguera.</p>' +
@@ -1273,8 +1276,8 @@ function detailHTML() {
   const life = [];
   (p.history || []).forEach(x => life.push({ date: x.date, icon: 'water_drop', text: 'Riego' }));
   (p.events || []).forEach(e => life.push({ date: e.date, icon: eventIcon(e.type), text: e.text || e.type }));
-  (p.photos || []).forEach(x => life.push({ date: x.date, icon: 'photo_library', text: art ? 'Foto' : 'Foto de crecimiento' }));
-  if (p.arrivedAt) life.push({ date: p.arrivedAt, icon: 'home', text: 'Llegó a casa' });
+  (p.photos || []).forEach(x => { if (x.inLife !== false) life.push({ date: x.date, icon: 'photo_library', text: art ? 'Foto' : 'Foto de crecimiento' }); });
+  if (p.arrivedAt && p.arrivedInLife !== false) life.push({ date: p.arrivedAt, icon: 'home', text: 'Llegó a casa' });
   life.sort((a, b2) => a.date < b2.date ? 1 : -1);
   h += fold('history', 'Línea de vida',
     life.length ? '<ul class="timeline">' + life.slice(0, 30).map(e =>
@@ -1392,7 +1395,7 @@ function waterPlant(id, btn, after) {
   wateringAnimation(container, p, () => {
     p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0;
     p.lastCareDate = todayISO(); p.lastCareWasDue = wasDue;
-    p.history = p.history || []; p.history.push({ date: todayISO() });
+    p.history = p.history || []; if (!p.history.some(h => h.date === todayISO())) p.history.push({ date: todayISO() });
     saveState();
     rescheduleNotifications(true);
     if (after) { wateringBusy = false; after(); }
@@ -1467,17 +1470,11 @@ function undoCare(id) {
     p.lastDusted = p.prevLastDusted || L.addDays(t, -(p.dustFreq || 14));
     if (!L.isDue(p, t)) p.lastDusted = L.addDays(t, -L.effectiveFreq(p, t));
     p.prevLastDusted = null; p.lastCareDate = null; p.lastCareWasDue = false;
-    if (p.events) {
-      for (let i = p.events.length - 1; i >= 0; i--) {
-        if (p.events[i].date === t && p.events[i].type === 'polvo') { p.events.splice(i, 1); break; }
-      }
-    }
+    L.removeCareEvent(p, 'polvo', t);
   } else {
     if (p.lastWatered !== t) return;
     p.history = p.history || [];
-    for (let i = p.history.length - 1; i >= 0; i--) {
-      if (p.history[i].date === t) { p.history.splice(i, 1); break; }
-    }
+    p.history = p.history.filter(h => h.date !== t);
     const prev = p.history.length ? p.history[p.history.length - 1].date : null;
     p.lastWatered = p.prevLastWatered || prev || L.addDays(t, -(p.freq || 7));
     if (!L.isDue(p, t)) p.lastWatered = L.addDays(t, -L.effectiveFreq(p, t));
@@ -2220,7 +2217,7 @@ function openRescue(id) {
     const done = $('#rescue-done', root);
     if (done) done.onclick = () => {
       addEvent(p, 'rescate', 'Modo rescate completado');
-      if (L.phase(p, todayISO()) !== 'sana') { p.lastCareWasDue = L.isDue(p, todayISO()); p.lastCareDate = todayISO(); p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0; p.history.push({ date: todayISO() }); }
+      if (L.phase(p, todayISO()) !== 'sana') { p.lastCareWasDue = L.isDue(p, todayISO()); p.lastCareDate = todayISO(); p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0; p.history = p.history || []; if (!p.history.some(h => h.date === todayISO())) p.history.push({ date: todayISO() }); }
       saveState(); closeModal(); render(true);
       toast('' + p.name + ' en recuperación. Tú puedes.');
     };
@@ -2745,7 +2742,7 @@ function bind(app) {
   const dayZero = $('[data-day-zero]', app);
   if (dayZero) dayZero.onclick = async () => {
     const ok = await appConfirm('Poner plantas a día cero',
-      'Tus plantas, esquejes, fotos, ajustes, la clave de Pl@ntNet, las cantidades y la Tortuguera se conservan. Solo se reinician los contadores de cuidados: hoy será el día cero y el riego, el polvo y los cuidados programados volverán a contar su ciclo completo desde hoy, sin que nada toque hoy por atraso.',
+      'Tus plantas, esquejes, fotos, ajustes, la clave de Pl@ntNet, las cantidades y la Tortuguera se conservan. Se reinician los contadores de cuidados y se borra el historial: la línea de vida de tus plantas quedará vacía. Hoy será el día cero y el riego, el polvo y los cuidados programados volverán a contar su ciclo completo desde hoy, sin que nada toque hoy por atraso.',
       'Poner a día cero', 'eco');
     if (!ok) return;
     L.resetPlantsDayZero(state.plants, todayISO());
@@ -2800,6 +2797,7 @@ function bind(app) {
     if (!p || !p.tasks[parts[1]]) return;
     p.tasks[parts[1]].lastDone = p.tasks[parts[1]].prevLastDone || null;
     p.tasks[parts[1]].prevLastDone = null;
+    L.removeCareEvent(p, parts[1], todayISO()); /* desmarcar retira su fila de hoy */
     saveState(); rescheduleNotifications(true); render(true);
   });
   const aqUndo = $('[data-aquarium-undo]', app);

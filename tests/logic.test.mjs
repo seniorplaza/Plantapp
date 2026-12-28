@@ -348,6 +348,7 @@ assert.ok(avisoCantidad[0].body.includes('Abonar: Alocasia (5 g)'), 'el aviso ll
 const diaCero = [
   { id:'p1', name:'Alocasia', freq:7, seasonal:false, lastWatered:'2026-12-01', simDays:3,
     photos:[{ date:'2026-12-01', src:'foto' }], history:[{ date:'2026-12-01' }],
+    events:[{ date:'2026-12-28', type:'girar', text:'Girar maceta hecho' }], arrivedAt:'2026-11-01',
     tasks:{ abono:{ enabled:true, freq:30, lastDone:'2026-11-01', since:'2026-11-01', amount:'5', unit:'g' },
             girar:{ enabled:true, freq:7, lastDone:'2026-12-20', since:'2026-12-01', amount:'', unit:'' } } },
   { id:'p2', name:'Monstera artificial', artificial:true, dustFreq:14, lastDusted:'2026-12-01', lastWatered:'2026-12-01', simDays:0, tasks:{} },
@@ -362,7 +363,27 @@ assert.equal(L.taskDueIn(diaCero[0].tasks.abono, '2026-12-28'), 30, 'abono a cic
 assert.equal(L.taskDueIn(diaCero[0].tasks.girar, '2026-12-28'), 7, 'girar a ciclo completo');
 assert.equal(diaCero[0].tasks.abono.amount, '5', 'la cantidad se conserva');
 assert.equal(diaCero[0].photos.length, 1, 'las fotos se conservan');
-assert.equal(diaCero[0].history.length, 1, 'el historial se conserva');
+assert.equal(diaCero[0].history.length, 0, 'día cero borra el historial de riegos');
+assert.equal(diaCero[0].events.length, 0, 'día cero borra la línea de vida de cuidados');
+assert.equal(diaCero[0].photos[0].inLife, false, 'la foto se conserva pero sale de la línea de vida');
+assert.equal(diaCero[0].arrivedInLife, false, 'la llegada sale de la línea de vida');
 assert.equal(L.dueIn(diaCero[1], '2026-12-28'), 14, 'polvo a ciclo completo desde hoy');
 assert.equal(diaCero[2].lastWatered, '2026-11-01', 'las archivadas no se tocan');
 assert.equal(L.todayCare(diaCero.filter(p => !p.archived), '2026-12-28').total, 0, 'Para hoy queda vacío, nada hecho ni debido');
+
+/* v1.5.90: marcar/desmarcar el tic no duplica la línea de vida */
+const tic = { id:'t1', history:[], events:[] };
+L.addCareEvent(tic, 'girar', 'Girar maceta hecho', '2026-12-28');
+L.addCareEvent(tic, 'girar', 'Girar maceta hecho', '2026-12-28');
+assert.equal(tic.events.length, 1, 'marcar dos veces el mismo día deja una sola fila');
+L.removeCareEvent(tic, 'girar', '2026-12-28');
+assert.equal(tic.events.length, 0, 'desmarcar retira la fila de ese día');
+L.addCareEvent(tic, 'girar', 'Girar maceta hecho', '2026-12-28');
+assert.equal(tic.events.length, 1, 'volver a marcar deja una sola fila');
+const dup = { history:[{date:'2026-12-28'},{date:'2026-12-28'},{date:'2026-12-20'}],
+  events:[...Array(19)].map(() => ({ date:'2026-12-28', type:'girar', text:'Girar maceta hecho' }))
+    .concat([{ date:'2026-12-28', type:'nota', text:'Nota' }, { date:'2026-12-28', type:'nota', text:'Otra nota' }]) };
+L.dedupePlantHistory(dup);
+assert.equal(dup.history.length, 2, 'riegos duplicados del mismo día se limpian al cargar');
+assert.equal(dup.events.filter(e => e.type === 'girar').length, 1, '19 filas Girar maceta quedan en una');
+assert.equal(dup.events.filter(e => e.type === 'nota').length, 2, 'las notas no se tocan');

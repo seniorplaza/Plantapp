@@ -365,10 +365,47 @@
     const base = task.lastDone || task.since || todayISO;
     return Math.max(1, task.freq || 30) - Math.max(0, diffDays(base, todayISO));
   }
+  /* Línea de vida sin duplicados: un mismo cuidado de una planta solo
+     puede figurar una vez por día. Marcar/desmarcar el tic probando
+     añadía una fila «Girar maceta hecho» por cada marca porque deshacer
+     no retiraba el evento. addCareEvent no duplica, removeCareEvent
+     retira la fila al desmarcar y dedupePlantHistory limpia los
+     duplicados ya guardados (al cargar/importar). */
+  const CARE_EVENT_TYPES = Object.keys(TASK_TYPES).concat(['polvo']);
+  function isCareEvent(e) { return !!e && CARE_EVENT_TYPES.indexOf(e.type) >= 0; }
+  function dedupePlantHistory(plant) {
+    if (!plant) return plant;
+    const seenWater = {};
+    plant.history = (plant.history || []).filter(h => {
+      if (!h || !h.date || seenWater[h.date]) return false;
+      seenWater[h.date] = true; return true;
+    });
+    const seenCare = {};
+    plant.events = (plant.events || []).filter(e => {
+      if (!isCareEvent(e)) return true;
+      const key = e.type + '|' + e.date;
+      if (seenCare[key]) return false;
+      seenCare[key] = true; return true;
+    });
+    return plant;
+  }
+  function addCareEvent(plant, type, text, dateISO) {
+    plant.events = plant.events || [];
+    const exists = plant.events.some(e => e && e.type === type && e.date === dateISO);
+    if (!exists) plant.events.push({ date: dateISO, type, text: text || '' });
+    return plant;
+  }
+  function removeCareEvent(plant, type, dateISO) {
+    plant.events = (plant.events || []).filter(e => !(e && e.type === type && e.date === dateISO));
+    return plant;
+  }
   /* Poner las plantas actuales a día cero: hoy cuenta como último cuidado
      y cada ciclo (riego/polvo y cuidados programados) vuelve a contar
-     completo desde hoy. No se toca la colección: plantas, fotos,
-     cantidades, frecuencias e historial se conservan. Las archivadas
+     completo desde hoy. La línea de vida también queda a cero: se borra
+     el historial de cuidados (riegos y eventos) y las fotos/llegada ya
+     existentes dejan de figurar en ella (las fotos se conservan en el
+     diario). No se borra la colección: plantas, esquejes, fotos,
+     cantidades, frecuencias y ajustes se conservan. Las archivadas
      (jardín de recuerdos) no se tocan. Las tareas quedan sin «hecho hoy»
      (since = hoy, lastDone = null) para que nada aparezca hecho ni debido. */
   function resetPlantsDayZero(plants, todayISO) {
@@ -381,6 +418,10 @@
       plant.lastCareDate = todayISO;
       plant.lastCareWasDue = false;
       plant.simDays = 0;
+      plant.history = [];
+      plant.events = [];
+      (plant.photos || []).forEach(ph => { if (ph) ph.inLife = false; });
+      plant.arrivedInLife = false;
       const tasks = plant.tasks || {};
       Object.keys(tasks).forEach(k => {
         if (!tasks[k]) return;
@@ -616,7 +657,7 @@
     isArtificial, dustFreqOf, migrateArtificialFields, phaseLabel, lastCareDate,
     dustElapsed, dustDueIn, isDustDue, dustPercent, careDueText, speech,
     seasonOf, effectiveFreq, elapsed, phase, dueIn, dueDate, isDue, caredToday, wasDueBeforeCareToday, todayCare, thirst,
-    taskDueIn, dueTasks, applicableTaskTypes, resetPlantsDayZero, recommendedWaterMl, nextBirthday, flowerCountdown,
+    taskDueIn, dueTasks, applicableTaskTypes, resetPlantsDayZero, dedupePlantHistory, addCareEvent, removeCareEvent, recommendedWaterMl, nextBirthday, flowerCountdown,
     careDays, streak, stats, medals,
     CUTTING_SPECIES, CUTTING_PHASES, CUTTING_WATER_FREQ, isWaterCuttingSpecies,
     cuttingDays, cuttingSuggestedPhase, notificationSummaries, cuttingPhase, cuttingPhaseName,
