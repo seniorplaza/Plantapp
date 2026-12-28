@@ -1114,13 +1114,16 @@ body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   .logro-celebra h2,.logro-celebra-desc,.logro-celebra-btn{animation:none}
 }
 
-/* v1.5.92: fila jardín de recuerdos/Borrar (y esquejes Fallido/Borrar).
-   Causa del fallo: .btn lleva white-space:nowrap, así que el texto largo
-   no partía línea, desbordaba su mitad y el corazón quedaba fuera.
-   Ahora ambos botones reparten el ancho a partes iguales, mismo alto,
-   texto centrado que parte en dos líneas al mismo tamaño que Borrar. */
-.archive-actions{grid-template-columns:1fr 1fr;align-items:stretch}
+/* v1.5.93: fila jardín de recuerdos/Borrar (y esquejes Fallido/Borrar).
+   David: NO a la mitad. El botón del jardín más ancho para que corazón
+   y texto entren en una misma línea, y Borrar más estrecho, justo para
+   su texto. Medido con Quicksand 700 a 15px: «Al jardín de recuerdos»
+   159.8px, «Borrar» 48.1px. A 390px (útil 350, gap 16): Borrar
+   48+40 padding=88px, jardín 246px; su contenido pide
+   160+17 icono+8 gap+24 padding=209px, sobran 37px. Mismo alto,
+   textos al mismo tamaño, sin partir línea. */
+.archive-actions{grid-template-columns:minmax(0,1fr) auto;align-items:stretch}
 .archive-actions .btn{width:100%;min-width:0;height:100%;min-height:56px;
-  white-space:normal;text-align:center;line-height:1.25;
-  padding:12px 14px;overflow-wrap:break-word}
+  white-space:nowrap;text-align:center;line-height:1.25;padding:12px}
+.archive-actions .btn.danger{padding:12px 20px}
 .archive-actions .btn .micon{flex:0 0 auto}
