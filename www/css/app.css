@@ -172,17 +172,13 @@ main{max-width:760px;margin:0 auto;padding:18px 16px 8px}
    919x2048: P 1.342u de alto y SP 0.867u, como en v1.5.67. */
 #splash{--u:min(7.324vh,16.32vw);position:fixed;inset:0;z-index:100;background:#221616;display:grid;place-items:center;opacity:1;transition:opacity .4s ease}
 #splash.splash-hide{opacity:0;pointer-events:none}
-.splash-p{height:calc(var(--u)*1.342);width:auto;overflow:visible;opacity:0;transform:translateY(calc(var(--u)*-0.53))}
-#splash .splash-sp{position:absolute;left:50%;bottom:calc(var(--u)*1.53 + env(safe-area-inset-bottom));transform:translateX(-50%);height:calc(var(--u)*0.867);width:auto;opacity:0}
+.splash-p{height:calc(var(--u)*1.342);width:auto;overflow:visible;opacity:0;}
 #splash.splash-play .splash-p{animation:splash-fade-in .9s ease both}
-#splash.splash-play .splash-sp{animation:splash-fade-in .9s ease 1.2s both}
 @keyframes splash-fade-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion: reduce){
   #splash{transition-duration:.2s}
-  #splash.splash-play .splash-p,#splash.splash-play .splash-sp{animation:none}
-  #splash .splash-p{opacity:1}
-  #splash .splash-sp{opacity:1}
-}
+  #splash.splash-play .splash-p,  #splash .splash-p{opacity:1}
+  }
 
 /* Iconos Google Material monocromos */
 .micon{width:1.15em;height:1.15em;vertical-align:-0.22em;flex:0 0 auto}
@@ -1003,3 +999,7 @@ html,body,*{touch-action:pan-y}
 .dragging,.diary img.zoomable,img.zoomable{touch-action:none}
 .bottom-nav{position:fixed!important;left:14px!important;right:14px!important;transform:none!important;max-width:calc(100vw - 28px)}
 .modal,.app-dialog{overflow-x:hidden}
+
+/* v1.5.70: banner textos centrados, carga solo P sin SP */
+.hero-inner{text-align:center}
+.hero h1.brand-title{justify-content:center}
