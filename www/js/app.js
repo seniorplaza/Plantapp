@@ -727,10 +727,8 @@ function hoyHTML() {
   }
   const aq = aquariumDue();
   if (aq) {
-    const anyReal = alive().some(x => !L.isArtificial(x));
-    h += '<section class="card"><h2>' + turtleIcon() + ' Agua del acuario</h2><p class="muted small">Toca cambiar el agua de Dyralia y Zayd.' +
-      (anyReal ? ' Esa agua, sin cloro y con nutrientes, les encanta a monstera, poto y alocasia: úsala para regarlas hoy.' : '') + '</p>' +
-      '<button class="btn secondary" data-aquarium>Cambio hecho</button></section>';
+    h += '<section class="card"><h2>' + turtleIcon() + ' Agua del acuario</h2><p class="muted small">Toca cambiar el agua de Dyralia y Zayd. Aprovechala y riega tus plantas ahora.</p>' +
+      '<button class="btn secondary hold-btn" data-aquarium><span class="hold-fill"></span><span class="hold-label">Cambiar agua</span></button></section>';
   }
   h += proximosCuidadosHTML();
   return h;
@@ -2683,11 +2681,15 @@ function bind(app) {
   const rondaBtn = $('[data-ronda]', app);
   if (rondaBtn) rondaBtn.onclick = openRonda;
   const aq = $('[data-aquarium]', app);
-  if (aq) aq.onclick = () => {
+  if (aq) bindHold(aq, () => {
+    const prev = state.settings.aquariumLastChange;
     state.settings.aquariumLastChange = todayISO();
     saveState(); render(true);
-    toast(alive().some(x => !L.isArtificial(x)) ? 'Agua del acuario cambiada. A regar con ella.' : 'Agua del acuario cambiada.');
-  };
+    toast('Agua del acuario cambiada.', () => {
+      if (prev) state.settings.aquariumLastChange = prev; else delete state.settings.aquariumLastChange;
+      saveState(); render(true);
+    });
+  }, 'Cambiando el agua…');
   /* Plantas: buscar/filtrar/identificar */
   const filtersToggle = $('[data-filters-toggle]', app);
   if (filtersToggle) filtersToggle.onclick = () => {
