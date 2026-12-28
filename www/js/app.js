@@ -2847,7 +2847,7 @@ function bind(app) {
     state.settings.appIcon = id;
     saveState(); render(true);
     await applyAppIcon(id);
-    toast('Icono cambiado', async () => {
+    toast('Icono cambiado.', async () => {
       state.settings.appIcon = prev;
       saveState(); render(true);
       await applyAppIcon(prev);
