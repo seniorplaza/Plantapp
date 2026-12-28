@@ -1052,3 +1052,6 @@ body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .task.task-corner .done-tic{border-radius:18px 0 18px 0}
 /* tags Tortuguera mismo tamano que tags plantas (pill base) */
 .tortuguera-card .pill{font-size:12px;padding:5px 11px;letter-spacing:.04em}
+
+.task .check-box{width:52px;min-height:52px;padding:0;border-radius:16px;flex:none;background:#fff;border:2px solid var(--line)}
+.task .check-box.done-tic{background:var(--beige,#f3ead8)}

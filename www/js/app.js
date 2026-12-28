@@ -744,18 +744,16 @@ function hoyHTML() {
     h += taskList.map(x => {
       const tt = L.TASK_TYPES[x.type];
       return '<article class="task"><div class="task-icon">' + icon(tt.icon) + '</div>' +
-        '<div class="task-info"><h3>' + tt.name + ' · ' + esc(x.plant.name) + '</h3>' +
-        '<p>' + esc(x.plant.location || '') + ' · cada ' + x.plant.tasks[x.type].freq + ' días</p></div>' +
-        '<button class="btn secondary" data-task-done="' + x.plant.id + ':' + x.type + '">Hecho</button></article>';
+        '<div class="task-info"><h3 class="one-line">' + tt.name + ' · ' + esc(x.plant.name) + '</h3></div>' +
+        '<button class="btn secondary check-box" data-task-done="' + x.plant.id + ':' + x.type + '" aria-label="Marcar hecho"></button></article>';
     }).join('');
   }
   if (doneTaskList.length) {
     h += doneTaskList.map(x => {
       const tt = L.TASK_TYPES[x.type];
       return '<article class="task task-done"><div class="task-icon">' + icon(tt.icon) + '</div>' +
-        '<div class="task-info"><h3>' + tt.name + ' · ' + esc(x.plant.name) + '</h3>' +
-        '<p>Hecho hoy</p></div>' +
-        '<button class="btn secondary done-tic" data-task-undo="' + x.plant.id + ':' + x.type + '" aria-label="Deshacer">' + icon('task_alt') + '</button></article>';
+        '<div class="task-info"><h3 class="one-line">' + tt.name + ' · ' + esc(x.plant.name) + '</h3></div>' +
+        '<button class="btn secondary check-box done-tic" data-task-undo="' + x.plant.id + ':' + x.type + '" aria-label="Deshacer">' + icon('task_alt') + '</button></article>';
     }).join('');
   }
   if (aq || aqDone) {
