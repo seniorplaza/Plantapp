@@ -1113,3 +1113,14 @@ body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   .logro-celebra-back,.logro-celebra-kicker,.logro-celebra-symbol,.logro-celebra-symbol:after,
   .logro-celebra h2,.logro-celebra-desc,.logro-celebra-btn{animation:none}
 }
+
+/* v1.5.92: fila jardín de recuerdos/Borrar (y esquejes Fallido/Borrar).
+   Causa del fallo: .btn lleva white-space:nowrap, así que el texto largo
+   no partía línea, desbordaba su mitad y el corazón quedaba fuera.
+   Ahora ambos botones reparten el ancho a partes iguales, mismo alto,
+   texto centrado que parte en dos líneas al mismo tamaño que Borrar. */
+.archive-actions{grid-template-columns:1fr 1fr;align-items:stretch}
+.archive-actions .btn{width:100%;min-width:0;height:100%;min-height:56px;
+  white-space:normal;text-align:center;line-height:1.25;
+  padding:12px 14px;overflow-wrap:break-word}
+.archive-actions .btn .micon{flex:0 0 auto}
