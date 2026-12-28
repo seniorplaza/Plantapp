@@ -1450,6 +1450,33 @@ function completeTask(plantId, type) {
 }
 
 /* ---------- Modales ---------- */
+/* v1.5.80: con cualquier menu/dialogo/hoja abierto, la pantalla de
+   detras queda bloqueada (sin excepcion) y solo hace scroll el menu.
+   Se vigilan modalRoot y dialogRoot, asi tambien cubre la foto a
+   pantalla completa y cierres directos por innerHTML. Al cerrar el
+   ultimo, se restaura la posicion exacta de scroll. */
+let scrollLockY = null;
+function syncScrollLock() {
+  const open = ['modalRoot', 'dialogRoot'].some(id => {
+    const r = document.getElementById(id);
+    return r && r.innerHTML.trim();
+  });
+  if (open && scrollLockY === null) {
+    scrollLockY = window.scrollY || 0;
+    document.body.style.top = (-scrollLockY) + 'px';
+    document.body.classList.add('scroll-locked');
+  } else if (!open && scrollLockY !== null) {
+    const y = scrollLockY;
+    scrollLockY = null;
+    document.body.classList.remove('scroll-locked');
+    document.body.style.top = '';
+    window.scrollTo(0, y);
+  }
+}
+['modalRoot', 'dialogRoot'].forEach(id => {
+  const r = document.getElementById(id);
+  if (r && window.MutationObserver) new MutationObserver(syncScrollLock).observe(r, { childList: true });
+});
 function openModal(html) {
   const root = $('#modalRoot');
   root.innerHTML = '<div class="modal-back"><div class="modal" role="dialog" aria-modal="true">' + html + '</div></div>';
@@ -1457,7 +1484,7 @@ function openModal(html) {
   $('.modal-back', root).addEventListener('click', e => { if (e.target.classList.contains('modal-back')) closeModal(); });
   return root;
 }
-function closeModal() { stopLiveIdentify(); $('#modalRoot').innerHTML = ''; }
+function closeModal() { stopLiveIdentify(); $('#modalRoot').innerHTML = ''; syncScrollLock(); }
 /* ---------- Diálogos propios (nada de menús nativos) ---------- */
 let dialogSettle = null;
 let dialogCancelValue = null;
@@ -1733,7 +1760,7 @@ function openForm(plant, preset) {
     const freq = Math.min(90, Math.max(1, parseInt($('#f-freq').value, 10) || L.speciesInfo(draft.species).freq));
     const fields = {
       name, species: draft.species,
-      speciesLabel: isNew ? '' : ($('#f-species-label-input').value.trim() || L.speciesInfo(draft.species).name),
+      speciesLabel: isNew ? '' : ($('#f-species-label-input', root).value.trim() || L.speciesInfo(draft.species).name), /* texto libre tal cual, sin validar contra catalogo (Orquidea a secas vale) */
       location: $('#f-location').value.trim(), freq,
       water: $('#f-water').value.trim(), potSize: $('#f-pot').value,
       photo: draft.photo || null,

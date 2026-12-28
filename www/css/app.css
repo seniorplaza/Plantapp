@@ -1029,3 +1029,8 @@ html,body,*{touch-action:pan-y}
 #toast.has-undo{display:flex;align-items:center;gap:12px}
 #toast .toast-msg{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #toast .toast-undo{flex:0 0 auto;white-space:nowrap}
+
+/* v1.5.80: scroll bloqueado detras de menus/dialogos/hojas */
+body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+.modal-back,.dialog-back{overscroll-behavior:contain}
+.modal,.app-dialog{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
