@@ -1070,3 +1070,5 @@ body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .reset-btn .micon{width:22px;height:22px;vertical-align:-5px}
 .day-zero-btn{background:linear-gradient(135deg,#7d9a45,#3d4f1f);color:#fff}
 .day-zero-btn .micon{width:22px;height:22px;vertical-align:-5px}
+/* mantener pulsado en los reseteos: relleno claro visible sobre oliva y rojo */
+.day-zero-btn .hold-fill,.reset-btn .hold-fill{background:linear-gradient(90deg,rgba(255,255,255,.34),rgba(255,255,255,.62));box-shadow:inset -3px 0 0 rgba(255,255,255,.95);opacity:1}

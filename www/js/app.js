@@ -1157,11 +1157,11 @@ function ajustesHTML() {
     '<div class="row wrap"><button class="btn secondary" data-notif-test>Probar notificación</button></div></section>';
   h += '<section class="card"><h2>' + icon('eco') + ' Poner plantas a día cero</h2>' +
     '<p class="muted small">Tus plantas se quedan como están, con sus fotos y ajustes. ' +
-    'Se reinician los contadores, la línea de vida queda vacía y los logros vuelven a cero, sin ninguno conseguido: hoy pasa a ser el día cero y el riego, el polvo y los cuidados programados vuelven a contar su ciclo completo desde hoy, sin atrasos ni historial anterior.</p>' +
-    '<button type="button" class="btn block day-zero-btn" data-day-zero>' + icon('eco') + ' Poner plantas a día cero</button></section>';
+    'Se reinician los contadores, la línea de vida queda vacía y los logros vuelven a cero, sin ninguno conseguido: hoy pasa a ser el día cero y el riego, el polvo y los cuidados programados vuelven a contar su ciclo completo desde hoy, sin atrasos ni historial anterior. Mantén pulsado el botón hasta completar.</p>' +
+    '<button type="button" class="btn block hold-btn day-zero-btn" data-day-zero><span class="hold-fill"></span><span class="hold-label">' + icon('eco') + ' Poner plantas a día cero</span></button></section>';
   h += '<section class="card reset-card"><h2>' + icon('warning') + ' Resetear todo a cero</h2>' +
-    '<p class="muted small">Deja Plantapp como recién instalada: sin plantas, esquejes, historial, logros ni datos de la Tortuguera.</p>' +
-    '<button type="button" class="btn block reset-btn" data-reset-all>' + icon('warning') + ' Resetear todo a cero</button></section>';
+    '<p class="muted small">Deja Plantapp como recién instalada: sin plantas, esquejes, historial, logros ni datos de la Tortuguera. Mantén pulsado el botón hasta completar.</p>' +
+    '<button type="button" class="btn block hold-btn reset-btn" data-reset-all><span class="hold-fill"></span><span class="hold-label">' + icon('warning') + ' Resetear todo a cero</span></button></section>';
   return h;
 }
 async function applyAppIcon(id) {
@@ -2740,7 +2740,7 @@ function bind(app) {
     };
   });
   const dayZero = $('[data-day-zero]', app);
-  if (dayZero) dayZero.onclick = async () => {
+  if (dayZero) bindHold(dayZero, async () => {
     const ok = await appConfirm('Poner plantas a día cero',
       'Tus plantas, esquejes, fotos, ajustes, la clave de Pl@ntNet, las cantidades y la Tortuguera se conservan. Se reinician los contadores de cuidados, se borra el historial y los logros vuelven a cero: la línea de vida de tus plantas quedará vacía y ningún logro aparecerá conseguido. Hoy será el día cero y el riego, el polvo y los cuidados programados volverán a contar su ciclo completo desde hoy, sin que nada toque hoy por atraso.',
       'Poner a día cero', 'eco');
@@ -2749,9 +2749,9 @@ function bind(app) {
     state.settings.logrosBase = L.achievementsBaseline(state.plants, todayISO(), state.cuttings);
     saveState(); updateWidget(); rescheduleNotifications(false); render(true);
     toast('Plantas a día cero. Hoy empieza el ciclo.');
-  };
+  }, 'Mantén pulsado…');
   const resetAll = $('[data-reset-all]', app);
-  if (resetAll) resetAll.onclick = async () => {
+  if (resetAll) bindHold(resetAll, async () => {
     const ok = await appConfirm('Resetear todo a cero',
       'Se borrarán todas tus plantas y esquejes, su historial y fotos, los logros, los datos de la Tortuguera, la clave de Pl@ntNet y los ajustes de datos. Plantapp quedará como recién instalada, sin plantas. Esto no se puede deshacer: si quieres conservarlos, exporta antes una copia de seguridad.',
       'Resetear todo', 'warning');
@@ -2767,7 +2767,7 @@ function bind(app) {
     navHistory = [{ view: 'hoy', detailId: null, cuttingId: null }];
     saveState(); updateWidget(); rescheduleNotifications(false); render();
     toast('Plantapp reseteada a cero.');
-  };
+  }, 'Mantén pulsado…');
   const back = $('[data-back]', app);
   if (back) back.onclick = () => { if (!goBack()) navigate(view, null); };
   const edit = $('[data-edit]', app);
