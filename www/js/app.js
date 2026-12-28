@@ -679,14 +679,20 @@ function hoyHTML() {
   const taskList = [];
   plants.forEach(p => L.dueTasks(p, t).forEach(dt => taskList.push({ plant: p, type: dt.type })));
   const aq = aquariumDue();
+  const aqDone = state.settings.aquariumLastChange === t;
+  const doneTaskList = [];
+  plants.forEach(p => Object.keys(p.tasks || {}).forEach(k => {
+    if (p.tasks[k] && p.tasks[k].enabled && p.tasks[k].lastDone === t) doneTaskList.push({ plant: p, type: k });
+  }));
   const pendingCount = due.length + taskList.length + (aq ? 1 : 0);
-  const total = pendingCount + doneToday;
-  const pct = total === 0 ? 100 : Math.round(doneToday / total * 100);
+  const doneCount = doneToday + doneTaskList.length + (aqDone ? 1 : 0);
+  const total = pendingCount + doneCount;
+  const pct = total === 0 ? 100 : Math.round(doneCount / total * 100);
   const season = L.seasonOf(t);
   let h = '<section class="card cuidados-card"><div class="spread"><div><h2>Cuidados de hoy</h2>' +
     '<p class="muted hoy-resumen" style="margin:5px 0 0">' +
     (total === 0 ? 'Nada pendiente hoy. Tus plantas, felices.' :
-      doneToday + ' de ' + total + (total === 1 ? ' cuidado hecho' : ' cuidados hechos') +
+      doneCount + ' de ' + total + (total === 1 ? ' cuidado hecho' : ' cuidados hechos') +
       (pendingCount ? '. Te queda poquito.' : '. Todo hecho por hoy.')) +
     '</p>' + (plants.some(x => !L.isArtificial(x))
       ? '<p class="muted small hoy-temporada" style="margin:4px 0 0">' + season.name + ': ' +
@@ -697,23 +703,27 @@ function hoyHTML() {
     (due.length ? '<button class="btn block" data-ronda style="margin-top:14px">' + icon('play_arrow') + ' Ronda guiada por estancias (' + due.length + ')</button>' : '') +
     '</section>';
   h += '<div class="section-head"><h2 class="section-title">Para hoy</h2><span>mantén pulsado para confirmar</span></div>';
-  /* Para hoy: solo pendientes. Lo ya regado/limpiado no aparece como hecho,
-     aunque se hiciera desde Plantas o desde la ficha. */
-  const tasks = due;
-  if (!tasks.length && !taskList.length && !aq) {
+  /* Para hoy: pendientes y hechos de hoy. Las tarjetas no desaparecen:
+     al completar quedan atenuadas con el tic cuadrado; tocarlo deshace.
+     Si no toca nada ni se ha hecho nada, vacio (Todo hecho por hoy). */
+  const donePlants = todayCare.doneDue;
+  const allPlants = due.map(p => ({ p, done: false })).concat(donePlants.map(p => ({ p, done: true })));
+  if (!allPlants.length && !taskList.length && !doneTaskList.length && !aq && !aqDone) {
     h += '<div class="card done-today-card">' + emptyState('check_circle','Todo hecho por hoy','Ninguna planta necesita cuidados hoy.') + '</div>';
   } else {
-    h += tasks.map((p, taskIdx) => {
+    h += allPlants.map((x, taskIdx) => {
+      const p = x.p, done = x.done;
       const ph = L.phase(p, t);
       const art = L.isArtificial(p);
-      const leafV = taskIdx % 6; /* distintas en la lista visible, sin repetir 1ª/3ª */
-      return '<article class="task task-corner leaves-v' + leafV + '" data-task="' + p.id + '">' +
+      const leafV = taskIdx % 6;
+      return '<article class="task task-corner leaves-v' + leafV + (done ? ' task-done' : '') + '" data-task="' + p.id + '">' +
         '<div class="thumb thumb-open" data-open="' + p.id + '" role="button" tabindex="0" aria-label="Abrir ficha de ' + esc(p.name) + '">' + plantImg(p, ph) + '</div>' +
         '<div class="task-info"><div class="tags-row"><span class="pill ' + ph + '">' + phaseLabel(p, ph) + '</span>' + waterTag(p) +
         (art ? '' : '<button type="button" class="water-info-btn" data-water-info="' + L.recommendedWaterMl(p) + '" aria-label="Qué son ' + L.recommendedWaterMl(p) + ' mililitros">' + icon('info') + '</button>') + '</div>' +
         '<h3 class="one-line" style="margin-top:7px">' + esc(p.name) + '</h3>' +
-        '<p>' + [esc(p.location || ''), dueText(p)].filter(Boolean).join(' · ') + '</p>' + thirstBar(p) + '</div>' +
-        (art ? '<button class="btn hold-btn corner-btn" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Limpiar</span></button>'
+        '<p>' + [esc(p.location || ''), done ? 'Hecho hoy' : dueText(p)].filter(Boolean).join(' · ') + '</p>' + thirstBar(p) + '</div>' +
+        (done ? '<button class="btn corner-btn done-tic" data-undo-care="' + p.id + '" aria-label="Deshacer cuidado de ' + esc(p.name) + '">' + icon('task_alt') + '</button>'
+          : art ? '<button class="btn hold-btn corner-btn" data-dust="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Limpiar</span></button>'
           : '<button class="btn hold-btn corner-btn" data-water="' + p.id + '"><span class="hold-fill"></span><span class="hold-label">Regar</span></button>') +
         '</article>';
     }).join('');
@@ -729,14 +739,24 @@ function hoyHTML() {
         '<button class="btn secondary" data-task-done="' + x.plant.id + ':' + x.type + '">Hecho</button></article>';
     }).join('');
   }
-  if (aq) {
-    h += '<article class="task task-corner leaves-v2 tortuguera-card">' +
+  if (doneTaskList.length) {
+    h += doneTaskList.map(x => {
+      const tt = L.TASK_TYPES[x.type];
+      return '<article class="task task-done"><div class="task-icon">' + icon(tt.icon) + '</div>' +
+        '<div class="task-info"><h3>' + tt.name + ' · ' + esc(x.plant.name) + '</h3>' +
+        '<p>Hecho hoy</p></div>' +
+        '<button class="btn secondary done-tic" data-task-undo="' + x.plant.id + ':' + x.type + '" aria-label="Deshacer">' + icon('task_alt') + '</button></article>';
+    }).join('');
+  }
+  if (aq || aqDone) {
+    h += '<article class="task task-corner leaves-v2 tortuguera-card' + (aqDone ? ' task-done' : '') + '">' +
       '<div class="thumb tortuguera-thumb">' + turtleIcon() + '</div>' +
       '<div class="task-info"><div class="tags-row"><span class="pill decaida">AGUA SUCIA</span>' +
       '<span class="pill sana">Dyralia y Zayd</span></div>' +
       '<h3 style="margin-top:7px">Tortuguera</h3>' +
-      '<p>Aprovecha y riega tus plantas ahora</p></div>' +
-      '<button class="btn hold-btn corner-btn" data-aquarium><span class="hold-fill"></span><span class="hold-label">Cambiar</span></button></article>';
+      '<p>' + (aqDone ? 'Hecho hoy' : 'Aprovecha y riega tus plantas ahora') + '</p></div>' +
+      (aqDone ? '<button class="btn corner-btn done-tic" data-aquarium-undo aria-label="Deshacer cambio de agua">' + icon('task_alt') + '</button>'
+        : '<button class="btn hold-btn corner-btn" data-aquarium><span class="hold-fill"></span><span class="hold-label">Cambiar</span></button>') + '</article>';
   }
   h += proximosCuidadosHTML();
   return h;
@@ -1079,6 +1099,12 @@ function jardinHTML() {
       'Clave guardada en este móvil: ' + L.cleanPlantnetKey(state.settings.plantnetKey).length +
       ' caracteres, termina en …' + esc(L.cleanPlantnetKey(state.settings.plantnetKey).slice(-4)) + '.' :
       'Sin clave, identificar por foto usa solo el comparador visual.') + '</p></section>';
+  h += '<section class="card"><h2>' + turtleIcon() + ' Tortuguera</h2>' +
+    '<p class="muted small">Dyralia y Zayd. Marca cada cuántos días toca cambiar el agua.</p>' +
+    '<div class="field"><label for="aquarium-freq">Cambiar el agua cada (días)</label>' +
+    '<div class="row"><input id="aquarium-freq" type="number" min="1" max="365" inputmode="numeric" value="' + (state.settings.aquariumFreq || 7) + '" style="flex:1">' +
+    '<button class="btn secondary" data-aquarium-freq-save>Guardar</button></div></div>' +
+    '<p class="muted small">' + (state.settings.aquariumLastChange ? 'Último cambio: ' + fmtShort(state.settings.aquariumLastChange) + '.' : 'Aún sin registrar un cambio.') + '</p></section>';
   h += '<section class="card"><h2>' + icon('notifications') + ' Notificaciones</h2>' +
     '<p class="muted small">Plantapp te avisa a las 9:00 de los cuidados del día. ' +
     'Puedes comprobar ahora mismo que llegan bien.</p>' +
@@ -1314,31 +1340,10 @@ function updateHoyProgress() {
    wateringBusy se mantiene durante la salida para que un mantener
    pulsado en otra tarjeta no empiece a medias; Deshacer la cancela. */
 function finishCare(task, p, msg) {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!task || view !== 'hoy' || detailId || reduced || !task.isConnected) {
-    wateringBusy = false; render(true); toast(msg, () => undoCare(p.id)); return;
-  }
+  /* La tarjeta se queda en Hoy atenuada con el tic; no desaparece. */
+  wateringBusy = false;
+  render(true);
   toast(msg, () => undoCare(p.id));
-  updateHoyProgress();
-  task.classList.add('task-exit');
-  task.style.height = task.offsetHeight + 'px';
-  void task.offsetHeight; /* fija la altura inicial antes de animar */
-  requestAnimationFrame(() => {
-    task.style.opacity = '0';
-    task.style.transform = 'scale(.965) translateY(8px)';
-    task.style.height = '0px';
-    task.style.marginBottom = '0px';
-    task.style.paddingTop = '0px';
-    task.style.paddingBottom = '0px';
-    task.style.borderWidth = '0px';
-  });
-  taskExitTimer = setTimeout(() => {
-    taskExitTimer = null;
-    wateringBusy = false;
-    /* Si David cambió de pestaña o abrió una ficha durante la salida,
-       no se repinta encima: el estado ya está guardado. */
-    if (view === 'hoy' && !detailId && task.isConnected) render(true);
-  }, 660);
 }
 function waterPlant(id, btn, after) {
   if (wateringBusy) return;
@@ -1451,6 +1456,7 @@ function undoCare(id) {
 }
 function completeTask(plantId, type) {
   const p = byId(plantId); if (!p || L.isArtificial(p) || !p.tasks[type]) return;
+  p.tasks[type].prevLastDone = p.tasks[type].lastDone || null;
   p.tasks[type].lastDone = todayISO();
   addEvent(p, type, L.TASK_TYPES[type].name + ' hecho');
   saveState(); rescheduleNotifications(true); render(true);
@@ -2715,9 +2721,32 @@ function bind(app) {
   });
   const rondaBtn = $('[data-ronda]', app);
   if (rondaBtn) rondaBtn.onclick = openRonda;
+  $$('[data-undo-care]', app).forEach(el => el.onclick = () => undoCare(el.dataset.undoCare));
+  $$('[data-task-undo]', app).forEach(el => el.onclick = () => {
+    const parts = el.dataset.taskUndo.split(':'); const p = byId(parts[0]);
+    if (!p || !p.tasks[parts[1]]) return;
+    p.tasks[parts[1]].lastDone = p.tasks[parts[1]].prevLastDone || null;
+    p.tasks[parts[1]].prevLastDone = null;
+    saveState(); rescheduleNotifications(true); render(true);
+  });
+  const aqUndo = $('[data-aquarium-undo]', app);
+  if (aqUndo) aqUndo.onclick = () => {
+    const prev = state.settings.aquariumPrevChange;
+    if (prev) state.settings.aquariumLastChange = prev; else delete state.settings.aquariumLastChange;
+    saveState(); render(true);
+  };
+  const aqFreqSave = $('[data-aquarium-freq-save]', app);
+  if (aqFreqSave) aqFreqSave.onclick = () => {
+    const input = $('#aquarium-freq', app);
+    const v = Math.max(1, Math.min(365, parseInt(input && input.value, 10) || 7));
+    state.settings.aquariumFreq = v;
+    saveState(); rescheduleNotifications(true); render(true);
+    toast('Tortuguera: cambiar el agua cada ' + v + (v === 1 ? ' día.' : ' días.'));
+  };
   const aq = $('[data-aquarium]', app);
   if (aq) bindHold(aq, () => {
     const prev = state.settings.aquariumLastChange;
+    state.settings.aquariumPrevChange = prev || null;
     state.settings.aquariumLastChange = todayISO();
     saveState(); render(true);
     toast('Agua del acuario cambiada.', () => {

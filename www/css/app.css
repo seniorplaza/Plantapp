@@ -1044,3 +1044,11 @@ body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .tortuguera-card .tags-row{flex-wrap:nowrap;gap:6px}
 .tortuguera-card .pill{white-space:nowrap;font-size:11px;padding:5px 9px;letter-spacing:.02em}
 .tortuguera-card .task-info p{padding-right:102px}
+
+/* v1.5.81: tarjetas de Hoy hechas se quedan atenuadas con tic cuadrado */
+.task.task-done{opacity:.62}
+.task .done-tic{display:grid;place-items:center;padding:0;width:52px;min-height:52px;border-radius:16px}
+.task .done-tic .micon{width:28px;height:28px}
+.task.task-corner .done-tic{border-radius:18px 0 18px 0}
+/* tags Tortuguera mismo tamano que tags plantas (pill base) */
+.tortuguera-card .pill{font-size:12px;padding:5px 11px;letter-spacing:.04em}
