@@ -697,7 +697,8 @@ function hoyHTML() {
   /* Para hoy: solo pendientes. Lo ya regado/limpiado no aparece como hecho,
      aunque se hiciera desde Plantas o desde la ficha. */
   const tasks = due;
-  if (!tasks.length) {
+  const aq = aquariumDue();
+  if (!tasks.length && !taskList.length && !aq) {
     h += '<div class="card done-today-card">' + emptyState('check_circle','Todo hecho por hoy','Ninguna planta necesita cuidados hoy.') + '</div>';
   } else {
     h += tasks.map((p, taskIdx) => {
@@ -715,8 +716,9 @@ function hoyHTML() {
         '</article>';
     }).join('');
   }
+  /* v1.5.80: otros cuidados (girar maceta, abono...) y agua del acuario
+     dentro de Para hoy, sin seccion aparte fuera */
   if (taskList.length) {
-    h += '<div class="section-head"><h2 class="section-title">Otros cuidados</h2><span>abono y demás</span></div>';
     h += taskList.map(x => {
       const tt = L.TASK_TYPES[x.type];
       return '<article class="task"><div class="task-icon">' + icon(tt.icon) + '</div>' +
@@ -725,7 +727,6 @@ function hoyHTML() {
         '<button class="btn secondary" data-task-done="' + x.plant.id + ':' + x.type + '">Hecho</button></article>';
     }).join('');
   }
-  const aq = aquariumDue();
   if (aq) {
     h += '<section class="card"><h2>' + turtleIcon() + ' Agua del acuario</h2><p class="muted small">Toca cambiar el agua de Dyralia y Zayd. Aprovechala y riega tus plantas ahora.</p>' +
       '<button class="btn secondary hold-btn" data-aquarium><span class="hold-fill"></span><span class="hold-label">Cambiar agua</span></button></section>';
