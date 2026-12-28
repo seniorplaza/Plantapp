@@ -555,6 +555,49 @@
     });
     return MEDALS.map(m => ({ id: m.id, name: m.name, icon: m.icon, desc: m.desc, earned: !!m.test(s) }));
   }
+  /* Celebración de logro ganado: se vigila el paso de no conseguido a
+     conseguido. El vigilante nace con los ya conseguidos al abrir (esos
+     no celebran), cada comprobación actualiza lo conocido (deshacer un
+     cuidado lo retira sin celebrar) y solo devuelve los nuevos. Con
+     celebrate=false (importar copia, día cero, reset total) se pone al
+     día en silencio; si luego se vuelve a ganar, sí celebra. */
+  function achievementTracker(initialMedals) {
+    let known = new Set((initialMedals || []).filter(m => m.earned).map(m => m.id));
+    return {
+      check(currentMedals, celebrate) {
+        const current = currentMedals || [];
+        const newly = celebrate === false ? []
+          : current.filter(m => m.earned && !known.has(m.id));
+        known = new Set(current.filter(m => m.earned).map(m => m.id));
+        return newly;
+      },
+      reset(currentMedals) {
+        known = new Set((currentMedals || []).filter(m => m.earned).map(m => m.id));
+      },
+      knownIds() { return [...known]; }
+    };
+  }
+  /* Cola de celebraciones: si una acción gana varios logros, salen uno
+     tras otro; el mismo logro no se encola dos veces mientras espera o
+     se está mostrando. */
+  function achievementQueue() {
+    let pending = [], current = null;
+    return {
+      enqueue(medalsToShow) {
+        (medalsToShow || []).forEach(m => {
+          if (!m || !m.id) return;
+          if (current && current.id === m.id) return;
+          if (pending.some(x => x.id === m.id)) return;
+          pending.push(m);
+        });
+        return pending.length;
+      },
+      current() { return current; },
+      next() { current = pending.shift() || null; return current; },
+      clear() { pending = []; current = null; },
+      pendingIds() { return pending.map(m => m.id); }
+    };
+  }
 
   /* Guardería de esquejes: solo especies que enraízan en agua (19).
      Fases: sin raíz -> raíz pequeña -> listo para trasplantar. La fase
@@ -672,7 +715,7 @@
     dustElapsed, dustDueIn, isDustDue, dustPercent, careDueText, speech,
     seasonOf, effectiveFreq, elapsed, phase, dueIn, dueDate, isDue, caredToday, wasDueBeforeCareToday, todayCare, thirst,
     taskDueIn, dueTasks, applicableTaskTypes, resetPlantsDayZero, dedupePlantHistory, addCareEvent, removeCareEvent, recommendedWaterMl, nextBirthday, flowerCountdown,
-    careDays, streak, stats, medals, achievementsBaseline,
+    careDays, streak, stats, medals, achievementsBaseline, achievementTracker, achievementQueue,
     CUTTING_SPECIES, CUTTING_PHASES, CUTTING_WATER_FREQ, isWaterCuttingSpecies,
     cuttingDays, cuttingSuggestedPhase, notificationSummaries, cuttingPhase, cuttingPhaseName,
     cuttingNextPhase, cuttingProgress, cuttingWaterDueIn, cuttingImageKey

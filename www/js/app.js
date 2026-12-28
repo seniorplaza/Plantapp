@@ -213,6 +213,13 @@ async function checkPhotoSpace() {
   } catch (err) { /* sin estimación */ }
 }
 
+/* Celebración de logros (v1.5.91): vigilante + cola, ver logic.js.
+   logrosReady evita celebrar durante la carga inicial; logrosSilencio
+   cubre importar copia, día cero y reset total. */
+let logrosReady = false;
+let logrosSilencio = 0;
+let logroTracker = null;
+const logroQueue = L.achievementQueue();
 function loadState() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
@@ -237,8 +244,68 @@ function saveState(s) {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(stateForStorage(s || state))); }
   catch (e) { toast('Sin espacio para guardar: exporta una copia y revisa las fotos'); }
   updateWidget();
+  /* Toda acción suya guarda: ahí se detecta el logro recién ganado */
+  if (logrosReady && !s) checkLogrosGanados();
+}
+/* Guardar sin celebrar (importar, día cero, reset): el vigilante se
+   pone al día en silencio y la cola pendiente se vacía. */
+function saveStateSilencioso() {
+  logrosSilencio++;
+  try { saveState(); } finally { logrosSilencio--; }
+  logroQueue.clear();
+  const root = $('#logroRoot'); if (root) root.innerHTML = '';
+  syncScrollLock();
 }
 let state = loadState();
+logroTracker = L.achievementTracker(currentMedals());
+logrosReady = true;
+function currentMedals() {
+  return L.medals(state.plants, todayISO(), state.cuttings, state.settings.logrosBase);
+}
+function checkLogrosGanados() {
+  if (!logroTracker) return;
+  const newly = logroTracker.check(currentMedals(), logrosSilencio === 0);
+  if (!newly.length) return;
+  logroQueue.enqueue(newly);
+  showNextLogro();
+}
+/* Pantalla completa de logro ganado: fondo crema de la app con el
+   verde oliva, símbolo real del logro grande en el centro entrando
+   con escala suave, «¡Logro conseguido!», título en DM Serif, cómo se
+   ha conseguido y botón para seguir. Tocar fuera también cierra.
+   Si hay varios en cola, al cerrar sale el siguiente. */
+function showNextLogro() {
+  const root = $('#logroRoot');
+  if (!root || root.innerHTML.trim()) return;
+  const m = logroQueue.next();
+  if (!m) { syncScrollLock(); return; }
+  const desc = m.desc.charAt(0).toLowerCase() + m.desc.slice(1);
+  const quedan = logroQueue.pendingIds().length;
+  root.innerHTML =
+    '<div class="logro-celebra-back"><section class="logro-celebra" role="dialog" aria-modal="true" aria-label="Logro conseguido: ' + esc(m.name) + '">' +
+    '<p class="logro-celebra-kicker">' + icon('kid_star') + ' ¡Logro conseguido!</p>' +
+    '<div class="logro-celebra-symbol"><img data-asset="logro-' + esc(m.id) + '" alt=""></div>' +
+    '<h2>' + esc(m.name) + '</h2>' +
+    '<p class="logro-celebra-desc">Conseguido: ' + esc(desc) + '.</p>' +
+    '<button type="button" class="btn logro-celebra-btn" data-logro-close>' +
+    (quedan ? 'Seguir' : '¡A seguir cuidando!') + '</button>' +
+    '</section></div>';
+  hydrateImages(root);
+  syncScrollLock();
+  try { if (navigator.vibrate) navigator.vibrate(35); } catch (e) { /* sin vibración */ }
+  $('.logro-celebra-back', root).addEventListener('click', e => {
+    if (e.target.classList.contains('logro-celebra-back')) closeLogroCelebra();
+  });
+  $('[data-logro-close]', root).onclick = closeLogroCelebra;
+  const btn = $('[data-logro-close]', root);
+  if (btn && btn.focus) btn.focus({ preventScroll: true });
+}
+function closeLogroCelebra() {
+  const root = $('#logroRoot');
+  if (root) root.innerHTML = '';
+  showNextLogro();
+  syncScrollLock();
+}
 setTimeout(() => hydratePhotos(), 0);
 let view = 'hoy';
 let settingsOpen = false;
@@ -258,6 +325,8 @@ function navigate(nextView, nextDetail, nextCutting) {
   render();
 }
 function goBack() {
+  const logro = $('#logroRoot');
+  if (logro && logro.innerHTML) { closeLogroCelebra(); return true; }
   const dialog = $('#dialogRoot');
   if (dialog && dialog.innerHTML) { closeAppDialog(); return true; }
   const modal = $('#modalRoot');
@@ -1500,7 +1569,7 @@ function completeTask(plantId, type) {
    ultimo, se restaura la posicion exacta de scroll. */
 let scrollLockY = null;
 function syncScrollLock() {
-  const open = ['modalRoot', 'dialogRoot'].some(id => {
+  const open = ['modalRoot', 'dialogRoot', 'logroRoot'].some(id => {
     const r = document.getElementById(id);
     return r && r.innerHTML.trim();
   });
@@ -1516,7 +1585,7 @@ function syncScrollLock() {
     window.scrollTo(0, y);
   }
 }
-['modalRoot', 'dialogRoot'].forEach(id => {
+['modalRoot', 'dialogRoot', 'logroRoot'].forEach(id => {
   const r = document.getElementById(id);
   if (r && window.MutationObserver) new MutationObserver(syncScrollLock).observe(r, { childList: true });
 });
@@ -2747,7 +2816,7 @@ function bind(app) {
     if (!ok) return;
     L.resetPlantsDayZero(state.plants, todayISO());
     state.settings.logrosBase = L.achievementsBaseline(state.plants, todayISO(), state.cuttings);
-    saveState(); updateWidget(); rescheduleNotifications(false); render(true);
+    saveStateSilencioso(); updateWidget(); rescheduleNotifications(false); render(true);
     toast('Plantas a día cero. Hoy empieza el ciclo.');
   }, 'Mantén pulsado…');
   const resetAll = $('[data-reset-all]', app);
@@ -2765,7 +2834,7 @@ function bind(app) {
     detailId = null; cuttingId = null; settingsOpen = false; view = 'hoy';
     filterText = ''; filterPhase = 'todas'; filterLoc = 'todas'; filterKind = 'todas'; filtersOpen = false;
     navHistory = [{ view: 'hoy', detailId: null, cuttingId: null }];
-    saveState(); updateWidget(); rescheduleNotifications(false); render();
+    saveStateSilencioso(); updateWidget(); rescheduleNotifications(false); render();
     toast('Plantapp reseteada a cero.');
   }, 'Mantén pulsado…');
   const back = $('[data-back]', app);
@@ -2960,7 +3029,7 @@ function bind(app) {
         state.cuttings = Array.isArray(state.cuttings) ? state.cuttings.map(migrateCutting) : [];
         state.settings = Object.assign(defaultSettings(), state.settings || {}); delete state.settings.kiraMode; delete state.game;
         state.settings.plantnetKey = keepKey; /* la clave nunca viaja en copias */
-        saveState(); rescheduleNotifications(false); render();
+        saveStateSilencioso(); rescheduleNotifications(false); render();
         toast('Copia importada.');
       } catch (e) { toast('Ese archivo no es una copia de Plantapp.'); }
     };
@@ -3035,6 +3104,7 @@ document.addEventListener('touchend', e => {
   if (e.touches.length > 0) { touchX = null; return; }
   if (touchX === null || detailId || cuttingId) return;
   const modal = $('#modalRoot'); if (modal && modal.innerHTML) return;
+  const logro = $('#logroRoot'); if (logro && logro.innerHTML) return;
   const t = e.changedTouches[0];
   const dx = t.clientX - touchX, dy = t.clientY - touchY;
   touchX = null;

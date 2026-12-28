@@ -1072,3 +1072,44 @@ body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .day-zero-btn .micon{width:22px;height:22px;vertical-align:-5px}
 /* mantener pulsado en los reseteos: relleno claro visible sobre oliva y rojo */
 .day-zero-btn .hold-fill,.reset-btn .hold-fill{background:linear-gradient(90deg,rgba(255,255,255,.34),rgba(255,255,255,.62));box-shadow:inset -3px 0 0 rgba(255,255,255,.95);opacity:1}
+
+/* v1.5.91: celebración de logro ganado a pantalla completa.
+   Fondo crema de la app con resplandor oliva, símbolo real del logro
+   grande en el centro entrando con escala suave, título DM Serif y
+   botón oliva de seguir. Textos al mismo tamaño (16px), sin emojis. */
+.logro-celebra-back{position:fixed;inset:0;z-index:90;overscroll-behavior:contain;
+  background:
+    radial-gradient(560px 420px at 50% 38%,rgba(169,196,106,.38),rgba(169,196,106,0) 68%),
+    linear-gradient(180deg,#fbf6e9 0%,var(--cream) 55%,#efe4cb 100%);
+  display:flex;align-items:center;justify-content:center;
+  padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+  animation:logro-fade .3s ease both}
+.logro-celebra{width:100%;max-width:430px;text-align:center;color:var(--ink)}
+.logro-celebra-kicker{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 18px;
+  font-size:16px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:var(--olive,#3d4f1f);
+  animation:logro-rise .45s ease both}
+.logro-celebra-kicker .micon{width:24px;height:24px}
+.logro-celebra-symbol{position:relative;width:min(248px,64vw);aspect-ratio:1;margin:0 auto;
+  display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(circle at 50% 42%,#fffdf8 0%,#f3ecd7 72%,#e9dcbc 100%);
+  border:1px solid rgba(125,154,69,.35);
+  box-shadow:0 24px 54px rgba(61,79,31,.24),inset 0 1px 0 #fff;
+  animation:logro-pop .65s cubic-bezier(.2,1.4,.36,1) both}
+.logro-celebra-symbol:after{content:"";position:absolute;inset:-14px;border-radius:50%;
+  border:2px solid rgba(125,154,69,.45);animation:logro-ring 1s ease-out .15s both;pointer-events:none}
+.logro-celebra-symbol img{width:82%;height:82%;object-fit:contain;display:block}
+.logro-celebra h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;
+  font-size:40px;line-height:1.08;margin:26px 0 10px;color:var(--ink);
+  animation:logro-rise .5s ease .12s both}
+.logro-celebra-desc{font-size:16px;line-height:1.5;color:var(--muted);margin:0 auto 26px;max-width:34ch;
+  animation:logro-rise .5s ease .2s both}
+.logro-celebra-btn{min-width:min(280px,100%);min-height:54px;font-size:16px;border-radius:16px;
+  background:var(--olive-grad);color:#fff;animation:logro-rise .5s ease .28s both}
+@keyframes logro-fade{from{opacity:0}to{opacity:1}}
+@keyframes logro-pop{from{opacity:0;transform:scale(.68)}60%{opacity:1;transform:scale(1.05)}to{opacity:1;transform:scale(1)}}
+@keyframes logro-ring{from{opacity:.9;transform:scale(.92)}to{opacity:0;transform:scale(1.14)}}
+@keyframes logro-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .logro-celebra-back,.logro-celebra-kicker,.logro-celebra-symbol,.logro-celebra-symbol:after,
+  .logro-celebra h2,.logro-celebra-desc,.logro-celebra-btn{animation:none}
+}
