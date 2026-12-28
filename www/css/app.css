@@ -717,6 +717,11 @@ main{padding:24px 20px 16px}
 .bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);width:auto}
 .bottom-nav button{width:100%}
 .micon.turtle-icon{width:1.5em;height:1em;vertical-align:-0.12em;color:var(--ink)}
+/* v1.5.77: en el título de Agua del acuario, verde oliva como los demás
+   iconos de título de apartado (h2 .micon); en Próximos días queda el
+   oscuro de arriba, como el resto de iconos de esa lista. El ojo va en
+   currentColor, así que siempre del mismo color que el cuerpo. */
+h2 .micon.turtle-icon{color:var(--blue)}
 
 /* v1.5.2: foto subida a pantalla completa */
 img.zoomable{cursor:zoom-in}
