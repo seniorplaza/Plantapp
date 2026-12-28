@@ -456,6 +456,12 @@ async function ensureExactAlarms(ln) {
     }
   } catch (e) { /* si no se puede, quedan como inexactas */ }
 }
+async function ensureNotifChannel(ln) {
+  try {
+    if (ln.createChannel) await ln.createChannel({ id: 'plantapp', name: 'Plantapp',
+      description: 'Avisos de cuidados de Plantapp', importance: 5, visibility: 1 });
+  } catch (e) { /* canal por defecto */ }
+}
 async function rescheduleNotifications(requestPermission) {
   const ln = capPlugin('LocalNotifications'); if (!ln) return;
   try {
@@ -474,8 +480,9 @@ async function rescheduleNotifications(requestPermission) {
         const at = L.parseISO(n.date); at.setHours(n.hour, n.minute, 0, 0);
         return { id: notifId('resumen-' + n.kind + '-' + n.date), title: n.title, body: n.body,
           schedule: { at, allowWhileIdle: true }, isExactNotification: true,
-          smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff' };
+          channelId: 'plantapp', smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff' };
       });
+    await ensureNotifChannel(ln);
     if (notes.length) await ln.schedule({ notifications: notes });
   } catch (e) { /* las notificaciones nunca deben romper la app */ }
 }
@@ -485,14 +492,17 @@ async function testNotification() {
   try {
     const perm = await ln.requestPermissions();
     if (perm && perm.display !== 'granted') { toast('Permite las notificaciones de Plantapp para probarlas.'); return; }
-    await ensureExactAlarms(ln);
+    /* Primero reprogramar los resúmenes: reschedule cancela TODO lo pendiente,
+       si va después se lleva por delante esta prueba (v1.5.81 no salía).
+       La prueba va inexacta y sin saltar a Ajustes de alarmas exactas. */
+    await rescheduleNotifications(false);
+    await ensureNotifChannel(ln);
     await ln.schedule({ notifications: [{
       id: notifId('prueba-' + Date.now()), title: 'Plantapp',
       body: 'Prueba de notificación: así te avisará Plantapp.',
       schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true },
-      isExactNotification: true, smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff'
+      channelId: 'plantapp', smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff'
     }] });
-    await rescheduleNotifications(false);
     toast('Notificación de prueba en 3 segundos.');
   } catch (e) { toast('No se pudo lanzar la notificación de prueba.'); }
 }
