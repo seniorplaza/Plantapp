@@ -728,8 +728,13 @@ function hoyHTML() {
     }).join('');
   }
   if (aq) {
-    h += '<section class="card"><h2>' + turtleIcon() + ' Agua del acuario</h2><p class="muted small">Toca cambiar el agua de Dyralia y Zayd. Aprovechala y riega tus plantas ahora.</p>' +
-      '<button class="btn secondary hold-btn" data-aquarium><span class="hold-fill"></span><span class="hold-label">Cambiar agua</span></button></section>';
+    h += '<article class="task task-corner leaves-v2 tortuguera-card">' +
+      '<div class="thumb tortuguera-thumb">' + turtleIcon() + '</div>' +
+      '<div class="task-info"><div class="tags-row"><span class="pill decaida">AGUA SUCIA</span>' +
+      '<span class="pill sana">Dyralia y Zayd</span></div>' +
+      '<h3 style="margin-top:7px">Tortuguera</h3>' +
+      '<p>Aprovecha y riega tus plantas ahora</p></div>' +
+      '<button class="btn hold-btn corner-btn" data-aquarium><span class="hold-fill"></span><span class="hold-label">Cambiar</span></button></article>';
   }
   h += proximosCuidadosHTML();
   return h;

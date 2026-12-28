@@ -1034,3 +1034,8 @@ html,body,*{touch-action:pan-y}
 body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .modal-back,.dialog-back{overscroll-behavior:contain}
 .modal,.app-dialog{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+/* v1.5.80 tarjeta Tortuguera */
+.tortuguera-thumb{display:grid;place-items:center;background:#fff}
+.tortuguera-thumb .turtle-icon{width:72px;height:auto;color:var(--olive,#3d4f1f)}
+.tortuguera-card h3{font-family:"DM Serif Display",Georgia,serif;font-size:24px}
