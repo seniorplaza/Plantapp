@@ -387,3 +387,21 @@ L.dedupePlantHistory(dup);
 assert.equal(dup.history.length, 2, 'riegos duplicados del mismo día se limpian al cargar');
 assert.equal(dup.events.filter(e => e.type === 'girar').length, 1, '19 filas Girar maceta quedan en una');
 assert.equal(dup.events.filter(e => e.type === 'nota').length, 2, 'las notas no se tocan');
+
+/* v1.5.90: día cero también resetea los logros */
+const conLogros = [...Array(6)].map((_, i) => ({ id:'l'+i, name:'P'+i, freq:7, seasonal:false,
+  lastWatered:'2026-12-20', simDays:0, motherId: i === 1 ? 'l0' : null,
+  history:[{date:'2026-12-20'}], events:[{date:'2026-12-20',type:'abono',text:'Abonar hecho'}], tasks:{} }))
+  .concat([{ id:'arch', archived:true, freq:7, seasonal:false, lastWatered:'2026-11-01', simDays:0,
+    history:[{date:'2026-11-01'}], events:[{date:'2026-11-01',type:'rescate',text:'Rescate'}], tasks:{} }]);
+assert.ok(L.medals(conLogros, '2026-12-28', [{id:'e1'}]).some(m => m.earned), 'antes había logros conseguidos');
+L.resetPlantsDayZero(conLogros, '2026-12-28');
+const baseLogros = L.achievementsBaseline(conLogros, '2026-12-28', [{id:'e1'}]);
+assert.equal(L.medals(conLogros, '2026-12-28', [{id:'e1'}], baseLogros).filter(m => m.earned).length, 0,
+  'tras día cero ningún logro aparece conseguido');
+conLogros[0].history.push({ date:'2026-12-28' });
+assert.equal(L.medals(conLogros, '2026-12-28', [{id:'e1'}], baseLogros).find(m => m.id === 'primer-riego').earned, true,
+  'el primer riego nuevo vuelve a conseguir Primera gota');
+for (let i = 0; i < 5; i++) conLogros.push({ id:'n'+i, freq:7, seasonal:false, lastWatered:'2026-12-28', simDays:0, history:[], events:[], tasks:{} });
+assert.equal(L.medals(conLogros, '2026-12-28', [{id:'e1'}], baseLogros).find(m => m.id === 'cinco-plantas').earned, true,
+  'cinco plantas nuevas vuelven a conseguir Jungla en miniatura');

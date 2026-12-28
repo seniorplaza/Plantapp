@@ -537,8 +537,22 @@
       careDays: st.total, streak: st
     };
   }
-  function medals(plants, todayISO, cuttings) {
+  /* Base de logros al poner plantas a día cero: foto de los contadores
+     tras limpiar el historial. Los logros se calculan restando esta base,
+     así ninguno queda conseguido por datos antiguos conservados (plantas
+     que ya tienes, esquejes, archivadas) y todos pueden volver a
+     conseguirse desde cero sumando de nuevo. */
+  function achievementsBaseline(plants, todayISO, cuttings) {
     const s = stats(plants, todayISO, cuttings);
+    return { plants: s.plants, waterings: s.waterings, feedings: s.feedings,
+      rescues: s.rescues, flowers: s.flowers, dustings: s.dustings,
+      archived: s.archived, cuttings: s.cuttings, careDays: s.careDays };
+  }
+  function medals(plants, todayISO, cuttings, baseline) {
+    const s = stats(plants, todayISO, cuttings);
+    if (baseline) Object.keys(baseline).forEach(k => {
+      if (typeof s[k] === 'number') s[k] = Math.max(0, s[k] - (baseline[k] || 0));
+    });
     return MEDALS.map(m => ({ id: m.id, name: m.name, icon: m.icon, desc: m.desc, earned: !!m.test(s) }));
   }
 
@@ -658,7 +672,7 @@
     dustElapsed, dustDueIn, isDustDue, dustPercent, careDueText, speech,
     seasonOf, effectiveFreq, elapsed, phase, dueIn, dueDate, isDue, caredToday, wasDueBeforeCareToday, todayCare, thirst,
     taskDueIn, dueTasks, applicableTaskTypes, resetPlantsDayZero, dedupePlantHistory, addCareEvent, removeCareEvent, recommendedWaterMl, nextBirthday, flowerCountdown,
-    careDays, streak, stats, medals,
+    careDays, streak, stats, medals, achievementsBaseline,
     CUTTING_SPECIES, CUTTING_PHASES, CUTTING_WATER_FREQ, isWaterCuttingSpecies,
     cuttingDays, cuttingSuggestedPhase, notificationSummaries, cuttingPhase, cuttingPhaseName,
     cuttingNextPhase, cuttingProgress, cuttingWaterDueIn, cuttingImageKey

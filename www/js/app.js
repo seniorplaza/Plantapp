@@ -1087,7 +1087,7 @@ function graduateCutting(c) {
 function jardinHTML() {
   const t = todayISO();
   const s = L.stats(state.plants, t, state.cuttings);
-  const medals = L.medals(state.plants, t, state.cuttings);
+  const medals = L.medals(state.plants, t, state.cuttings, state.settings.logrosBase);
   const memories = state.plants.filter(p => p.archived);
   let h = '<div class="section-head" style="margin-top:2px"><h2 class="section-title">Tu jardín</h2><span>logros y recuerdos</span></div>';
   h += '<section class="card"><h2>' + icon('local_fire_department') + ' Racha sin culpa</h2>' +
@@ -1157,7 +1157,7 @@ function ajustesHTML() {
     '<div class="row wrap"><button class="btn secondary" data-notif-test>Probar notificación</button></div></section>';
   h += '<section class="card"><h2>' + icon('eco') + ' Poner plantas a día cero</h2>' +
     '<p class="muted small">Tus plantas se quedan como están, con sus fotos y ajustes. ' +
-    'Se reinician los contadores y la línea de vida queda vacía: hoy pasa a ser el día cero y el riego, el polvo y los cuidados programados vuelven a contar su ciclo completo desde hoy, sin atrasos ni historial anterior.</p>' +
+    'Se reinician los contadores, la línea de vida queda vacía y los logros vuelven a cero, sin ninguno conseguido: hoy pasa a ser el día cero y el riego, el polvo y los cuidados programados vuelven a contar su ciclo completo desde hoy, sin atrasos ni historial anterior.</p>' +
     '<button type="button" class="btn block day-zero-btn" data-day-zero>' + icon('eco') + ' Poner plantas a día cero</button></section>';
   h += '<section class="card reset-card"><h2>' + icon('warning') + ' Resetear todo a cero</h2>' +
     '<p class="muted small">Deja Plantapp como recién instalada: sin plantas, esquejes, historial, logros ni datos de la Tortuguera.</p>' +
@@ -2742,10 +2742,11 @@ function bind(app) {
   const dayZero = $('[data-day-zero]', app);
   if (dayZero) dayZero.onclick = async () => {
     const ok = await appConfirm('Poner plantas a día cero',
-      'Tus plantas, esquejes, fotos, ajustes, la clave de Pl@ntNet, las cantidades y la Tortuguera se conservan. Se reinician los contadores de cuidados y se borra el historial: la línea de vida de tus plantas quedará vacía. Hoy será el día cero y el riego, el polvo y los cuidados programados volverán a contar su ciclo completo desde hoy, sin que nada toque hoy por atraso.',
+      'Tus plantas, esquejes, fotos, ajustes, la clave de Pl@ntNet, las cantidades y la Tortuguera se conservan. Se reinician los contadores de cuidados, se borra el historial y los logros vuelven a cero: la línea de vida de tus plantas quedará vacía y ningún logro aparecerá conseguido. Hoy será el día cero y el riego, el polvo y los cuidados programados volverán a contar su ciclo completo desde hoy, sin que nada toque hoy por atraso.',
       'Poner a día cero', 'eco');
     if (!ok) return;
     L.resetPlantsDayZero(state.plants, todayISO());
+    state.settings.logrosBase = L.achievementsBaseline(state.plants, todayISO(), state.cuttings);
     saveState(); updateWidget(); rescheduleNotifications(false); render(true);
     toast('Plantas a día cero. Hoy empieza el ciclo.');
   };
@@ -2903,7 +2904,7 @@ function bind(app) {
   });
   /* Jardín: logros, al pulsar se ve cómo se consigue */
   $$('[data-logro]', app).forEach(el => el.onclick = () => {
-    const m = L.medals(state.plants, todayISO(), state.cuttings).find(x => x.id === el.dataset.logro);
+    const m = L.medals(state.plants, todayISO(), state.cuttings, state.settings.logrosBase).find(x => x.id === el.dataset.logro);
     if (!m) return;
     const desc = m.desc.charAt(0).toLowerCase() + m.desc.slice(1);
     appDialog({
