@@ -1125,7 +1125,7 @@ function ajustesHTML() {
     opt('oliva', 'icono-oliva.svg', 'Oliva') +
     '</div></section>';
   h += '<section class="card"><h2>' + icon('save') + ' Copia de seguridad</h2>' +
-    '<p class="muted small">Exporta tus plantas e historial a un archivo, o importa una copia anterior. Tus datos solo viven en este móvil.</p>' +
+    '<p class="muted small">Exporta tus plantas e historial a un archivo eligiendo dónde guardarlo, o importa una copia anterior. Tus datos solo viven en este móvil.</p>' +
     '<div class="row wrap"><button class="btn secondary" data-export>Exportar copia</button>' +
     '<label class="btn secondary file-label">Importar copia<input type="file" id="importFile" accept="application/json" hidden></label></div></section>';
   h += '<section class="card"><h2>' + icon('photo_camera') + ' Identificación Pl@ntNet</h2>' +
@@ -2916,11 +2916,30 @@ function bind(app) {
   });
   /* Jardín: copia de seguridad */
   const exp = $('[data-export]', app);
-  if (exp) exp.onclick = () => {
-    const blob = new Blob([JSON.stringify(L.sanitizeExport(state), null, 2)], { type: 'application/json' });
+  if (exp) exp.onclick = async () => {
+    const fileName = 'plantapp-copia-' + todayISO() + '.json';
+    const contents = JSON.stringify(L.sanitizeExport(state), null, 2);
+    const backup = capPlugin('PlantappBackup');
+    if (backup) {
+      /* APK: selector nativo de guardar archivo; David elige la carpeta
+         (Descargas, Drive…) y el aviso solo sale si se escribe de verdad.
+         Cancelar el selector no muestra ni éxito ni error. */
+      exp.disabled = true;
+      try {
+        const res = await backup.saveBackup({ fileName, contents });
+        if (res && res.saved) toast('Copia guardada.');
+      } catch (e) {
+        toast('No se pudo guardar la copia. Inténtalo otra vez.');
+      } finally {
+        exp.disabled = false;
+      }
+      return;
+    }
+    /* Web de prueba: descarga normal del navegador. */
+    const blob = new Blob([contents], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'plantapp-copia-' + todayISO() + '.json';
+    a.download = fileName;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast('Copia exportada.');
