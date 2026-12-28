@@ -10,6 +10,9 @@ function icon(name, cls) {
   const d = MATERIAL_ICONS[name] || MATERIAL_ICONS.grass;
   return '<svg class="micon' + (cls ? ' ' + cls : '') + '" viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="' + d + '"/></svg>';
 }
+function settingsIcon() {
+  return '<svg class="micon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.825 22q-.675 0-1.162-.45t-.588-1.1L8.85 18.8q-.325-.125-.612-.3t-.563-.375l-1.55.65q-.625.275-1.25.05t-.975-.8l-1.175-2.05q-.35-.575-.2-1.225t.675-1.075l1.325-1Q4.5 12.5 4.5 12.337v-.675q0-.162.025-.337l-1.325-1Q2.675 9.9 2.525 9.25t.2-1.225L3.9 5.975q.35-.575.975-.8t1.25.05l1.55.65q.275-.2.575-.375t.6-.3l.225-1.65q.1-.65.588-1.1T10.825 2h2.35q.675 0 1.163.45t.587 1.1l.225 1.65q.325.125.613.3t.562.375l1.55-.65q.625-.275 1.25-.05t.975.8l1.175 2.05q.35.575.2 1.225t-.675 1.075l-1.325 1q.025.175.025.338v.674q0 .163-.05.338l1.325 1q.525.425.675 1.075t-.2 1.225l-1.2 2.05q-.35.575-.975.8t-1.25-.05l-1.5-.65q-.275.2-.575.375t-.6.3l-.225 1.65q-.1.65-.587 1.1t-1.163.45zM11 20h1.975l.35-2.65q.775-.2 1.438-.587t1.212-.938l2.475 1.025l.975-1.7l-2.15-1.625q.125-.35.175-.737T17.5 12t-.05-.787t-.175-.738l2.15-1.625l-.975-1.7l-2.475 1.05q-.55-.575-1.212-.962t-1.438-.588L13 4h-1.975l-.35 2.65q-.775.2-1.437.588t-1.213.937L5.55 7.15l-.975 1.7l2.15 1.6q-.125.375-.175.75t-.05.8q0 .4.05.775t.175.75l-2.15 1.625l.975 1.7l2.475-1.05q.55.575 1.213.963t1.437.587zm1.05-4.5q1.45 0 2.475-1.025T15.55 12t-1.025-2.475T12.05 8.5q-1.475 0-2.487 1.025T8.55 12t1.013 2.475T12.05 15.5"/></svg>';
+}
 function trashIcon() {
   return '<svg class="micon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 21q-.825 0-1.412-.587T5 19V6q-.425 0-.712-.288T4 5t.288-.712T5 4h4q0-.425.288-.712T10 3h4q.425 0 .713.288T15 4h4q.425 0 .713.288T20 5t-.288.713T19 6v13q0 .825-.587 1.413T17 21zm3-4q.425 0 .713-.288T11 16V9q0-.425-.288-.712T10 8t-.712.288T9 9v7q0 .425.288.713T10 17m4 0q.425 0 .713-.288T15 16V9q0-.425-.288-.712T14 8t-.712.288T13 9v7q0 .425.288.713T14 17"/></svg>';
 }
@@ -90,7 +93,7 @@ function seedState() {
   ], settings: defaultSettings() };
 }
 function defaultSettings() {
-  return { city: 'Salamanca', lat: 40.9701, lon: -5.6635, aquariumLastChange: null, aquariumFreq: 7, plantnetKey: '' };
+  return { city: 'Salamanca', lat: 40.9701, lon: -5.6635, aquariumLastChange: null, aquariumFreq: 7, plantnetKey: '', appIcon: 'blanco' };
 }
 let currentPlantnetKey = null; /* la última guardada en esta sesión manda siempre */
 function getPlantnetKey() {
@@ -231,6 +234,7 @@ function saveState(s) {
 let state = loadState();
 setTimeout(() => hydratePhotos(), 0);
 let view = 'hoy';
+let settingsOpen = false;
 let simFoldOpen = false;
 let detailId = null;
 let filterText = '', filterPhase = 'todas', filterLoc = 'todas', filterKind = 'todas';
@@ -240,7 +244,7 @@ let cuttingId = null;
 let navHistory = [{ view: 'hoy', detailId: null, cuttingId: null }];
 function navigate(nextView, nextDetail, nextCutting) {
   if (nextView === 'semana') nextView = 'jardin'; /* Semana ya no es pestaña */
-  view = nextView; detailId = nextDetail || null; cuttingId = nextCutting || null;
+  view = nextView; detailId = nextDetail || null; cuttingId = nextCutting || null; settingsOpen = false;
   const last = navHistory[navHistory.length - 1];
   if (!last || last.view !== view || last.detailId !== detailId || last.cuttingId !== cuttingId)
     navHistory.push({ view, detailId, cuttingId });
@@ -628,7 +632,7 @@ function render(preserveScroll) {
   else if (view === 'hoy') app.innerHTML = hoyHTML();
   else if (view === 'plantas') app.innerHTML = plantasHTML();
   else if (view === 'esquejes') app.innerHTML = esquejesHTML();
-  else app.innerHTML = jardinHTML();
+  else app.innerHTML = settingsOpen ? ajustesHTML() : jardinHTML();
   hydrateImages(app);
   bind(app);
   fitOneLine(app);
@@ -1085,7 +1089,31 @@ function jardinHTML() {
     '<a href="https://www.magnific.com" target="_blank" rel="noopener">Magnific</a> (Freepik), usada con su licencia gratuita, que pide atribución. ' +
     'En el archivo descargado no constaba el nombre del autor.</p>' +
     '<p class="muted small">Identificación de plantas por foto: Pl@ntNet.</p></section>';
+  h += '<button type="button" class="btn secondary block settings-open" data-open-settings>' + icon('grass') + ' Ajustes</button>';
   return h;
+}
+function ajustesHTML() {
+  const current = state.settings.appIcon === 'oliva' ? 'oliva' : 'blanco';
+  const opt = (id, img, label) =>
+    '<button type="button" class="app-icon-option' + (current === id ? ' selected' : '') + '" data-app-icon="' + id + '" aria-pressed="' + (current === id) + '">' +
+    '<img src="img/' + img + '" alt="">' +
+    '<span>' + label + '</span>' +
+    (current === id ? '<span class="app-icon-check">' + icon('check') + '</span>' : '') +
+    '</button>';
+  return '<button class="back" data-close-settings>‹ Volver</button>' +
+    '<div class="section-head" style="margin-top:2px"><h2 class="section-title">Ajustes</h2></div>' +
+    '<section class="card"><h2>' + icon('eco') + ' Apariencia</h2>' +
+    '<h3 class="settings-subtitle">Iconos alternativos</h3>' +
+    '<p class="muted small">Elige el icono de Plantapp en la pantalla de inicio.</p>' +
+    '<div class="app-icon-options">' +
+    opt('blanco', 'icono-blanco.svg', 'Blanco') +
+    opt('oliva', 'icono-oliva.svg', 'Oliva') +
+    '</div></section>';
+}
+async function applyAppIcon(id) {
+  const plugin = capPlugin('PlantappIcon');
+  if (!plugin) return false;
+  try { await plugin.setIcon({ icon: id }); return true; } catch (e) { return false; }
 }
 
 /* ---------- Ficha de planta: centro de todo lo suyo ---------- */
@@ -2811,6 +2839,18 @@ function bind(app) {
     inp.type = show ? 'text' : 'password';
     pnShow.innerHTML = icon(show ? 'visibility_off' : 'visibility');
   };
+  const openSettings = $('[data-open-settings]', app);
+  if (openSettings) openSettings.onclick = () => { settingsOpen = true; render(); };
+  const closeSettings = $('[data-close-settings]', app);
+  if (closeSettings) closeSettings.onclick = () => { settingsOpen = false; render(); };
+  $$('[data-app-icon]', app).forEach(el => el.onclick = async () => {
+    const id = el.dataset.appIcon === 'oliva' ? 'oliva' : 'blanco';
+    if (state.settings.appIcon === id) return;
+    state.settings.appIcon = id;
+    saveState(); render(true);
+    const ok = await applyAppIcon(id);
+    toast(ok ? 'Icono cambiado. Puede tardar unos segundos en verse en el inicio.' : 'Icono elegido.');
+  });
   const notifTest = $('[data-notif-test]', app);
   if (notifTest) notifTest.onclick = () => testNotification();
   const pnClear = $('[data-plantnet-clear]', app);

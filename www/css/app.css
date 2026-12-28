@@ -1008,3 +1008,15 @@ html,body,*{touch-action:pan-y}
 .hero-inner{text-align:center}
 .hero h1.brand-title{justify-content:center}
 .hero .kicker{transform:translateY(-6px)}
+
+
+/* v1.5.72: Ajustes -> Apariencia -> Iconos alternativos */
+.settings-open{margin-top:4px}
+.settings-subtitle{margin:18px 0 6px;font-size:17px}
+.app-icon-options{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.app-icon-option{position:relative;border:2px solid var(--line);background:#fff;border-radius:22px;padding:18px 12px 14px;font:inherit;font-weight:800;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px}
+.app-icon-option img{width:92px;height:92px;display:block}
+.app-icon-option.selected{border-color:var(--olive);box-shadow:0 8px 22px rgba(90,110,50,.18)}
+.app-icon-option:active{transform:scale(.98)}
+.app-icon-check{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:999px;background:var(--olive-grad);color:#fff;display:grid;place-items:center}
+.app-icon-check .micon{width:19px;height:19px}

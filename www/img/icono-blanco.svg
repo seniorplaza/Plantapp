@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Capa_2" data-name="Capa 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #fff;
+      }
+
+      .cls-2 {
+        fill: none;
+        stroke: url(#Degradado_sin_nombre_126);
+        stroke-linecap: round;
+        stroke-miterlimit: 10;
+        stroke-width: 60px;
+      }
+    </style>
+    <linearGradient id="Degradado_sin_nombre_126" data-name="Degradado sin nombre 126" x1="268.65" y1="254.05" x2="635.72" y2="707.35" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8aa653"/>
+      <stop offset=".27" stop-color="#87a351"/>
+      <stop offset=".47" stop-color="#7e994b"/>
+      <stop offset=".65" stop-color="#708941"/>
+      <stop offset=".81" stop-color="#5c7234"/>
+      <stop offset=".97" stop-color="#425522"/>
+      <stop offset="1" stop-color="#3d4f1f"/>
+    </linearGradient>
+  </defs>
+  <g id="_0" data-name="0">
+    <circle class="cls-1" cx="512" cy="512" r="512"/>
+    <path class="cls-2" d="M562.9,520h-166.65c-40.76,0-73.8-33.04-73.8-73.8v-161.9c0-40.76,33.04-73.8,73.8-73.8h166.65c124.92,0,226.18,101.26,226.18,226.17s-101.26,226.18-226.18,226.18h-166.65c-46.02,0-83.33,37.3-83.33,83.32v83.33h83.33c46.02,0,83.33-37.31,83.33-83.33v-309.5c0-46.02,37.3-83.32,83.32-83.32h83.33v83.32C646.23,482.69,608.92,520,562.9,520Z"/>
+  </g>
+</svg>
