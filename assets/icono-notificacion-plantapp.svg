@@ -6,8 +6,9 @@
         fill: none;
         stroke: #ffffff;
         stroke-linecap: round;
+        stroke-linejoin: miter;
         stroke-miterlimit: 10;
-        stroke-width: 80px;
+        stroke-width: 70px;
       }
     </style>
     <linearGradient id="Degradado_sin_nombre_126" data-name="Degradado sin nombre 126" x1="-14.27" y1="73.55" x2="352.8" y2="526.85" gradientUnits="userSpaceOnUse">
