@@ -60,6 +60,35 @@
             </intent-filter>
         </activity-alias>
 
+
+        <activity-alias
+            android:name=".IconRisographVerde"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_risograph_verde"
+            android:roundIcon="@mipmap/ic_launcher_risograph_verde_round"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".IconRisographBlanco"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_risograph_blanco"
+            android:roundIcon="@mipmap/ic_launcher_risograph_blanco_round"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Widget de pantalla de inicio: riegos de hoy (ver native-widget/README.md) -->
         <receiver
             android:name=".PlantappWidgetProvider"
