@@ -1020,7 +1020,7 @@ html,body,*{touch-action:pan-y}
 .settings-subtitle{margin:18px 0 6px;font-size:17px}
 .app-icon-options{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
 .app-icon-option{position:relative;border:2px solid var(--line);background:#fff;border-radius:22px;padding:18px 12px 14px;font:inherit;font-weight:800;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px}
-.app-icon-option img{width:92px;height:92px;display:block}
+.app-icon-option img{width:92px;height:92px;display:block;border-radius:50%;box-shadow:0 4px 14px rgba(90,110,50,.22)}
 .app-icon-option.selected{border-color:var(--olive);box-shadow:0 8px 22px rgba(90,110,50,.18)}
 .app-icon-option:active{transform:scale(.98)}
 .app-icon-check{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:999px;background:var(--olive-grad);color:#fff;display:grid;place-items:center}
@@ -1127,3 +1127,5 @@ body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   white-space:nowrap;text-align:center;line-height:1.25;padding:12px}
 .archive-actions .btn.danger{padding:12px 20px}
 .archive-actions .btn .micon{flex:0 0 auto}
+
+/* v1.5.94: iconos Risograph, verde base y blanco alternativo */

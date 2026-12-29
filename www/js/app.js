@@ -89,7 +89,7 @@ function seedState() {
   ], settings: defaultSettings() };
 }
 function defaultSettings() {
-  return { city: 'Salamanca', lat: 40.9701, lon: -5.6635, aquariumLastChange: null, aquariumFreq: 7, plantnetKey: '', appIcon: 'blanco' };
+  return { city: 'Salamanca', lat: 40.9701, lon: -5.6635, aquariumLastChange: null, aquariumFreq: 7, plantnetKey: '', appIcon: 'oliva' };
 }
 let currentPlantnetKey = null; /* la última guardada en esta sesión manda siempre */
 function getPlantnetKey() {
@@ -1180,7 +1180,7 @@ function jardinHTML() {
   return h;
 }
 function ajustesHTML() {
-  const current = state.settings.appIcon === 'oliva' ? 'oliva' : 'blanco';
+  const current = state.settings.appIcon === 'blanco' ? 'blanco' : 'oliva';
   const opt = (id, img, label) =>
     '<button type="button" class="app-icon-option' + (current === id ? ' selected' : '') + '" data-app-icon="' + id + '" aria-pressed="' + (current === id) + '">' +
     '<img src="img/' + img + '" alt="">' +
@@ -1193,8 +1193,8 @@ function ajustesHTML() {
     '<h3 class="settings-subtitle">Iconos alternativos</h3>' +
     '<p class="muted small">Elige el icono de Plantapp en la pantalla de inicio.</p>' +
     '<div class="app-icon-options">' +
-    opt('blanco', 'icono-blanco.svg', 'Blanco') +
-    opt('oliva', 'icono-oliva.svg', 'Oliva') +
+    opt('oliva', 'icono-risograph-verde.webp', 'Verde') +
+    opt('blanco', 'icono-risograph-blanco.webp', 'Blanco') +
     '</div></section>';
   h += '<section class="card"><h2>' + icon('save') + ' Copia de seguridad</h2>' +
     '<p class="muted small">Exporta tus plantas e historial a un archivo eligiendo dónde guardarlo, o importa una copia anterior. Tus datos solo viven en este móvil.</p>' +
@@ -2825,7 +2825,7 @@ function bind(app) {
       'Se borrarán todas tus plantas y esquejes, su historial y fotos, los logros, los datos de la Tortuguera, la clave de Pl@ntNet y los ajustes de datos. Plantapp quedará como recién instalada, sin plantas. Esto no se puede deshacer: si quieres conservarlos, exporta antes una copia de seguridad.',
       'Resetear todo', 'warning');
     if (!ok) return;
-    const keepIcon = state.settings.appIcon === 'oliva' ? 'oliva' : 'blanco';
+    const keepIcon = state.settings.appIcon === 'blanco' ? 'blanco' : 'oliva';
     state = { seeded: false, plants: [], cuttings: [], settings: defaultSettings() };
     state.settings.appIcon = keepIcon; /* el icono elegido sigue siendo el del lanzador */
     currentPlantnetKey = '';
@@ -3064,7 +3064,7 @@ function bind(app) {
   if (closeSettings) closeSettings.onclick = () => { settingsOpen = false; render(); };
   $$('[data-app-icon]', app).forEach(el => el.onclick = async () => {
     const id = el.dataset.appIcon === 'oliva' ? 'oliva' : 'blanco';
-    const prev = state.settings.appIcon === 'oliva' ? 'oliva' : 'blanco';
+    const prev = state.settings.appIcon === 'blanco' ? 'blanco' : 'oliva';
     if (prev === id) return;
     state.settings.appIcon = id;
     saveState(); render(true);
