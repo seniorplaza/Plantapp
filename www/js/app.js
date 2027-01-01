@@ -1730,7 +1730,7 @@ function appTimeDialog(initial, title) {
       let items = '';
       for (let i = 0; i < count; i++) items += '<div class="time-wheel-item" data-wheel-item="' + i + '">' + String(i).padStart(2, '0') + '</div>';
       return '<div class="time-wheel-wrap"><span class="time-wheel-label">' + (kind === 'hour' ? 'Horas' : 'Minutos') + '</span>' +
-        '<div class="time-wheel" data-wheel="' + kind + '" role="listbox" aria-label="' + (kind === 'hour' ? 'Horas' : 'Minutos') + '">' + items + '</div></div>';
+        '<div class="time-wheel" data-wheel="' + kind + '" role="listbox" aria-label="' + (kind === 'hour' ? 'Horas' : 'Minutos') + '"><div class="time-wheel-track">' + items + '</div></div></div>';
     };
     root.innerHTML =
       '<div class="dialog-back"><section class="app-dialog time-dialog" role="dialog" aria-modal="true" aria-label="Elegir hora">' +
@@ -1741,23 +1741,94 @@ function appTimeDialog(initial, title) {
       '<button type="button" class="btn" data-dialog-confirm>Elegir hora</button></div></section></div>';
     const label = $('[data-time-selected]', root);
     const paint = () => { label.textContent = String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0'); };
+    /* Ruedas fluidas: arrastre 1:1 con el dedo + inercia natural.
+       Sin scroll nativo ni scroll-snap (el imán obligatorio frenaba el
+       gesto y repintaba la máscara en cada frame): solo transform. */
     $$('[data-wheel]', root).forEach(w => {
       const kind = w.dataset.wheel;
       const count = kind === 'hour' ? 24 : 60;
-      const setFromScroll = () => {
-        const v = Math.max(0, Math.min(count - 1, Math.round(w.scrollTop / ITEM)));
-        if (kind === 'hour') hour = v; else minute = v;
-        $$('[data-wheel-item]', w).forEach((el, i) => el.classList.toggle('selected', i === v));
-        paint();
+      const max = (count - 1) * ITEM;
+      const track = $('.time-wheel-track', w);
+      const items = $$('[data-wheel-item]', w);
+      let offset = (kind === 'hour' ? hour : minute) * ITEM;
+      let shown = -1, raf = 0;
+      const render = () => {
+        track.style.transform = 'translate3d(0,' + (96 - offset) + 'px,0)';
+        const v = Math.max(0, Math.min(count - 1, Math.round(offset / ITEM)));
+        if (v !== shown) {
+          if (shown >= 0 && items[shown]) items[shown].classList.remove('selected');
+          if (items[v]) items[v].classList.add('selected');
+          shown = v;
+          if (kind === 'hour') hour = v; else minute = v;
+          paint();
+        }
       };
-      w.scrollTop = (kind === 'hour' ? hour : minute) * ITEM;
-      setFromScroll();
-      let ticking = false;
-      w.addEventListener('scroll', () => {
-        if (ticking) return; ticking = true;
-        requestAnimationFrame(() => { ticking = false; setFromScroll(); });
-      }, { passive: true });
-      $$('[data-wheel-item]', w).forEach((el, i) => el.onclick = () => w.scrollTo({ top: i * ITEM, behavior: 'smooth' }));
+      const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
+      const snap = () => {
+        stop();
+        const from = offset, to = Math.max(0, Math.min(max, Math.round(offset / ITEM) * ITEM));
+        if (Math.abs(to - from) < 0.5) { offset = to; render(); return; }
+        const t0 = performance.now(), dur = Math.min(320, 140 + Math.abs(to - from) * 0.35);
+        const step = now => {
+          const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+          offset = from + (to - from) * e; render();
+          raf = p < 1 ? requestAnimationFrame(step) : 0;
+        };
+        raf = requestAnimationFrame(step);
+      };
+      const glide = v0 => {
+        stop();
+        let v = v0, last = performance.now();
+        const step = now => {
+          const dt = Math.min(32, now - last); last = now;
+          offset += v * dt;
+          v *= Math.exp(-dt / 300); /* fricción natural, desliza y frena solo */
+          if (offset < 0 || offset > max) { offset = Math.max(-ITEM, Math.min(max + ITEM, offset)); render(); snap(); return; }
+          render();
+          if (Math.abs(v) > 0.015) raf = requestAnimationFrame(step); else snap();
+        };
+        raf = requestAnimationFrame(step);
+      };
+      render();
+      let drag = null;
+      w.addEventListener('pointerdown', e => {
+        stop();
+        drag = { id: e.pointerId, y: e.clientY, startY: e.clientY, start: offset, t: performance.now(), samples: [{ y: e.clientY, t: performance.now() }] };
+        try { w.setPointerCapture(e.pointerId); } catch (err) {}
+        w.classList.add('grabbing');
+      });
+      w.addEventListener('pointermove', e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const raw = drag.start - (e.clientY - drag.startY);
+        /* rebote suave solo fuera de los extremos, dentro 1:1 exacto */
+        offset = raw < 0 ? raw * 0.35 : raw > max ? max + (raw - max) * 0.35 : raw;
+        drag.samples.push({ y: e.clientY, t: performance.now() });
+        while (drag.samples.length > 2 && performance.now() - drag.samples[0].t > 110) drag.samples.shift();
+        render();
+      });
+      const release = e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const moved = Math.abs(e.clientY - drag.startY), dt = performance.now() - drag.t;
+        const s = drag.samples, first = s[0], lastS = s[s.length - 1];
+        const v = lastS.t > first.t ? -(lastS.y - first.y) / (lastS.t - first.t) : 0;
+        drag = null; w.classList.remove('grabbing');
+        if (moved < 6 && dt < 350) { /* toque: elegir el número tocado */
+          const r = w.getBoundingClientRect();
+          const idx = Math.max(0, Math.min(count - 1, Math.round((offset + (e.clientY - r.top - 120)) / ITEM)));
+          offset = idx * ITEM; snap(); return;
+        }
+        if (Math.abs(v) > 0.08 && offset >= 0 && offset <= max) glide(Math.max(-3.2, Math.min(3.2, v)));
+        else snap();
+      };
+      w.addEventListener('pointerup', release);
+      w.addEventListener('pointercancel', release);
+      let wheelTimer = 0;
+      w.addEventListener('wheel', e => {
+        e.preventDefault(); stop();
+        offset = Math.max(0, Math.min(max, offset + e.deltaY));
+        render();
+        clearTimeout(wheelTimer); wheelTimer = setTimeout(snap, 90);
+      }, { passive: false });
     });
     $('.dialog-back', root).addEventListener('click', e => {
       if (e.target.classList.contains('dialog-back')) closeAppDialog();
