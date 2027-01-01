@@ -1185,7 +1185,7 @@ function openCuttingForm(motherPreset) {
     state.cuttings.push(c);
     saveState(); rescheduleNotifications(true); closeModal();
     navigate('esquejes', null, c.id);
-    toast(c.name + ' ya está en la guardería.');
+    toast(c.name + ' ya está en la guardería.', () => { state.cuttings = state.cuttings.filter(x => x.id !== c.id); saveState(); rescheduleNotifications(false); navigate('esquejes', null); });
   };
 }
 function graduateCutting(c) {
@@ -2028,6 +2028,7 @@ function openForm(plant, preset) {
   };
   $$('[data-kind-opt]', root).forEach(b => b.onclick = () => {
     draft.artificial = b.dataset.kindOpt === 'artificial';
+    let undoSave = null;
     if (isNew) {
       /* Al cambiar de tipo, preseleccionada la primera de arriba de la nueva
          lista y nombre por defecto el suyo (si no hay nombre personalizado). */
@@ -2092,9 +2093,11 @@ function openForm(plant, preset) {
       }, fields));
       if (np.motherId) addEvent(np, 'esqueje', 'Esqueje de ' + ((byId(np.motherId) || {}).name || 'su madre'));
       state.plants.push(np);
-      toast(name + (fields.artificial ? ' añadida. Empieza limpia: polvo en ' + fields.dustFreq + ' días.' : ' añadida.'));
+      undoSave = () => { state.plants = state.plants.filter(x => x.id !== np.id); saveState(); rescheduleNotifications(false); render(true); };
+      toast(name + (fields.artificial ? ' añadida. Empieza limpia: polvo en ' + fields.dustFreq + ' días.' : ' añadida.'), undoSave);
     } else {
       const target = byId(plant.id);
+      const beforeEdit = JSON.parse(JSON.stringify(target));
       const wasArtificial = L.isArtificial(target);
       Object.assign(target, fields);
       if (fields.artificial && !wasArtificial) {
@@ -2106,7 +2109,7 @@ function openForm(plant, preset) {
         target.lastWatered = todayISO(); target.simDays = 0;
       }
       migratePlant(target);
-      toast('Cambios guardados.');
+      toast('Cambios guardados.', () => { const i = state.plants.findIndex(x => x.id === target.id); if (i >= 0) state.plants[i] = beforeEdit; saveState(); rescheduleNotifications(false); render(true); });
     }
     saveState(); closeModal(); rescheduleNotifications(true); render(true);
   };
@@ -2486,10 +2489,11 @@ function openRescue(id) {
     if (next) next.onclick = () => { step++; show(); };
     const done = $('#rescue-done', root);
     if (done) done.onclick = () => {
+      const beforeRescue = JSON.parse(JSON.stringify(p));
       addEvent(p, 'rescate', 'Modo rescate completado');
       if (L.phase(p, todayISO()) !== 'sana') { p.lastCareWasDue = L.isDue(p, todayISO()); p.lastCareDate = todayISO(); p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0; p.carePostponedUntil = null; p.history = p.history || []; if (!p.history.some(h => h.date === todayISO())) p.history.push({ date: todayISO() }); }
       saveState(); closeModal(); render(true);
-      toast('' + p.name + ' en recuperación. Tú puedes.');
+      toast('' + p.name + ' en recuperación. Tú puedes.', () => { const i = state.plants.findIndex(x => x.id === p.id); if (i >= 0) state.plants[i] = beforeRescue; saveState(); rescheduleNotifications(false); render(true); });
     };
     $('#rescue-close', root).onclick = closeModal;
   };
@@ -2549,12 +2553,12 @@ function openLight(id) {
     for (let i = 0; i < data.length; i += 16) sum += (data[i] + data[i + 1] + data[i + 2]) / 3;
     const avg = sum / (data.length / 16);
     const level = avg < 70 ? 1 : avg < 150 ? 2 : 3;
-    p.lightLevel = level;
+    const prevLight = p.lightLevel; p.lightLevel = level;
     saveState(); stop();
     const ok = level >= (sp.light || 2);
     $('#light-result').innerHTML = 'Luz medida: nivel ' + level + '/3 (' + LIGHT_LABEL[level] + '). ' +
       (ok ? '' + icon('check_circle') + ' Le basta en este sitio.' : '' + icon('warning') + ' Le falta luz aquí: acércala a una ventana sin sol directo.');
-    toast('Luz guardada en la ficha de ' + p.name);
+    toast('Luz guardada en la ficha de ' + p.name, () => { if (prevLight == null) delete p.lightLevel; else p.lightLevel = prevLight; saveState(); render(true); });
   };
 }
 /* Etiqueta QR */
@@ -2942,7 +2946,7 @@ function bind(app) {
     if (name === null) return;
     const clean = String(name).trim();
     if (!clean) { toast('El nombre no puede quedar vacío.'); return; }
-    c.name = clean; saveState(); render(true); toast('Ahora se llama ' + c.name + '.');
+    const prevName = c.name; c.name = clean; saveState(); render(true); toast('Ahora se llama ' + c.name + '.', () => { c.name = prevName; saveState(); render(true); });
   });
   $$('[data-cutting-water]', app).forEach(el => bindHold(el, () => {
     const c = cuttingById(el.dataset.cuttingWater); if (!c || wateringBusy) return;
@@ -2962,7 +2966,7 @@ function bind(app) {
   $$('[data-cutting-advance]', app).forEach(el => el.onclick = () => {
     const c = cuttingById(el.dataset.cuttingAdvance); if (!c) return;
     const next = L.cuttingNextPhase(L.cuttingPhase(c, todayISO()));
-    if (next) { c.phaseManual = next; saveState(); render(true); toast(c.name + ': ' + L.cuttingPhaseName(next) + '.'); }
+    if (next) { const prevPhase = c.phaseManual; c.phaseManual = next; saveState(); render(true); toast(c.name + ': ' + L.cuttingPhaseName(next) + '.', () => { c.phaseManual = prevPhase; saveState(); render(true); }); }
   });
   $$('[data-cutting-graduate]', app).forEach(el => el.onclick = async () => {
     const c = cuttingById(el.dataset.cuttingGraduate); if (!c) return;
@@ -2972,7 +2976,7 @@ function bind(app) {
     const f = el.files[0]; if (!f) return;
     readPhoto(f, src => {
       const c = cuttingById(el.dataset.cuttingPhoto); if (!c) return;
-      c.photos.push({ date: todayISO(), src }); saveState(); render(true); toast('Foto de raíces guardada.');
+      const ph = { date: todayISO(), src }; c.photos.push(ph); saveState(); render(true); toast('Foto de raíces guardada.', () => { c.photos = c.photos.filter(x => x !== ph); saveState(); render(true); });
     });
   });
   $$('[data-cutting-archive]', app).forEach(el => el.onclick = () => {
@@ -2982,7 +2986,7 @@ function bind(app) {
   });
   $$('[data-cutting-restore]', app).forEach(el => el.onclick = () => {
     const c = cuttingById(el.dataset.cuttingRestore); if (!c) return;
-    c.archived = false; saveState(); render(true); toast(c.name + ' vuelve a la guardería.');
+    c.archived = false; saveState(); render(true); toast(c.name + ' vuelve a la guardería.', () => { c.archived = true; saveState(); rescheduleNotifications(false); render(true); });
   });
   $$('[data-cutting-delete]', app).forEach(el => el.onclick = async () => {
     const c = cuttingById(el.dataset.cuttingDelete); if (!c) return;
@@ -3012,12 +3016,14 @@ function bind(app) {
       const key = el.dataset.taskAmount || el.dataset.taskUnit;
       const parts = key.split(':'); const p = byId(parts[0]);
       if (!p || !p.tasks[parts[1]]) return;
+      const prevAmount = p.tasks[parts[1]].amount, prevUnit = p.tasks[parts[1]].unit;
       if (el.dataset.taskAmount) p.tasks[parts[1]].amount = el.value.trim().replace(',', '.');
       else p.tasks[parts[1]].unit = el.value.trim();
       saveState(); rescheduleNotifications(false); render(true);
       toast(L.taskAmountText(p.tasks[parts[1]])
         ? L.TASK_TYPES[parts[1]].name + ' en ' + p.name + ': ' + L.taskAmountText(p.tasks[parts[1]]) + '.'
-        : 'Cantidad quitada de ' + L.TASK_TYPES[parts[1]].name + ' en ' + p.name + '.');
+        : 'Cantidad quitada de ' + L.TASK_TYPES[parts[1]].name + ' en ' + p.name + '.',
+        () => { p.tasks[parts[1]].amount = prevAmount; p.tasks[parts[1]].unit = prevUnit; saveState(); rescheduleNotifications(false); render(true); });
     };
   });
   const dayZero = $('[data-day-zero]', app);
@@ -3096,9 +3102,9 @@ function bind(app) {
   if (aqFreqSave) aqFreqSave.onclick = () => {
     const input = $('#aquarium-freq', app);
     const v = Math.max(1, Math.min(365, parseInt(input && input.value, 10) || 7));
-    state.settings.aquariumFreq = v;
+    const prevFreq = state.settings.aquariumFreq; state.settings.aquariumFreq = v;
     saveState(); rescheduleNotifications(true); render(true);
-    toast('Tortuguera: cambiar el agua cada ' + v + (v === 1 ? ' día.' : ' días.'));
+    toast('Tortuguera: cambiar el agua cada ' + v + (v === 1 ? ' día.' : ' días.'), () => { state.settings.aquariumFreq = prevFreq; saveState(); rescheduleNotifications(false); render(true); });
   };
   const aq = $('[data-aquarium]', app);
   if (aq) bindHold(aq, () => {
@@ -3152,17 +3158,17 @@ function bind(app) {
     const f = el.files[0]; if (!f) return;
     readPhoto(f, src => {
       const p = byId(el.dataset.photoReal);
-      p.photo = src;
-      p.photos.push({ date: todayISO(), src });
-      saveState(); render(true); toast('Foto real guardada.');
+      const prevPhoto = p.photo, ph = { date: todayISO(), src };
+      p.photo = src; p.photos.push(ph);
+      saveState(); render(true); toast('Foto real guardada.', () => { p.photo = prevPhoto; p.photos = p.photos.filter(x => x !== ph); saveState(); render(true); });
     });
   });
   $$('[data-photo-diary]', app).forEach(el => el.onchange = () => {
     const f = el.files[0]; if (!f) return;
     readPhoto(f, src => {
       const p = byId(el.dataset.photoDiary);
-      p.photos.push({ date: todayISO(), src });
-      saveState(); render(true); toast('Foto añadida al diario.');
+      const ph = { date: todayISO(), src }; p.photos.push(ph);
+      saveState(); render(true); toast('Foto añadida al diario.', () => { p.photos = p.photos.filter(x => x !== ph); if (p.photo === src) p.photo = null; saveState(); render(true); });
     });
   });
   const archive = $('[data-archive]', app);
@@ -3188,10 +3194,11 @@ function bind(app) {
   };
   $$('[data-restore]', app).forEach(el => el.onclick = () => {
     const p = byId(el.dataset.restore);
+    const beforeRestore = JSON.parse(JSON.stringify(p));
     p.archived = false; p.simDays = 0;
     if (L.isArtificial(p)) p.lastDusted = todayISO(); else p.lastWatered = todayISO();
     p.lastCareDate = todayISO(); p.lastCareWasDue = false;
-    saveState(); render(true); toast('' + p.name + ' vuelve a tu jardín.');
+    saveState(); rescheduleNotifications(false); render(true); toast('' + p.name + ' vuelve a tu jardín.', () => { const i = state.plants.findIndex(x => x.id === p.id); if (i >= 0) state.plants[i] = beforeRestore; saveState(); rescheduleNotifications(false); render(true); });
   });
   /* Jardín: logros, al pulsar se ve cómo se consigue */
   $$('[data-logro]', app).forEach(el => el.onclick = () => {
@@ -3246,13 +3253,14 @@ function bind(app) {
           'Se importarán ' + data.plants.length + ' plantas y sustituirán los datos actuales.',
           'Importar copia', 'save')) { imp.value = ''; return; }
         const keepKey = state.settings.plantnetKey || '';
+        const beforeImport = JSON.parse(JSON.stringify(state));
         state = data;
         state.plants = state.plants.map(migratePlant);
         state.cuttings = Array.isArray(state.cuttings) ? state.cuttings.map(migrateCutting) : [];
         state.settings = Object.assign(defaultSettings(), state.settings || {}); delete state.settings.kiraMode; delete state.game;
         state.settings.plantnetKey = keepKey; /* la clave nunca viaja en copias */
         saveStateSilencioso(); rescheduleNotifications(false); render();
-        toast('Copia importada.');
+        toast('Copia importada.', () => { state = beforeImport; saveStateSilencioso(); rescheduleNotifications(false); render(); });
       } catch (e) { toast('Ese archivo no es una copia de Plantapp.'); }
     };
     reader.readAsText(f);
@@ -3262,7 +3270,7 @@ function bind(app) {
     const prevKey = state.settings.plantnetKey || '';
     setPlantnetKey($('#plantnet-key', app).value);
     render(true);
-    if (state.settings.plantnetKey) toast('Clave Pl@ntNet guardada solo en este móvil.');
+    if (state.settings.plantnetKey) toast('Clave Pl@ntNet guardada solo en este móvil.', prevKey && prevKey !== state.settings.plantnetKey ? () => { setPlantnetKey(prevKey); render(true); } : null);
     else toast('Clave borrada.', prevKey ? () => { setPlantnetKey(prevKey); render(true); } : null);
   };
   const pnInput = $('#plantnet-key', app);
@@ -3316,9 +3324,9 @@ function bind(app) {
     if (!valid || Object.keys(values).length !== 3) {
       toast('Elige las horas con las ruedas.'); return;
     }
-    state.settings.notifTimes = values;
+    const prevTimes = state.settings.notifTimes; state.settings.notifTimes = values;
     saveState(); rescheduleNotifications(true); render(true);
-    toast('Horas de notificación guardadas.');
+    toast('Horas de notificación guardadas.', () => { state.settings.notifTimes = prevTimes; saveState(); rescheduleNotifications(false); render(true); });
   };
   const notifTest = $('[data-notif-test]', app);
   if (notifTest) notifTest.onclick = () => testNotification();
