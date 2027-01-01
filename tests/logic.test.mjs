@@ -443,3 +443,33 @@ assert.equal(L.medals(conLogros, '2026-12-28', [{id:'e1'}], baseLogros).find(m =
 for (let i = 0; i < 5; i++) conLogros.push({ id:'n'+i, freq:7, seasonal:false, lastWatered:'2026-12-28', simDays:0, history:[], events:[], tasks:{} });
 assert.equal(L.medals(conLogros, '2026-12-28', [{id:'e1'}], baseLogros).find(m => m.id === 'cinco-plantas').earned, true,
   'cinco plantas nuevas vuelven a conseguir Jungla en miniatura');
+
+/* v1.5.102: acciones Regar / Posponer de la notificación, resumen entero */
+const avisoAcciones = L.notificationSummaries([
+  { id:'c1', name:'Calatea', species:'calathea', freq:7, seasonal:false, lastWatered:'2026-12-20', simDays:0 },
+  { id:'m1', name:'Monstera', species:'monstera', freq:7, seasonal:false, lastWatered:'2026-12-20', simDays:0 },
+  { id:'a1', name:'Lavanda', species:'lavanda-artificial', artificial:true, dustFreq:14, lastDusted:'2026-12-13', lastWatered:'2026-12-13', simDays:0 }
+], [], '2026-12-27', 8 * 60).filter(n => n.kind === 'care');
+assert.equal(avisoAcciones.length, 1);
+assert.deepEqual(avisoAcciones[0].careItems.map(i => i.id), ['c1','m1','a1'],
+  'el resumen lleva todas las plantas del aviso para la acción');
+const plantasAccion = [
+  { id:'c1', name:'Calatea', species:'calathea', freq:7, seasonal:false, lastWatered:'2026-12-20', simDays:0, history:[] },
+  { id:'m1', name:'Monstera', species:'monstera', freq:7, seasonal:false, lastWatered:'2026-12-20', simDays:0, history:[] },
+  { id:'a1', name:'Lavanda', species:'lavanda-artificial', artificial:true, dustFreq:14, lastDusted:'2026-12-13', lastWatered:'2026-12-13', simDays:0, events:[] }
+];
+assert.equal(L.applyNotificationAction(plantasAccion, 'posponer', ['c1','m1','a1'], '2026-12-27'), 3);
+assert.equal(L.isDue(plantasAccion[0], '2026-12-27'), false, 'pospuesta no toca hoy');
+assert.equal(L.dueDate(plantasAccion[0], '2026-12-27'), '2026-12-28', 'posponer pasa a mañana');
+assert.equal(L.isDue(plantasAccion[0], '2026-12-28'), true, 'mañana vuelve a tocar');
+assert.equal(plantasAccion[0].lastWatered, '2026-12-20', 'posponer no finge un riego');
+assert.equal(L.applyNotificationAction(plantasAccion, 'regar', ['c1','m1','a1'], '2026-12-28'), 3,
+  'Regar aplica a todas las plantas del resumen');
+assert.equal(plantasAccion[0].lastWatered, '2026-12-28');
+assert.equal(plantasAccion[1].lastWatered, '2026-12-28');
+assert.equal(plantasAccion[2].lastDusted, '2026-12-28', 'la artificial se limpia, no se riega');
+assert.equal(plantasAccion[0].carePostponedUntil, null, 'regar limpia el pospuesto');
+assert.equal(L.dueIn(plantasAccion[0], '2026-12-28'), 7, 'nuevo ciclo completo');
+assert.equal(L.applyNotificationAction(plantasAccion, 'regar', ['c1','m1','a1'], '2026-12-28'), 0,
+  'repetir la acción el mismo día no duplica');
+assert.equal(plantasAccion[0].history.length, 1, 'un solo riego en la línea de vida');

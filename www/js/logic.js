@@ -316,12 +316,14 @@
     if (plant.lastWatered === todayISO) return '¡Qué fresquita estoy hoy! Gracias.';
     return 'Estoy sana y contenta en ' + (plant.location || 'casa') + '.';
   }
-  function dueIn(plant, todayISO) {
-    return effectiveFreq(plant, todayISO) - elapsed(plant, todayISO);
-  }
   function dueDate(plant, todayISO) {
     const base = lastCareDate(plant);
-    return addDays(base, effectiveFreq(plant, todayISO || base) - (plant.simDays || 0));
+    const natural = addDays(base, effectiveFreq(plant, todayISO || base) - (plant.simDays || 0));
+    const postponed = plant && plant.carePostponedUntil;
+    return postponed && postponed > natural ? postponed : natural;
+  }
+  function dueIn(plant, todayISO) {
+    return diffDays(todayISO, dueDate(plant, todayISO));
   }
   function isDue(plant, todayISO) { return dueIn(plant, todayISO) <= 0; }
   function caredToday(plant, todayISO) {
@@ -417,6 +419,7 @@
       plant.prevLastDusted = null;
       plant.lastCareDate = todayISO;
       plant.lastCareWasDue = false;
+      plant.carePostponedUntil = null;
       plant.simDays = 0;
       plant.history = [];
       plant.events = [];
@@ -682,7 +685,8 @@
     }
     (plants || []).forEach(plant => {
       add('care', dueDate(plant, todayISO), at('care').hour, at('care').minute,
-        { name: plant.name, location: plant.location || '', artificial: isArtificial(plant),
+        { id: plant.id, name: plant.name, location: plant.location || '', artificial: isArtificial(plant),
+          species: plant.species, freqDays: effectiveFreq(plant, todayISO),
           imageKeyForDate: date => imageKey(plant.species, phase(plant, date)) });
       applicableTaskTypes(plant).forEach(k => {
         const d = taskDueIn(plant.tasks && plant.tasks[k], todayISO);
@@ -725,10 +729,53 @@
         body = g.items.map(i => i.task + ': ' + i.name + (i.amount ? ' (' + i.amount + ')' : '')).join(', ') + '.';
       }
       const first = g.items[0];
-      const imageKey = first && first.imageKeyForDate ? first.imageKeyForDate(g.date) : null;
+      const firstImageKey = first && first.imageKeyForDate ? first.imageKeyForDate(g.date) : null;
+      const careItems = g.kind === 'care' ? g.items.map(i => ({
+        id: i.id, name: i.name, location: i.location, artificial: i.artificial,
+        species: i.species, freqDays: i.freqDays,
+        nextLargeIcon: 'notif_' + imageKey(i.species, 'decaida').replace(/-/g, '_'),
+        postponedLargeIcon: 'notif_' + i.imageKeyForDate(addDays(g.date, 1)).replace(/-/g, '_')
+      })) : undefined;
       return { kind: g.kind, date: g.date, hour: g.hour, minute: g.minute, title, body, count: g.items.length,
-        imageKey, largeIcon: imageKey ? 'notif_' + imageKey.replace(/-/g, '_') : null };
+        imageKey: firstImageKey, largeIcon: firstImageKey ? 'notif_' + firstImageKey.replace(/-/g, '_') : null, careItems };
     });
+  }
+  /* Acciones de la notificación de riego (Regar / Posponer): se aplican
+     a TODAS las plantas del resumen. El receptor nativo las encola sin
+     abrir la app y aquí se vuelcan a los datos al abrirla. */
+  function applyNotificationAction(plants, action, plantIds, dateISO) {
+    const ids = new Set(plantIds || []);
+    let changed = 0;
+    (plants || []).forEach(plant => {
+      if (!plant || plant.archived || !ids.has(plant.id)) return;
+      if (action === 'posponer') {
+        const until = addDays(dateISO, 1);
+        if (!plant.carePostponedUntil || plant.carePostponedUntil < until) {
+          plant.carePostponedUntil = until; changed++;
+        }
+        return;
+      }
+      if (action !== 'regar') return;
+      const wasDue = isDue(plant, dateISO);
+      if (isArtificial(plant)) {
+        if (plant.lastDusted === dateISO) return;
+        plant.prevLastDusted = plant.lastDusted || null;
+        plant.lastDusted = dateISO;
+        addCareEvent(plant, 'polvo', 'Polvo quitado de las hojas', dateISO);
+      } else {
+        if (plant.lastWatered === dateISO) return;
+        plant.prevLastWatered = plant.lastWatered || null;
+        plant.lastWatered = dateISO;
+        plant.history = plant.history || [];
+        if (!plant.history.some(h => h.date === dateISO)) plant.history.push({ date: dateISO });
+      }
+      plant.simDays = 0;
+      plant.carePostponedUntil = null;
+      plant.lastCareDate = dateISO;
+      plant.lastCareWasDue = wasDue;
+      changed++;
+    });
+    return changed;
   }
   return {
     SPECIES, ARTIFICIAL_SPECIES, speciesInfo, isArtificialSpecies, realEquivalentSpecies,
@@ -742,6 +789,6 @@
     careDays, streak, stats, medals, achievementsBaseline, achievementTracker, achievementQueue,
     CUTTING_SPECIES, CUTTING_PHASES, CUTTING_WATER_FREQ, isWaterCuttingSpecies,
     cuttingDays, cuttingSuggestedPhase, notificationSummaries, DEFAULT_NOTIF_TIMES, parseNotifTime, normalizeNotifTimes, cuttingPhase, cuttingPhaseName,
-    cuttingNextPhase, cuttingProgress, cuttingWaterDueIn, cuttingImageKey
+    cuttingNextPhase, cuttingProgress, cuttingWaterDueIn, cuttingImageKey, applyNotificationAction
   };
 });

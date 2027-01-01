@@ -547,6 +547,29 @@ async function ensureNotifChannel(ln) {
       description: 'Avisos de cuidados de Plantapp', importance: 5, visibility: 1 });
   } catch (e) { /* canal por defecto */ }
 }
+/* Acciones Regar / Posponer sin abrir la app: el resumen de riego lo
+   programa el plugin nativo PlantappNotifications (receptor en segundo
+   plano), porque las acciones de Capacitor abren la actividad. El
+   receptor encola la acción, cancela el aviso y reprograma; al abrir
+   la app la cola se vuelca a los datos. Esquejes y cuidados siguen
+   con Capacitor como hasta ahora. */
+let notifActionsApplying = false;
+async function applyPendingNotificationActions() {
+  const plugin = capPlugin('PlantappNotifications');
+  if (!plugin || !plugin.consumeActions || notifActionsApplying) return 0;
+  notifActionsApplying = true;
+  try {
+    const res = await plugin.consumeActions();
+    const actions = JSON.parse((res && res.json) || '[]');
+    let changed = 0;
+    actions.forEach(a => {
+      changed += L.applyNotificationAction(state.plants, a.action, a.plantIds, a.date);
+    });
+    if (changed) { saveState(); render(true); }
+    return changed;
+  } catch (e) { return 0; }
+  finally { notifActionsApplying = false; }
+}
 async function rescheduleNotifications(requestPermission) {
   const ln = capPlugin('LocalNotifications'); if (!ln) return;
   try {
@@ -555,13 +578,23 @@ async function rescheduleNotifications(requestPermission) {
       if (perm && perm.display !== 'granted') return;
       await ensureExactAlarms(ln);
     }
+    await applyPendingNotificationActions();
     const pending = await ln.getPending();
     if (pending && pending.notifications && pending.notifications.length) {
       await ln.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
     }
     const now = new Date();
-    const notes = L.notificationSummaries(alive(), state.cuttings || [], todayISO(),
-      now.getHours() * 60 + now.getMinutes(), state.settings.notifTimes).map(n => {
+    const summaries = L.notificationSummaries(alive(), state.cuttings || [], todayISO(),
+      now.getHours() * 60 + now.getMinutes(), state.settings.notifTimes);
+    const native = capPlugin('PlantappNotifications');
+    const care = summaries.filter(n => n.kind === 'care');
+    if (native && native.syncCare) {
+      await native.syncCare({ json: JSON.stringify(care.map(n => ({
+        id: notifId('resumen-care-' + n.date), date: n.date, hour: n.hour, minute: n.minute,
+        title: n.title, body: n.body, largeIcon: n.largeIcon, items: n.careItems || []
+      }))) });
+    }
+    const notes = summaries.filter(n => n.kind !== 'care' || !(native && native.syncCare)).map(n => {
         const at = L.parseISO(n.date); at.setHours(n.hour, n.minute, 0, 0);
         return { id: notifId('resumen-' + n.kind + '-' + n.date), title: n.title, body: n.body,
           schedule: { at, allowWhileIdle: true }, isExactNotification: true,
@@ -578,22 +611,35 @@ async function testNotification() {
   try {
     const perm = await ln.requestPermissions();
     if (perm && perm.display !== 'granted') { toast('Permite las notificaciones de Plantapp para probarlas.'); return; }
-    /* Primero reprogramar los resúmenes: reschedule cancela TODO lo pendiente,
-       si va después se lleva por delante esta prueba (v1.5.81 no salía).
-       La prueba va inexacta y sin saltar a Ajustes de alarmas exactas. */
     await rescheduleNotifications(false);
     await ensureNotifChannel(ln);
-    const testPlant = alive().find(p => L.isDue(p, todayISO())) || alive()[0];
-    const testLargeIcon = testPlant
-      ? 'notif_' + L.imageKey(testPlant.species, L.phase(testPlant, todayISO())).replace(/-/g, '_')
-      : undefined;
-    await ln.schedule({ notifications: [{
-      id: notifId('prueba-' + Date.now()), title: 'Plantapp',
-      body: 'Prueba de notificación: así te avisará Plantapp.',
-      schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true },
-      channelId: 'plantapp', smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff',
-      largeIcon: testLargeIcon
-    }] });
+    const due = alive().filter(p => L.isDue(p, todayISO()));
+    const testPlants = due.length ? due : alive().slice(0, 1);
+    const native = capPlugin('PlantappNotifications');
+    if (native && native.scheduleTest && testPlants.length) {
+      const first = testPlants[0];
+      await native.scheduleTest({ json: JSON.stringify({
+        id: notifId('prueba-' + Date.now()), date: todayISO(),
+        hour: L.parseNotifTime(state.settings.notifTimes.care, '09:00').hour,
+        minute: L.parseNotifTime(state.settings.notifTimes.care, '09:00').minute,
+        title: testPlants.length === 1
+          ? (L.isArtificial(first) ? 'Toca quitar el polvo: ' : 'Toca regar: ') + first.name
+          : 'Toca regar ' + testPlants.length + ' plantas',
+        body: testPlants.map(p => p.name).join(', ') + (testPlants.length === 1 ? ' te espera con sed.' : ' te esperan con sed.'),
+        largeIcon: 'notif_' + L.imageKey(first.species, L.phase(first, todayISO())).replace(/-/g, '_'),
+        items: testPlants.map(p => ({ id: p.id, name: p.name, location: p.location || '',
+          artificial: L.isArtificial(p), species: p.species, freqDays: L.effectiveFreq(p, todayISO()),
+          nextLargeIcon: 'notif_' + L.imageKey(p.species, 'decaida').replace(/-/g, '_'),
+          postponedLargeIcon: 'notif_' + L.imageKey(p.species, L.phase(p, L.addDays(todayISO(), 1))).replace(/-/g, '_') }))
+      }), delayMs: 3000 });
+    } else {
+      await ln.schedule({ notifications: [{
+        id: notifId('prueba-' + Date.now()), title: 'Plantapp',
+        body: 'Prueba de notificación: así te avisará Plantapp.',
+        schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true },
+        channelId: 'plantapp', smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff'
+      }] });
+    }
     toast('Notificación de prueba en 3 segundos.');
   } catch (e) { toast('No se pudo lanzar la notificación de prueba.'); }
 }
@@ -1479,7 +1525,7 @@ function waterPlant(id, btn, after) {
     : $('[data-detail-img]');
   const wasDue = L.isDue(p, todayISO());
   wateringAnimation(container, p, () => {
-    p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0;
+    p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0; p.carePostponedUntil = null;
     p.lastCareDate = todayISO(); p.lastCareWasDue = wasDue;
     p.history = p.history || []; if (!p.history.some(h => h.date === todayISO())) p.history.push({ date: todayISO() });
     saveState();
@@ -1535,7 +1581,7 @@ function dustPlant(id, btn, after) {
     : $('[data-detail-img]');
   const wasDue = L.isDue(p, todayISO());
   dustAnimation(container, p, () => {
-    p.prevLastDusted = p.lastDusted || null; p.lastDusted = todayISO(); p.simDays = 0;
+    p.prevLastDusted = p.lastDusted || null; p.lastDusted = todayISO(); p.simDays = 0; p.carePostponedUntil = null;
     p.lastCareDate = todayISO(); p.lastCareWasDue = wasDue;
     addEvent(p, 'polvo', 'Polvo quitado de las hojas');
     saveState();
@@ -2355,7 +2401,7 @@ function openRescue(id) {
     const done = $('#rescue-done', root);
     if (done) done.onclick = () => {
       addEvent(p, 'rescate', 'Modo rescate completado');
-      if (L.phase(p, todayISO()) !== 'sana') { p.lastCareWasDue = L.isDue(p, todayISO()); p.lastCareDate = todayISO(); p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0; p.history = p.history || []; if (!p.history.some(h => h.date === todayISO())) p.history.push({ date: todayISO() }); }
+      if (L.phase(p, todayISO()) !== 'sana') { p.lastCareWasDue = L.isDue(p, todayISO()); p.lastCareDate = todayISO(); p.prevLastWatered = p.lastWatered || null; p.lastWatered = todayISO(); p.simDays = 0; p.carePostponedUntil = null; p.history = p.history || []; if (!p.history.some(h => h.date === todayISO())) p.history.push({ date: todayISO() }); }
       saveState(); closeModal(); render(true);
       toast('' + p.name + ' en recuperación. Tú puedes.');
     };
@@ -3179,6 +3225,9 @@ try {
   const appPlugin = capPlugin('App');
   if (appPlugin) {
     appPlugin.addListener('backButton', () => { if (!goBack()) appPlugin.exitApp(); });
+    appPlugin.addListener('appStateChange', st => {
+      if (st && st.isActive) applyPendingNotificationActions().then(() => rescheduleNotifications(false));
+    });
     appPlugin.addListener('appUrlOpen', data => {
       const m = /planta\/([\w-]+)/.exec((data && data.url) || '');
       if (m && byId(m[1])) navigate('plantas', m[1]);

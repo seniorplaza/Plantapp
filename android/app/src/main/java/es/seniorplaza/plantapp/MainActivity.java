@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PlantappWidgetPlugin.class);
         registerPlugin(PlantappIconPlugin.class);
         registerPlugin(PlantappBackupPlugin.class);
+        registerPlugin(PlantappNotificationsPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
