@@ -883,8 +883,8 @@ function hoyHTML() {
   if (taskList.length) {
     h += taskList.map(x => {
       const tt = L.TASK_TYPES[x.type];
-      return '<article class="task"><div class="task-icon">' + icon(tt.icon) + '</div>' +
-        '<div class="task-info"><h3 class="one-line">' + tt.name + ' · ' + esc(x.plant.name) + '</h3>' +
+      return '<article class="task care-check"><div class="task-icon">' + icon(tt.icon) + '</div>' +
+        '<div class="task-info"><h3><span>' + tt.name + '</span><span>' + esc(x.plant.name) + '</span></h3>' +
         (L.taskAmountText(x.plant.tasks[x.type]) ? '<p>Cantidad: ' + esc(L.taskAmountText(x.plant.tasks[x.type])) + '</p>' : '') + '</div>' +
         '<button class="btn secondary check-box" data-task-done="' + x.plant.id + ':' + x.type + '" aria-label="Marcar hecho"></button></article>';
     }).join('');
@@ -892,8 +892,8 @@ function hoyHTML() {
   if (doneTaskList.length) {
     h += doneTaskList.map(x => {
       const tt = L.TASK_TYPES[x.type];
-      return '<article class="task task-done"><div class="task-icon">' + icon(tt.icon) + '</div>' +
-        '<div class="task-info"><h3 class="one-line">' + tt.name + ' · ' + esc(x.plant.name) + '</h3>' +
+      return '<article class="task task-done care-check"><div class="task-icon">' + icon(tt.icon) + '</div>' +
+        '<div class="task-info"><h3><span>' + tt.name + '</span><span>' + esc(x.plant.name) + '</span></h3>' +
         (L.taskAmountText(x.plant.tasks[x.type]) ? '<p>Cantidad: ' + esc(L.taskAmountText(x.plant.tasks[x.type])) + '</p>' : '') + '</div>' +
         '<button class="btn secondary check-box done-tic" data-task-undo="' + x.plant.id + ':' + x.type + '" aria-label="Deshacer">' + icon('task_alt') + '</button></article>';
     }).join('');

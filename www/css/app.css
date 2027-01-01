@@ -1147,3 +1147,10 @@ body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 
 /* v1.5.103: toast interno siempre por encima de diálogos/menús, con Deshacer visible */
 #toast{z-index:95}
+
+/* v1.5.105: cuidados de casilla en dos filas, mismo tamano de texto,
+   cuidado arriba y nombre de la planta debajo, sin cortarse */
+.task.care-check .task-info{min-width:0}
+.task.care-check .task-info h3{margin:0}
+.task.care-check .task-info h3 span{display:block;font-size:inherit;font-weight:inherit;line-height:1.3;white-space:normal;overflow-wrap:break-word}
+.task.care-check .task-info p{font-size:17px;line-height:1.3;white-space:normal;overflow-wrap:break-word}
