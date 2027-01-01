@@ -733,6 +733,9 @@ function toast(msg, undoFn) {
     t.append(b); t.classList.add('has-undo');
   } else t.classList.remove('has-undo');
   const toastLen = msg.length + (undoFn ? 9 : 0); t.style.fontSize = toastLen > 52 ? '12px' : toastLen > 42 ? '13px' : toastLen > 34 ? '14px' : '15px';
+  /* Reinicio limpio: si el anterior salió deslizando o quedó a medias,
+     este entra siempre visible con su Deshacer. */
+  t.classList.remove('show'); void t.offsetWidth;
   t.classList.add('show');
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), undoFn ? 5000 : 2800);
 }
@@ -1617,11 +1620,17 @@ function undoCare(id) {
 }
 function completeTask(plantId, type) {
   const p = byId(plantId); if (!p || L.isArtificial(p) || !p.tasks[type]) return;
-  p.tasks[type].prevLastDone = p.tasks[type].lastDone || null;
+  const prev = p.tasks[type].lastDone || null;
+  p.tasks[type].prevLastDone = prev;
   p.tasks[type].lastDone = todayISO();
   addEvent(p, type, L.TASK_TYPES[type].name + ' hecho');
   saveState(); rescheduleNotifications(true); render(true);
-  toast( L.TASK_TYPES[type].name + ' hecho en ' + p.name + '.');
+  toast(L.TASK_TYPES[type].name + ' hecho en ' + p.name + '.', () => {
+    p.tasks[type].lastDone = prev; p.tasks[type].prevLastDone = null;
+    L.removeCareEvent(p, type, todayISO());
+    saveState(); rescheduleNotifications(true); render(true);
+    toast('Deshecho: ' + L.TASK_TYPES[type].name + ' de ' + p.name + ' vuelve a estar pendiente.');
+  });
 }
 
 /* ---------- Modales ---------- */
@@ -2934,9 +2943,14 @@ function bind(app) {
     wateringBusy = true; el.disabled = true;
     setTimeout(() => { wateringBusy = false; }, 4000); /* nunca bloqueado */
     cuttingWaterAnimation($('.nursery-detail-img', app), () => {
+      const prev = c.lastWaterChange || null;
       c.lastWaterChange = todayISO(); c.events.push({ date: todayISO(), type: 'nota', text: 'Agua cambiada' });
       saveState(); wateringBusy = false; rescheduleNotifications(false); render(true);
-      toast('Agua limpia para ' + c.name + '.');
+      toast('Agua limpia para ' + c.name + '.', () => {
+        c.lastWaterChange = prev;
+        c.events = c.events.filter(e => !(e.date === todayISO() && e.text === 'Agua cambiada'));
+        saveState(); rescheduleNotifications(false); render(true);
+      });
     });
   }, 'Cambiando el agua…'));
   $$('[data-cutting-advance]', app).forEach(el => el.onclick = () => {
