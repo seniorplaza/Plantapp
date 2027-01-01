@@ -343,6 +343,29 @@ const resumenHoraPasada = L.notificationSummaries(tres, [], '2026-12-27', 19 * 6
   { care:'18:45' }).filter(n => n.kind === 'care');
 assert.equal(resumenHoraPasada[0].date, '2026-12-28', 'pasada la hora elegida, las atrasadas van a mañana');
 
+/* v1.5.101: foto grande a la derecha según estado en la fecha del aviso,
+   resumen con la primera planta */
+const fotoDecaida = L.notificationSummaries([
+  { id:'c1', name:'Calatea', species:'calathea', freq:7, seasonal:false, lastWatered:'2026-12-20', simDays:0 },
+  { id:'m1', name:'Monstera', species:'monstera', freq:7, seasonal:false, lastWatered:'2026-11-01', simDays:0 }
+], [], '2026-12-27', 8 * 60).filter(n => n.kind === 'care');
+assert.equal(fotoDecaida[0].imageKey, 'calathea-decaida', 'marchita/decaída en la fecha del aviso');
+assert.equal(fotoDecaida[0].largeIcon, 'notif_calathea_decaida');
+const fotoMuerta = L.notificationSummaries([
+  { id:'m1', name:'Monstera', species:'monstera', freq:7, seasonal:false, lastWatered:'2026-12-01', simDays:0 }
+], [], '2026-12-27', 8 * 60).filter(n => n.kind === 'care');
+assert.equal(fotoMuerta[0].largeIcon, 'notif_monstera_muerta', 'muerta si está muerta');
+const fotoSana = L.notificationSummaries([
+  { id:'a1', name:'Alocasia', species:'alocasia', freq:30, seasonal:false, lastWatered:'2026-12-27', simDays:0,
+    tasks:{ abono:{ enabled:true, freq:30, lastDone:null, since:'2026-11-27', amount:'5', unit:'g' } } }
+], [], '2026-12-27', 8 * 60).filter(n => n.kind === 'tasks');
+assert.equal(fotoSana[0].largeIcon, 'notif_alocasia_sana', 'normal/sana si está sana');
+const fotoPolvo = L.notificationSummaries([
+  { id:'art1', name:'Lavanda', species:'lavanda-artificial', artificial:true, dustFreq:14,
+    lastDusted:'2026-12-01', lastWatered:'2026-12-01', simDays:0 }
+], [], '2026-12-27', 8 * 60).filter(n => n.kind === 'care');
+assert.ok(fotoPolvo[0].largeIcon.endsWith('_polvo'), 'artificial con polvo usa su foto de polvo');
+
 /* v1.5.88: cantidades por cuidado de cada planta */
 assert.equal(L.taskAmountText({ amount: '5', unit: 'g' }), '5 g');
 assert.equal(L.taskAmountText({ amount: '2.5', unit: 'cucharadas' }), '2.5 cucharadas');

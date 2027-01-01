@@ -565,7 +565,8 @@ async function rescheduleNotifications(requestPermission) {
         const at = L.parseISO(n.date); at.setHours(n.hour, n.minute, 0, 0);
         return { id: notifId('resumen-' + n.kind + '-' + n.date), title: n.title, body: n.body,
           schedule: { at, allowWhileIdle: true }, isExactNotification: true,
-          channelId: 'plantapp', smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff' };
+          channelId: 'plantapp', smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff',
+          largeIcon: n.largeIcon || undefined };
       });
     await ensureNotifChannel(ln);
     if (notes.length) await ln.schedule({ notifications: notes });
@@ -582,11 +583,16 @@ async function testNotification() {
        La prueba va inexacta y sin saltar a Ajustes de alarmas exactas. */
     await rescheduleNotifications(false);
     await ensureNotifChannel(ln);
+    const testPlant = alive().find(p => L.isDue(p, todayISO())) || alive()[0];
+    const testLargeIcon = testPlant
+      ? 'notif_' + L.imageKey(testPlant.species, L.phase(testPlant, todayISO())).replace(/-/g, '_')
+      : undefined;
     await ln.schedule({ notifications: [{
       id: notifId('prueba-' + Date.now()), title: 'Plantapp',
       body: 'Prueba de notificación: así te avisará Plantapp.',
       schedule: { at: new Date(Date.now() + 3000), allowWhileIdle: true },
-      channelId: 'plantapp', smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff'
+      channelId: 'plantapp', smallIcon: 'ic_stat_plantapp', iconColor: '#ffffff',
+      largeIcon: testLargeIcon
     }] });
     toast('Notificación de prueba en 3 segundos.');
   } catch (e) { toast('No se pudo lanzar la notificación de prueba.'); }

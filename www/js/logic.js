@@ -682,16 +682,19 @@
     }
     (plants || []).forEach(plant => {
       add('care', dueDate(plant, todayISO), at('care').hour, at('care').minute,
-        { name: plant.name, location: plant.location || '', artificial: isArtificial(plant) });
+        { name: plant.name, location: plant.location || '', artificial: isArtificial(plant),
+          imageKeyForDate: date => imageKey(plant.species, phase(plant, date)) });
       applicableTaskTypes(plant).forEach(k => {
         const d = taskDueIn(plant.tasks && plant.tasks[k], todayISO);
         if (d !== null) add('tasks', addDays(todayISO, Math.max(0, d)), at('tasks').hour, at('tasks').minute,
-          { name: plant.name, task: TASK_TYPES[k].name, amount: taskAmountText(plant.tasks && plant.tasks[k]) });
+          { name: plant.name, task: TASK_TYPES[k].name, amount: taskAmountText(plant.tasks && plant.tasks[k]),
+            imageKeyForDate: date => imageKey(plant.species, phase(plant, date)) });
       });
     });
     (cuttings || []).filter(c => !c.archived && cuttingPhase(c, todayISO) !== 'listo').forEach(c => {
       const d = cuttingWaterDueIn(c, todayISO);
-      add('cuttings', addDays(todayISO, Math.max(0, d)), at('cuttings').hour, at('cuttings').minute, { name: c.name });
+      add('cuttings', addDays(todayISO, Math.max(0, d)), at('cuttings').hour, at('cuttings').minute,
+        { name: c.name, imageKeyForDate: date => cuttingImageKey(c.species, cuttingPhase(c, date)) });
     });
     const label = i => i.name + (i.location ? ' (' + i.location + ')' : '');
     return [...groups.values()].sort((a, b) =>
@@ -721,7 +724,10 @@
           : g.items.length + ' cuidados programados hoy';
         body = g.items.map(i => i.task + ': ' + i.name + (i.amount ? ' (' + i.amount + ')' : '')).join(', ') + '.';
       }
-      return { kind: g.kind, date: g.date, hour: g.hour, minute: g.minute, title, body, count: g.items.length };
+      const first = g.items[0];
+      const imageKey = first && first.imageKeyForDate ? first.imageKeyForDate(g.date) : null;
+      return { kind: g.kind, date: g.date, hour: g.hour, minute: g.minute, title, body, count: g.items.length,
+        imageKey, largeIcon: imageKey ? 'notif_' + imageKey.replace(/-/g, '_') : null };
     });
   }
   return {
