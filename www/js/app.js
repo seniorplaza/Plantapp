@@ -1224,10 +1224,11 @@ function ajustesHTML() {
     '<p class="muted small">' + (state.settings.aquariumLastChange ? 'Último cambio: ' + fmtShort(state.settings.aquariumLastChange) + '.' : 'Aún sin registrar un cambio.') + '</p></section>';
   const notifTimes = L.normalizeNotifTimes(state.settings.notifTimes);
   const notifRow = (id, label, value) =>
-    '<div class="field"><label for="notif-time-' + id + '">' + label + '</label>' +
-    '<input id="notif-time-' + id + '" data-notif-time="' + id + '" type="text" inputmode="numeric" autocomplete="off" placeholder="09:00" value="' + value + '"></div>';
+    '<div class="field"><label>' + label + '</label>' +
+    '<button type="button" class="time-choice" data-notif-time="' + id + '" data-notif-label="' + label + '" data-value="' + value + '" aria-label="Elegir hora de ' + label + '">' +
+    icon('notifications') + '<span>' + value + '</span></button></div>';
   h += '<section class="card"><h2>' + icon('notifications') + ' Notificaciones</h2>' +
-    '<p class="muted small">Pon la hora de cada aviso en formato 24 horas, por ejemplo 09:00. ' +
+    '<p class="muted small">Toca una hora y elígela girando las ruedas de horas y minutos. ' +
     'Al guardar se reprograman todos los avisos.</p>' +
     notifRow('care', 'Riego y polvo', notifTimes.care) +
     notifRow('cuttings', 'Esquejes: cambiar el agua', notifTimes.cuttings) +
@@ -1662,6 +1663,58 @@ function formatLongDate(iso) {
   const d = new Date(String(iso || todayISO()) + 'T12:00:00');
   if (isNaN(d)) return String(iso || '');
   return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/* Selector de hora propio: ruedas de horas y minutos, sin teclado */
+function appTimeDialog(initial, title) {
+  dialogCancelValue = null;
+  const parsed = L.parseNotifTime(initial, '09:00');
+  let hour = parsed.hour, minute = parsed.minute;
+  const ITEM = 48;
+  return new Promise(resolve => {
+    dialogSettle = resolve;
+    const root = $('#dialogRoot');
+    const wheel = (kind, count, value) => {
+      let items = '';
+      for (let i = 0; i < count; i++) items += '<div class="time-wheel-item" data-wheel-item="' + i + '">' + String(i).padStart(2, '0') + '</div>';
+      return '<div class="time-wheel-wrap"><span class="time-wheel-label">' + (kind === 'hour' ? 'Horas' : 'Minutos') + '</span>' +
+        '<div class="time-wheel" data-wheel="' + kind + '" role="listbox" aria-label="' + (kind === 'hour' ? 'Horas' : 'Minutos') + '">' + items + '</div></div>';
+    };
+    root.innerHTML =
+      '<div class="dialog-back"><section class="app-dialog time-dialog" role="dialog" aria-modal="true" aria-label="Elegir hora">' +
+      '<div class="dialog-icon">' + icon('notifications') + '</div><h2>' + esc(title || 'Elegir hora') + '</h2>' +
+      '<div class="time-wheels">' + wheel('hour', 24, hour) + '<span class="time-colon">:</span>' + wheel('minute', 60, minute) + '</div>' +
+      '<p class="dialog-message time-selected" data-time-selected>' + parsed.text + '</p>' +
+      '<div class="dialog-actions"><button type="button" class="btn secondary" data-dialog-cancel>Cancelar</button>' +
+      '<button type="button" class="btn" data-dialog-confirm>Elegir hora</button></div></section></div>';
+    const label = $('[data-time-selected]', root);
+    const paint = () => { label.textContent = String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0'); };
+    $$('[data-wheel]', root).forEach(w => {
+      const kind = w.dataset.wheel;
+      const count = kind === 'hour' ? 24 : 60;
+      const setFromScroll = () => {
+        const v = Math.max(0, Math.min(count - 1, Math.round(w.scrollTop / ITEM)));
+        if (kind === 'hour') hour = v; else minute = v;
+        $$('[data-wheel-item]', w).forEach((el, i) => el.classList.toggle('selected', i === v));
+        paint();
+      };
+      w.scrollTop = (kind === 'hour' ? hour : minute) * ITEM;
+      setFromScroll();
+      let ticking = false;
+      w.addEventListener('scroll', () => {
+        if (ticking) return; ticking = true;
+        requestAnimationFrame(() => { ticking = false; setFromScroll(); });
+      }, { passive: true });
+      $$('[data-wheel-item]', w).forEach((el, i) => el.onclick = () => w.scrollTo({ top: i * ITEM, behavior: 'smooth' }));
+    });
+    $('.dialog-back', root).addEventListener('click', e => {
+      if (e.target.classList.contains('dialog-back')) closeAppDialog();
+    });
+    $('[data-dialog-cancel]', root).onclick = closeAppDialog;
+    $('[data-dialog-confirm]', root).onclick = () => {
+      finishAppDialog(String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0'));
+    };
+  });
 }
 function appDateDialog(initialISO, title) {
   dialogCancelValue = null;
@@ -3085,16 +3138,22 @@ function bind(app) {
       await applyAppIcon(prev);
     });
   });
+  $$('[data-notif-time]', app).forEach(btn => btn.onclick = async () => {
+    const chosen = await appTimeDialog(btn.dataset.value, btn.dataset.notifLabel);
+    if (!chosen) return;
+    btn.dataset.value = chosen;
+    const span = btn.querySelector('span'); if (span) span.textContent = chosen;
+  });
   const notifTimesSave = $('[data-notif-times-save]', app);
   if (notifTimesSave) notifTimesSave.onclick = () => {
     const values = {};
     let valid = true;
-    $$('[data-notif-time]', app).forEach(input => {
-      const parsed = L.parseNotifTime(input.value, null);
-      if (!parsed) valid = false; else values[input.dataset.notifTime] = parsed.text;
+    $$('[data-notif-time]', app).forEach(btn => {
+      const parsed = L.parseNotifTime(btn.dataset.value, null);
+      if (!parsed) valid = false; else values[btn.dataset.notifTime] = parsed.text;
     });
     if (!valid || Object.keys(values).length !== 3) {
-      toast('Pon las horas como 09:00, en formato 24 horas.'); return;
+      toast('Elige las horas con las ruedas.'); return;
     }
     state.settings.notifTimes = values;
     saveState(); rescheduleNotifications(true); render(true);
