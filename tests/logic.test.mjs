@@ -328,6 +328,21 @@ const resumenTarde = L.notificationSummaries(tres, [], '2026-12-27', 14 * 60)
 assert.equal(resumenTarde.length, 1);
 assert.equal(resumenTarde[0].date, '2026-12-28', 'pasadas las 9, las atrasadas van a mañana juntas');
 
+/* v1.5.99: horas de notificación configurables en Ajustes */
+assert.deepEqual(L.normalizeNotifTimes(null), { care:'09:00', cuttings:'09:15', tasks:'09:30' });
+assert.deepEqual(L.normalizeNotifTimes({ care:'7:05', cuttings:'25:00', tasks:'basura' }),
+  { care:'07:05', cuttings:'09:15', tasks:'09:30' }, 'hora válida se normaliza y la inválida vuelve a su defecto');
+assert.equal(L.parseNotifTime('23:59', null).text, '23:59');
+assert.equal(L.parseNotifTime('24:00', null), null);
+const resumenHoraPropia = L.notificationSummaries(tres, [], '2026-12-27', 14 * 60,
+  { care:'18:45', cuttings:'19:00', tasks:'19:15' }).filter(n => n.kind === 'care');
+assert.equal(resumenHoraPropia[0].date, '2026-12-27', 'si la hora elegida aún no pasó, avisa hoy');
+assert.equal(resumenHoraPropia[0].hour, 18);
+assert.equal(resumenHoraPropia[0].minute, 45);
+const resumenHoraPasada = L.notificationSummaries(tres, [], '2026-12-27', 19 * 60,
+  { care:'18:45' }).filter(n => n.kind === 'care');
+assert.equal(resumenHoraPasada[0].date, '2026-12-28', 'pasada la hora elegida, las atrasadas van a mañana');
+
 /* v1.5.88: cantidades por cuidado de cada planta */
 assert.equal(L.taskAmountText({ amount: '5', unit: 'g' }), '5 g');
 assert.equal(L.taskAmountText({ amount: '2.5', unit: 'cucharadas' }), '2.5 cucharadas');

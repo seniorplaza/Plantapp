@@ -89,7 +89,7 @@ function seedState() {
   ], settings: defaultSettings() };
 }
 function defaultSettings() {
-  return { city: 'Salamanca', lat: 40.9701, lon: -5.6635, aquariumLastChange: null, aquariumFreq: 7, plantnetKey: '', appIcon: 'oliva' };
+  return { city: 'Salamanca', lat: 40.9701, lon: -5.6635, aquariumLastChange: null, aquariumFreq: 7, plantnetKey: '', appIcon: 'oliva', notifTimes: Object.assign({}, L.DEFAULT_NOTIF_TIMES) };
 }
 let currentPlantnetKey = null; /* la última guardada en esta sesión manda siempre */
 function getPlantnetKey() {
@@ -561,7 +561,7 @@ async function rescheduleNotifications(requestPermission) {
     }
     const now = new Date();
     const notes = L.notificationSummaries(alive(), state.cuttings || [], todayISO(),
-      now.getHours() * 60 + now.getMinutes()).map(n => {
+      now.getHours() * 60 + now.getMinutes(), state.settings.notifTimes).map(n => {
         const at = L.parseISO(n.date); at.setHours(n.hour, n.minute, 0, 0);
         return { id: notifId('resumen-' + n.kind + '-' + n.date), title: n.title, body: n.body,
           schedule: { at, allowWhileIdle: true }, isExactNotification: true,
@@ -1222,10 +1222,18 @@ function ajustesHTML() {
     '<div class="row"><input id="aquarium-freq" type="number" min="1" max="365" inputmode="numeric" value="' + (state.settings.aquariumFreq || 7) + '" style="flex:1">' +
     '<button class="btn secondary" data-aquarium-freq-save>Guardar</button></div></div>' +
     '<p class="muted small">' + (state.settings.aquariumLastChange ? 'Último cambio: ' + fmtShort(state.settings.aquariumLastChange) + '.' : 'Aún sin registrar un cambio.') + '</p></section>';
+  const notifTimes = L.normalizeNotifTimes(state.settings.notifTimes);
+  const notifRow = (id, label, value) =>
+    '<div class="field"><label for="notif-time-' + id + '">' + label + '</label>' +
+    '<input id="notif-time-' + id + '" data-notif-time="' + id + '" type="text" inputmode="numeric" autocomplete="off" placeholder="09:00" value="' + value + '"></div>';
   h += '<section class="card"><h2>' + icon('notifications') + ' Notificaciones</h2>' +
-    '<p class="muted small">Plantapp te avisa a las 9:00 de los cuidados del día. ' +
-    'Puedes comprobar ahora mismo que llegan bien.</p>' +
-    '<div class="row wrap"><button class="btn secondary" data-notif-test>Probar notificación</button></div></section>';
+    '<p class="muted small">Pon la hora de cada aviso en formato 24 horas, por ejemplo 09:00. ' +
+    'Al guardar se reprograman todos los avisos.</p>' +
+    notifRow('care', 'Riego y polvo', notifTimes.care) +
+    notifRow('cuttings', 'Esquejes: cambiar el agua', notifTimes.cuttings) +
+    notifRow('tasks', 'Cuidados programados', notifTimes.tasks) +
+    '<div class="row wrap"><button class="btn secondary" data-notif-times-save>Guardar horas</button>' +
+    '<button class="btn secondary" data-notif-test>Probar notificación</button></div></section>';
   h += '<section class="card"><h2>' + icon('eco') + ' Poner plantas a día cero</h2>' +
     '<p class="muted small">Tus plantas se quedan como están, con sus fotos y ajustes. ' +
     'Se reinician los contadores, la línea de vida queda vacía y los logros vuelven a cero, sin ninguno conseguido: hoy pasa a ser el día cero y el riego, el polvo y los cuidados programados vuelven a contar su ciclo completo desde hoy, sin atrasos ni historial anterior. Mantén pulsado el botón hasta completar.</p>' +
@@ -3077,6 +3085,21 @@ function bind(app) {
       await applyAppIcon(prev);
     });
   });
+  const notifTimesSave = $('[data-notif-times-save]', app);
+  if (notifTimesSave) notifTimesSave.onclick = () => {
+    const values = {};
+    let valid = true;
+    $$('[data-notif-time]', app).forEach(input => {
+      const parsed = L.parseNotifTime(input.value, null);
+      if (!parsed) valid = false; else values[input.dataset.notifTime] = parsed.text;
+    });
+    if (!valid || Object.keys(values).length !== 3) {
+      toast('Pon las horas como 09:00, en formato 24 horas.'); return;
+    }
+    state.settings.notifTimes = values;
+    saveState(); rescheduleNotifications(true); render(true);
+    toast('Horas de notificación guardadas.');
+  };
   const notifTest = $('[data-notif-test]', app);
   if (notifTest) notifTest.onclick = () => testNotification();
   const pnClear = $('[data-plantnet-clear]', app);

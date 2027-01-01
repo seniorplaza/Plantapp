@@ -649,7 +649,25 @@
   /* Una sola notificación resumen por franja y día. Antes se programaba una
      por planta a la misma hora y Android solo mostraba una en la práctica.
      Las atrasadas se juntan en la próxima franja; las futuras, en su día. */
-  function notificationSummaries(plants, cuttings, todayISO, nowMinutes) {
+  const DEFAULT_NOTIF_TIMES = { care: '09:00', cuttings: '09:15', tasks: '09:30' };
+  function parseNotifTime(value, fallback) {
+    const m = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(String(value == null ? '' : value));
+    if (!m) return fallback ? parseNotifTime(fallback, null) : null;
+    const hour = Number(m[1]), minute = Number(m[2]);
+    if (hour > 23 || minute > 59) return fallback ? parseNotifTime(fallback, null) : null;
+    return { hour, minute, text: String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0') };
+  }
+  function normalizeNotifTimes(times) {
+    const src = times || {};
+    return {
+      care: parseNotifTime(src.care, DEFAULT_NOTIF_TIMES.care).text,
+      cuttings: parseNotifTime(src.cuttings, DEFAULT_NOTIF_TIMES.cuttings).text,
+      tasks: parseNotifTime(src.tasks, DEFAULT_NOTIF_TIMES.tasks).text
+    };
+  }
+  function notificationSummaries(plants, cuttings, todayISO, nowMinutes, times) {
+    const notifTimes = normalizeNotifTimes(times);
+    const at = kind => parseNotifTime(notifTimes[kind], DEFAULT_NOTIF_TIMES[kind]);
     const groups = new Map();
     function slotDate(dueISO, hour, minute) {
       let date = dueISO < todayISO ? todayISO : dueISO;
@@ -663,17 +681,17 @@
       groups.get(key).items.push(item);
     }
     (plants || []).forEach(plant => {
-      add('care', dueDate(plant, todayISO), 9, 0,
+      add('care', dueDate(plant, todayISO), at('care').hour, at('care').minute,
         { name: plant.name, location: plant.location || '', artificial: isArtificial(plant) });
       applicableTaskTypes(plant).forEach(k => {
         const d = taskDueIn(plant.tasks && plant.tasks[k], todayISO);
-        if (d !== null) add('tasks', addDays(todayISO, Math.max(0, d)), 9, 30,
+        if (d !== null) add('tasks', addDays(todayISO, Math.max(0, d)), at('tasks').hour, at('tasks').minute,
           { name: plant.name, task: TASK_TYPES[k].name, amount: taskAmountText(plant.tasks && plant.tasks[k]) });
       });
     });
     (cuttings || []).filter(c => !c.archived && cuttingPhase(c, todayISO) !== 'listo').forEach(c => {
       const d = cuttingWaterDueIn(c, todayISO);
-      add('cuttings', addDays(todayISO, Math.max(0, d)), 9, 15, { name: c.name });
+      add('cuttings', addDays(todayISO, Math.max(0, d)), at('cuttings').hour, at('cuttings').minute, { name: c.name });
     });
     const label = i => i.name + (i.location ? ' (' + i.location + ')' : '');
     return [...groups.values()].sort((a, b) =>
@@ -717,7 +735,7 @@
     taskDueIn, dueTasks, applicableTaskTypes, resetPlantsDayZero, dedupePlantHistory, addCareEvent, removeCareEvent, recommendedWaterMl, nextBirthday, flowerCountdown,
     careDays, streak, stats, medals, achievementsBaseline, achievementTracker, achievementQueue,
     CUTTING_SPECIES, CUTTING_PHASES, CUTTING_WATER_FREQ, isWaterCuttingSpecies,
-    cuttingDays, cuttingSuggestedPhase, notificationSummaries, cuttingPhase, cuttingPhaseName,
+    cuttingDays, cuttingSuggestedPhase, notificationSummaries, DEFAULT_NOTIF_TIMES, parseNotifTime, normalizeNotifTimes, cuttingPhase, cuttingPhaseName,
     cuttingNextPhase, cuttingProgress, cuttingWaterDueIn, cuttingImageKey
   };
 });
