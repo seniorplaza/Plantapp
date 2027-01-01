@@ -17,5 +17,5 @@
     "sync": "node scripts/decode-assets.mjs && cap sync android",
     "test": "node tests/logic.test.mjs && node tests/qrcode.test.mjs && node tests/hold.test.mjs && node tests/logros.test.mjs && node tests/botones.test.mjs"
   },
-  "version": "1.5.103"
+  "version": "1.5.104"
 }

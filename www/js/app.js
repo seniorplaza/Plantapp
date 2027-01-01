@@ -737,7 +737,7 @@ function toast(msg, undoFn) {
      este entra siempre visible con su Deshacer. */
   t.classList.remove('show'); void t.offsetWidth;
   t.classList.add('show');
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), undoFn ? 5000 : 2800);
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), undoFn ? 8000 : 2800);
 }
 function header() {
   const heroImg = $('[data-hero-leaves]');
@@ -1201,11 +1201,16 @@ function graduateCutting(c) {
     events: [{ date: todayISO(), type: 'esqueje', text: 'Graduado de la guardería a maceta' }],
     sortOrder: state.plants.length
   });
+  const cuttingIdx = (state.cuttings || []).findIndex(x => x.id === c.id);
   state.plants.push(plant);
   state.cuttings = (state.cuttings || []).filter(x => x.id !== c.id);
   saveState(); rescheduleNotifications(false);
   navigate('plantas', plant.id);
-  toast(c.name + ' ya es planta en maceta.');
+  toast(c.name + ' ya es planta en maceta.', () => {
+    state.plants = state.plants.filter(x => x.id !== plant.id);
+    if (!state.cuttings.some(x => x.id === c.id)) state.cuttings.splice(Math.max(0, Math.min(cuttingIdx, state.cuttings.length)), 0, c);
+    saveState(); rescheduleNotifications(false); navigate('esquejes', null, c.id);
+  });
 }
 
 function jardinHTML() {
@@ -1979,7 +1984,8 @@ function openForm(plant, preset) {
   if (photoRemove) photoRemove.onclick = () => {
     const src = draft.photo; draft.photo = null;
     const f = $('#f-photo-field', root); if (f) f.remove();
-    if (plant && src) { const pl = byId(plant.id); if (pl && pl.photo === src) { pl.photo = null; pl.photos = pl.photos.filter(x => x.src !== src); saveState(); } }
+    if (plant && src) { const pl = byId(plant.id); if (pl && pl.photo === src) { const removedPhotos = pl.photos.filter(x => x.src === src); pl.photo = null; pl.photos = pl.photos.filter(x => x.src !== src); saveState();
+      toast('Foto borrada.', () => { pl.photo = src; removedPhotos.forEach(x => { if (!pl.photos.some(y => y.src === x.src && y.date === x.date)) pl.photos.push(x); }); saveState(); render(true); }); } }
   };
   const hint = () => {
     const sp = L.speciesInfo(draft.species);
@@ -2971,7 +2977,8 @@ function bind(app) {
   });
   $$('[data-cutting-archive]', app).forEach(el => el.onclick = () => {
     const c = cuttingById(el.dataset.cuttingArchive); if (!c) return;
-    c.archived = true; saveState(); navigate('esquejes', null); toast(c.name + ' marcado como fallido.');
+    c.archived = true; saveState(); navigate('esquejes', null);
+    toast(c.name + ' marcado como fallido.', () => { c.archived = false; saveState(); rescheduleNotifications(false); render(true); });
   });
   $$('[data-cutting-restore]', app).forEach(el => el.onclick = () => {
     const c = cuttingById(el.dataset.cuttingRestore); if (!c) return;
@@ -2980,8 +2987,13 @@ function bind(app) {
   $$('[data-cutting-delete]', app).forEach(el => el.onclick = async () => {
     const c = cuttingById(el.dataset.cuttingDelete); if (!c) return;
     if (await appConfirm('Borrar ' + c.name, 'Se borrará el esqueje del todo.', 'Borrar esqueje', 'warning')) {
+      const idx = state.cuttings.findIndex(x => x.id === c.id);
       state.cuttings = state.cuttings.filter(x => x.id !== c.id);
-      saveState(); navigate('esquejes', null); toast(c.name + ' borrado.');
+      saveState(); rescheduleNotifications(false); navigate('esquejes', null);
+      toast(c.name + ' borrado.', () => {
+        if (!state.cuttings.some(x => x.id === c.id)) state.cuttings.splice(Math.max(0, Math.min(idx, state.cuttings.length)), 0, c);
+        saveState(); rescheduleNotifications(false); navigate('esquejes', null, c.id);
+      });
     }
   });
   $$('[data-task-done]', app).forEach(el => el.onclick = () => {
@@ -3047,10 +3059,14 @@ function bind(app) {
     if (p && await appConfirm('Borrar ' + p.name,
       'Se borrará del todo. Si solo ya no está, mejor guárdala en el jardín de recuerdos.',
       'Borrar planta', 'warning')) {
+      const idx = state.plants.findIndex(x => x.id === p.id);
       state.plants = state.plants.filter(x => x.id !== p.id);
       detailId = null; navHistory = [{ view, detailId: null, cuttingId: null }];
       saveState(); rescheduleNotifications(false); render();
-      toast(p.name + ' borrada.');
+      toast(p.name + ' borrada.', () => {
+        if (!state.plants.some(x => x.id === p.id)) state.plants.splice(Math.max(0, Math.min(idx, state.plants.length)), 0, p);
+        saveState(); rescheduleNotifications(false); navigate('plantas', p.id);
+      });
     }
   };
   $$('[data-sim]', app).forEach(el => el.onclick = () => {
@@ -3159,10 +3175,16 @@ function bind(app) {
       initialValue: p.memoryNote || '', confirmText: 'Guardar', cancelValue: null
     });
     if (note === null) return;
+    const prevArchived = p.archived, prevArchivedAt = p.archivedAt, prevNote = p.memoryNote;
     p.archived = true; p.archivedAt = todayISO(); p.memoryNote = note;
     addEvent(p, 'nota', 'Guardada en el jardín de recuerdos');
-    saveState(); navigate('jardin', null);
-    toast('' + p.name + ' queda en tu jardín de recuerdos.');
+    const ev = p.events[p.events.length - 1];
+    saveState(); rescheduleNotifications(false); navigate('jardin', null);
+    toast('' + p.name + ' queda en tu jardín de recuerdos.', () => {
+      p.archived = prevArchived; p.archivedAt = prevArchivedAt; p.memoryNote = prevNote;
+      p.events = p.events.filter(x => x !== ev);
+      saveState(); rescheduleNotifications(false); navigate('plantas', p.id);
+    });
   };
   $$('[data-restore]', app).forEach(el => el.onclick = () => {
     const p = byId(el.dataset.restore);
@@ -3237,9 +3259,11 @@ function bind(app) {
   };
   const pnSave = $('[data-plantnet-save]', app);
   if (pnSave) pnSave.onclick = () => {
+    const prevKey = state.settings.plantnetKey || '';
     setPlantnetKey($('#plantnet-key', app).value);
     render(true);
-    toast(state.settings.plantnetKey ? 'Clave Pl@ntNet guardada solo en este móvil.' : 'Clave borrada.');
+    if (state.settings.plantnetKey) toast('Clave Pl@ntNet guardada solo en este móvil.');
+    else toast('Clave borrada.', prevKey ? () => { setPlantnetKey(prevKey); render(true); } : null);
   };
   const pnInput = $('#plantnet-key', app);
   if (pnInput) pnInput.addEventListener('paste', () => setTimeout(() => { pnInput.value = L.cleanPlantnetKey(pnInput.value); }, 0));
@@ -3300,9 +3324,10 @@ function bind(app) {
   if (notifTest) notifTest.onclick = () => testNotification();
   const pnClear = $('[data-plantnet-clear]', app);
   if (pnClear) pnClear.onclick = () => {
+    const prevKey = state.settings.plantnetKey || '';
     setPlantnetKey('');
     render(true);
-    toast('Clave Pl@ntNet borrada de este móvil.');
+    toast('Clave Pl@ntNet borrada de este móvil.', prevKey ? () => { setPlantnetKey(prevKey); render(true); } : null);
   };
 }
 $$('.bottom-nav button').forEach(b => b.onclick = () => navigate(b.dataset.nav, null));
